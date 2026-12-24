@@ -12,6 +12,15 @@ export default function AuthCallbackScreen() {
 
   useEffect(() => {
     if (handled.current) return;
+
+    // Expo Router can briefly render a deep-link route before query params
+    // are hydrated. Do not permanently consume the callback until a code
+    // is actually present, so the subsequent params update can be handled.
+    if (typeof code !== "string" || !code.trim()) {
+      setMessage("Waiting for the verification link…");
+      return;
+    }
+
     handled.current = true;
     let active = true;
 
@@ -23,14 +32,6 @@ export default function AuthCallbackScreen() {
         }
         return;
       }
-      if (typeof code !== "string" || !code.trim()) {
-        if (active) {
-          setMessage("This verification link is missing its security code or has expired. Request a new verification email.");
-          setFailed(true);
-        }
-        return;
-      }
-
       const { error } = await supabase.auth.exchangeCodeForSession(code);
       if (!active) return;
       if (error) {
