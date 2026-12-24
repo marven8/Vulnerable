@@ -62,3 +62,20 @@ test("service scopes reads and writes to authenticated subject", async () => {
   assert.equal(created.userId, "user-a");
   await assert.rejects(() => service.createOwnProfile("user-a", { identityMode: "anonymous" }), /already exists/i);
 });
+
+test("profile service rejects arbitrary or another user's photo URLs", async () => {
+  const rows = new Map<string, Profile>();
+  const repo: ProfileRepository = {
+    getByUserId: async id => rows.get(id) ?? null,
+    insert: async p => { rows.set(p.userId, p); return p; },
+    update: async (id, patch) => { const old = rows.get(id); if (!old) throw new Error("not found"); const next = { ...old, ...patch } as Profile; rows.set(id, next); return next; },
+    savePostIdentity: async () => {}
+  };
+  const service = new ProfileService(repo);
+  await assert.rejects(() => service.createOwnProfile("user-a", {
+    identityMode: "personal", photoUrl: "https://evil.example/avatar.jpg"
+  }), /private profile folder/i);
+  await assert.rejects(() => service.createOwnProfile("user-a", {
+    identityMode: "personal", photoUrl: "user-b/123.jpg"
+  }), /private profile folder/i);
+});
