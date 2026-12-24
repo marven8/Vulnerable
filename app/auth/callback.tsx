@@ -17,11 +17,16 @@ export default function AuthCallbackScreen() {
     // are hydrated. Do not permanently consume the callback until a code
     // is actually present, so the subsequent params update can be handled.
     if (typeof code !== "string" || !code.trim()) {
-      setMessage("Waiting for the verification link…");
-      return;
+      setMessage("Waiting for the security code…");
+      const timeout = setTimeout(() => {
+        setMessage("This link does not contain a verification code. Request a new link and open it on this device.");
+        setFailed(true);
+      }, 5000);
+      return () => clearTimeout(timeout);
     }
 
     handled.current = true;
+    setFailed(false);
     let active = true;
 
     const completeVerification = async () => {

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { supabase } from "../src/supabase";
@@ -17,9 +17,11 @@ export default function RegisterScreen() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [complete, setComplete] = useState(false);
 
   const submit = async () => {
+    if (submittingRef.current) return;
     const result = validateRegistration({ email, password, confirmPassword, acceptedTerms });
     if (!result.ok) { setErrors(result.errors as Record<string, string>); return; }
     setErrors({});
@@ -27,6 +29,7 @@ export default function RegisterScreen() {
       setErrors({ form: "Registration is unavailable until the app is connected to its Supabase project." });
       return;
     }
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const { data, error } = await supabase.auth.signUp({
@@ -63,13 +66,14 @@ export default function RegisterScreen() {
     } catch {
       setErrors({ form: "We couldn't reach the registration service. Check your connection and try again." });
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
 
   if (complete) return <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.xl, justifyContent: "center", gap: spacing.lg }}>
     <Text style={{ color: colors.dark, fontSize: 28, fontWeight: "800" }}>Check your email</Text>
-    <Text style={{ color: colors.muted, fontSize: 16, lineHeight: 24 }}>If registration was accepted, Supabase has sent a verification link to {email.trim().toLowerCase()}. Open that link on this iPhone. It should bring you back to The Vulnerable to finish verifying your email.</Text>
+    <Text style={{ color: colors.muted, fontSize: 16, lineHeight: 24 }}>If registration was accepted, a verification link will be sent to {email.trim().toLowerCase()}. Open that link on this iPhone. It should bring you back to The Vulnerable to finish verifying your email.</Text>
     <Pressable onPress={() => router.replace("/")} style={{ backgroundColor: colors.purple, borderRadius: 14, padding: 16, alignItems: "center" }}><Text style={{ color: colors.white, fontWeight: "800" }}>Return to The Vulnerable</Text></Pressable>
   </View>;
 
@@ -99,8 +103,12 @@ export default function RegisterScreen() {
       </View>
       <Pressable onPress={() => setAcceptedTerms(v => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: acceptedTerms }} style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, padding: spacing.md, backgroundColor: colors.white, borderRadius: 12, borderWidth: 1, borderColor: acceptedTerms ? colors.purple : colors.border }}>
         <Text style={{ color: colors.purple, fontSize: 20, fontWeight: "800" }}>{acceptedTerms ? "☑" : "□"}</Text>
-        <Text style={{ color: colors.dark, flex: 1, lineHeight: 22 }}>I agree to the <Text style={linkStyle} onPress={() => router.push("/terms")}>Terms of Service</Text> and acknowledge the <Text style={linkStyle} onPress={() => router.push("/privacy")}>Privacy Notice</Text>.</Text>
+        <Text style={{ color: colors.dark, flex: 1, lineHeight: 22 }}>I agree to the Terms of Service and acknowledge the Privacy Notice.</Text>
       </Pressable>
+      <View style={{flexDirection: "row", flexWrap: "wrap", gap: spacing.lg}}>
+        <Pressable accessibilityRole="link" onPress={() => router.push("/terms")}><Text style={linkStyle}>Read Terms of Service</Text></Pressable>
+        <Pressable accessibilityRole="link" onPress={() => router.push("/privacy")}><Text style={linkStyle}>Read Privacy Notice</Text></Pressable>
+      </View>
       {errors.acceptedTerms ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{errors.acceptedTerms}</Text> : null}
       {errors.form ? <View accessibilityRole="alert" style={{ backgroundColor: "#F8E8E8", padding: spacing.md, borderRadius: 12 }}><Text style={{ color: colors.danger, lineHeight: 21 }}>{errors.form}</Text></View> : null}
       <Pressable onPress={submit} disabled={submitting} style={{ backgroundColor: colors.purple, borderRadius: 14, padding: 17, alignItems: "center", opacity: submitting ? 0.65 : 1 }}>

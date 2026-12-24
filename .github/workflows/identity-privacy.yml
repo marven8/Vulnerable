@@ -1,0 +1,37 @@
+name: Identity privacy database acceptance
+on:
+  push:
+    branches:
+      - "main"
+      - "milestone-3/**"
+      - "milestone-4/**"
+  pull_request:
+    branches:
+      - "main"
+      - "milestone-3/**"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  database-privacy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Initialize disposable local Supabase
+        run: |
+          if [ ! -f supabase/config.toml ] && [ ! -f supabase/config.jsonc ]; then supabase init; fi
+          supabase start
+          supabase db reset --local --no-seed
+      - name: Run database contract and live role assertions
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-client
+          psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/tests/profile_identity_contract.sql
+          psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/tests/identity_privacy_acceptance.sql
+      - name: Destroy disposable stack
+        if: always()
+        run: supabase stop
