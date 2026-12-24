@@ -28,6 +28,7 @@ export default function ProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -94,18 +95,21 @@ export default function ProfileScreen() {
   </View>;
   if (loading) return <View style={{ flex: 1, justifyContent: "center" }}><ActivityIndicator color={colors.purple} /></View>;
   const signOut = async () => {
-    if (!supabase) return;
+    if (!supabase || signingOut) return;
+    setSigningOut(true);
     try {
       const { error } = await supabase.auth.signOut();
       if (error) Alert.alert("Could not sign out", "Please check your connection and try again.");
       else router.replace("/(tabs)" as never);
     } catch {
       Alert.alert("Could not sign out", "Please check your connection and try again.");
+    } finally {
+      setSigningOut(false);
     }
   };
 
   return <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>
-    <Pressable onPress={signOut} style={{ alignSelf: "flex-end", padding: spacing.sm }}><Text style={{ color: colors.purple, fontWeight: "700" }}>Sign out</Text></Pressable>
+    <Pressable onPress={signOut} disabled={signingOut} accessibilityRole="button" accessibilityState={{ disabled: signingOut, busy: signingOut }} style={{ alignSelf: "flex-end", padding: spacing.sm, opacity: signingOut ? 0.55 : 1 }}><Text style={{ color: colors.purple, fontWeight: "700" }}>{signingOut ? "Signing out…" : "Sign out"}</Text></Pressable>
     <View style={{ gap: 6 }}>
       <Text style={{ color: colors.dark, fontSize: 26, fontWeight: "800" }}>Your identity, your choice</Text>
       <Text style={{ color: colors.muted, lineHeight: 22 }}>You never need to use your legal name to participate. Choose how you want to appear.</Text>
