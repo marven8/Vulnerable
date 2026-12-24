@@ -86,9 +86,9 @@ language sql stable security definer set search_path='' as $$
 $$;
 -- Serialize permissions-changing operations on the same pair of accounts.
 create function public.community_lock_pair(a uuid,b uuid) returns void
-language sql security definer set search_path='' as $
+language sql security definer set search_path='' as $$
  select pg_advisory_xact_lock(hashtextextended(least(a,b)::text||':'||greatest(a,b)::text,0));
-$;
+$$;
 revoke all on function public.community_lock_pair(uuid,uuid) from public,anon,authenticated;
 create function public.community_can_read(pid uuid,viewer uuid) returns boolean
 language sql stable security definer set search_path='' as $$
@@ -114,11 +114,12 @@ begin
 end $$;
 revoke all on function public.community_is_blocked(uuid,uuid),public.community_can_read(uuid,uuid),public.community_label(uuid,text) from public,anon,authenticated;
 
-create function public.publish_community_post(p_body text,p_topic text,p_audience text,p_mode text,p_allowed text[]) returns uuid
+create function public.publish_community_post(p_body text,p_topic text,p_audience text,p_mode text,p_allowed text[],p_expected_actor uuid default null) returns uuid
 language plpgsql security definer set search_path='' as $$
 declare actor uuid:=auth.uid(); pid uuid:=gen_random_uuid(); label text;
 begin
  if actor is null then raise exception 'Sign in required'; end if;
+ if p_expected_actor is not null and actor<>p_expected_actor then raise exception 'Account changed'; end if;
  label:=public.community_label(actor,p_mode);
  insert into public.post_identity_snapshots(post_id,author_id,identity_mode,public_label,public_photo_url)
  values(pid,actor,p_mode,label,null);
@@ -140,6 +141,15 @@ language sql stable security definer set search_path='' as $$
  order by p.created_at desc,p.id desc limit least(greatest(coalesce(p_limit,50),1),100)
  ) rows;
 $$;
+
+create function public.get_community_post(p_post uuid) returns jsonb
+language sql stable security definer set search_path='' as $$
+ select jsonb_build_object('id',p.id,'body',p.body,'topic',p.topic,'audience',p.audience,'allowedResponses',p.allowed_responses,'identityMode',s.identity_mode,'publicLabel',s.public_label,'createdAt',p.created_at,'isMine',coalesce(p.author_id=auth.uid(),false),'responseCount',
+ (select count(*) from public.community_responses r where r.post_id=p.id and r.status='published' and not public.community_is_blocked(r.author_id,auth.uid())))
+ from public.community_posts p join public.post_identity_snapshots s on s.post_id=p.id and s.author_id=p.author_id where p.id=p_post and public.community_can_read(p.id,auth.uid());
+$$;
+revoke all on function public.get_community_post(uuid) from public,anon,authenticated;
+grant execute on function public.get_community_post(uuid) to anon,authenticated;
 
 create function public.remove_community_post(p_post uuid) returns void
 language plpgsql security definer set search_path='' as $$
@@ -189,11 +199,12 @@ begin
  update public.community_invitations set status=p_decision where id=i.id;
 end $$;
 
-create function public.publish_community_response(p_post uuid,p_body text,p_type text,p_mode text) returns uuid
+create function public.publish_community_response(p_post uuid,p_body text,p_type text,p_mode text,p_expected_actor uuid default null) returns uuid
 language plpgsql security definer set search_path='' as $$
 declare actor uuid:=auth.uid(); p public.community_posts%rowtype; rid uuid;
 begin
  if actor is null then raise exception 'Sign in required'; end if;
+ if p_expected_actor is not null and actor<>p_expected_actor then raise exception 'Account changed'; end if;
  select * into p from public.community_posts where id=p_post for update;
  if not found then raise exception 'Post unavailable'; end if;
  perform public.community_lock_pair(p.author_id,actor);
@@ -280,14 +291,14 @@ language plpgsql security definer set search_path='' as $$
 begin update public.community_notifications set read_at=coalesce(read_at,now()) where id=p_notification and recipient_id=auth.uid(); if not found then raise exception 'Notification unavailable'; end if; end $$;
 
 -- Explicit allowlist. PostgreSQL functions grant PUBLIC execute by default.
-revoke all on function public.publish_community_post(text,text,text,text,text[]),public.list_community_posts(text,integer),public.remove_community_post(uuid),
+revoke all on function public.publish_community_post(text,text,text,text,text[],uuid),public.list_community_posts(text,integer),public.remove_community_post(uuid),
 public.invite_community_member(uuid,text),public.list_community_invitations(),public.decide_community_invitation(uuid,text),
-public.publish_community_response(uuid,text,text,text),public.list_community_responses(uuid),public.remove_community_response(uuid),
+public.publish_community_response(uuid,text,text,text,uuid),public.list_community_responses(uuid),public.remove_community_response(uuid),
 public.block_community_author(uuid,uuid),public.list_community_blocks(),public.unblock_community_author(uuid),public.report_community_content(uuid,uuid,text),
 public.get_community_notification_preferences(),public.set_community_notification_preferences(boolean,boolean,boolean),public.list_community_notifications(),public.read_community_notification(uuid) from public,anon,authenticated;
 grant execute on function public.list_community_posts(text,integer),public.list_community_responses(uuid) to anon,authenticated;
-grant execute on function public.publish_community_post(text,text,text,text,text[]),public.remove_community_post(uuid),
+grant execute on function public.publish_community_post(text,text,text,text,text[],uuid),public.remove_community_post(uuid),
 public.invite_community_member(uuid,text),public.list_community_invitations(),public.decide_community_invitation(uuid,text),
-public.publish_community_response(uuid,text,text,text),public.remove_community_response(uuid),
+public.publish_community_response(uuid,text,text,text,uuid),public.remove_community_response(uuid),
 public.block_community_author(uuid,uuid),public.list_community_blocks(),public.unblock_community_author(uuid),public.report_community_content(uuid,uuid,text),
 public.get_community_notification_preferences(),public.set_community_notification_preferences(boolean,boolean,boolean),public.list_community_notifications(),public.read_community_notification(uuid) to authenticated;

@@ -40,14 +40,18 @@ do $$ declare feed jsonb:=public.list_community_posts(); begin
  if jsonb_array_length(feed)<>1 or feed->0->>'publicLabel'<>'Anonymous' then raise exception 'Anon feed invalid: %',feed; end if;
  if feed::text like '%30000000-0000-4000-8000-000000000001%' or (feed->0) ?| array['author_id','authorId','user_id','email','photoUrl'] then raise exception 'Identity leaked'; end if;
  if jsonb_array_length(public.list_community_responses(current_setting('test.limited_post')::uuid))<>0 then raise exception 'Limited responses exposed'; end if;
- if has_function_privilege('anon','public.publish_community_post(text,text,text,text,text[])','EXECUTE') then raise exception 'Anon publish granted'; end if;
+ if has_function_privilege('anon','public.publish_community_post(text,text,text,text,text[],uuid)','EXECUTE') then raise exception 'Anon publish granted'; end if;
 end $$;
 reset role;
 set local role authenticated;
 set local request.jwt.claim.sub='30000000-0000-4000-8000-000000000002';
 set local request.jwt.claims='{"sub":"30000000-0000-4000-8000-000000000002","role":"authenticated"}';
 do $$ begin
- if jsonb_array_length(public.list_community_posts())<>1 then raise exception 'Pending invitation granted access'; end if;
+ if jsonb_array_length(public.list_community_posts())<>1 or public.get_community_post(current_setting('test.limited_post')::uuid) is not null then raise exception 'Pending invitation granted access'; end if;
+ begin
+ perform public.publish_community_post('wrong account',null,'limited','anonymous',array[]::text[],'30000000-0000-4000-8000-000000000001');
+ raise exception 'Mismatched actor accepted';
+ exception when raise_exception then if sqlerrm<>'Account changed' then raise; end if; end;
  begin
    perform public.publish_community_response(current_setting('test.limited_post')::uuid,'No access','support','anonymous');
    raise exception 'Unauthorized response allowed';

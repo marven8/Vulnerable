@@ -9,6 +9,8 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerStyle: { backgroundColor: colors.background }, headerTintColor: colors.dark, contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="community-post" options={{ title: "Conversation" }} />
+        <Stack.Screen name="community-settings" options={{ title: "Community settings" }} />
         <Stack.Screen name="profile-preview" options={{ title: "Public profile preview", presentation: "modal" }} />
         <Stack.Screen name="register" options={{ title: "Create account" }} />
         <Stack.Screen name="sign-in" options={{ title: "Sign in" }} />
