@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { HOME_COPY, EXPLORE_TOPICS, JOURNAL_PROMPTS, VENT_MAX_LENGTH, getVentPreviewResult } from "../src/recovered-screen-content";
 import { requireMatchingProfileSession, replacedPhotoPath } from "../src/profile-screen-safety";
 
@@ -27,8 +28,7 @@ test("photo cleanup preserves unchanged photo and removes replaced path only aft
   assert.equal(replacedPhotoPath(null, "owner/new.jpg"), null);
 });
 
-test("both protected screen routes use the session gate and account-keyed profile editor", async () => {
-  const {readFileSync} = await import("node:fs");
+test("both protected screen routes use the session gate and account-keyed profile editor", () => {
   const profile = readFileSync("app/(tabs)/profile.tsx", "utf8");
   const journal = readFileSync("app/(tabs)/journal.tsx", "utf8");
   assert.match(profile, /<ProfileEditor key=\{user\.id\} userId=\{user\.id\}/);
