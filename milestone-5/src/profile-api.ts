@@ -22,7 +22,7 @@ export interface ProfileApiResponse<T> { status: number; body: T }
 export class ProfileApi {
   constructor(private readonly service: ProfileService) {}
 
-  async getMe(request: AuthenticatedRequest): Promise<ProfileApiResponse<UserProfile>> {
+  async createMe(request: AuthenticatedRequest, body: ProfileUpdateBody = {}): Promise<ProfileApiResponse<UserProfile>> {\n    const profile = await this.service.createOwnProfile(request.user.id, body as Partial<UserProfile>);\n    return { status: 201, body: profile };\n  }\n\n  async getMe(request: AuthenticatedRequest): Promise<ProfileApiResponse<UserProfile>> {
     return { status: 200, body: await this.service.getOwnProfile(request.user.id) };
   }
 
@@ -50,7 +50,7 @@ export class ProfileApi {
 
 /** Route contract; wire these handlers into the app's authenticated router. */
 export const PROFILE_ROUTES = {
-  getOwnProfile: { method: "GET", path: "/v1/me/profile", auth: true },
+  createOwnProfile: { method: "POST", path: "/v1/me/profile", auth: true },\n  getOwnProfile: { method: "GET", path: "/v1/me/profile", auth: true },
   updateOwnProfile: { method: "PATCH", path: "/v1/me/profile", auth: true },
   previewPublicProfile: { method: "GET", path: "/v1/me/profile/preview", auth: true },
 } as const;
