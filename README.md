@@ -39,11 +39,11 @@ GitHub Actions runs the root application checks and the isolated prototype check
 
 ## Remaining integration boundaries
 
-This repository previously contained only a README. The current root app is a clean scaffold, not a recovery of the older 35-file source collection. Community post creation, response APIs, authentication screens, journal encryption, professional verification, moderation, and emergency support are not implemented by this milestone scaffold.
+This repository previously contained only a README. The current root app is a clean scaffold, a partial reconciliation of the original screen fragments and starter manifests, not an exact recovery of the older 35-file source collection. The active root includes registration with versioned consent and a native PKCE callback, persisted-session adapter, protected profile/journal routes, and session-aware sign-out. Real email/inbox and device verification remain outstanding. Community post creation, response APIs, encrypted journal storage, professional verification, moderation, and emergency support are not yet implemented.
 
 The post_identity_snapshots table is an integration seam because no existing community-post table was present to attach it to. The Vent composer captures the intended identity choice, but it does not yet publish a post or persist the snapshot. A future community-post transaction must create its post row and identity snapshot atomically, and public post reads must join through a trusted API projection.
 
-Profile photos are uploaded to a private storage bucket. A trusted public-profile delivery endpoint must mint scoped signed URLs for other viewers before public profile photos are enabled beyond the owner's preview. The image picker disables EXIF capture, but server-side image re-encoding/metadata stripping still needs to be added before production use.
+Profile photos are uploaded to a private storage bucket. A trusted public-profile delivery endpoint must mint scoped signed URLs for other viewers before public profile photos are enabled; the current public projection does not expose a raw private path. The image picker disables EXIF capture, but server-side image re-encoding/metadata stripping still needs to be added before production use.
 
 The public-preview screen calls the server-side get_public_profile RPC. The raw profiles table remains owner-only under RLS. Members-only currently means any authenticated account; a separate membership/verification model is not present in this scaffold.
 

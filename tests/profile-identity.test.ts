@@ -80,3 +80,13 @@ test("profile service rejects arbitrary or another user's photo URLs", async () 
     identityMode: "personal", photoUrl: "user-b/123.jpg"
   }), /private profile folder/i);
 });
+
+test("public projection hides private profiles even from owners and never leaks storage paths", () => {
+  assert.equal(toPublicProfile({ ...base, visibility: "private" }, { userId: base.userId }), null);
+  const projection = toPublicProfile({ ...base, photoUrl: "user-1/123.jpg" }, {});
+  assert.equal(projection?.photoUrl, null);
+  assert.equal(Object.prototype.hasOwnProperty.call(projection, "userId"), false);
+  assert.equal(JSON.stringify(projection).includes("user-1"), false);
+  assert.equal(toPublicProfile({ ...base, visibility: "members" }, { userId: "user-2" })?.displayName, "River");
+  assert.equal(createPostIdentitySnapshot(base, "post-3", "personal").publicPhotoUrl, null);
+});
