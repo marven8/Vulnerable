@@ -28,5 +28,8 @@
     "@types/react": "~18.3.12",
     "tsx": "^4.19.2",
     "typescript": "~5.3.3"
+  },
+  "overrides": {
+    "tar": "^8.0.2"
   }
 }
