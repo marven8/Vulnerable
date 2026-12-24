@@ -31,19 +31,19 @@ set search_path = ''
 as $$
 declare
   metadata jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
-  policy_version text := metadata ->> 'terms_version';
+  accepted_version text := metadata ->> 'terms_version';
 begin
   if metadata ->> 'terms_accepted' is distinct from 'true'
      or metadata ->> 'privacy_notice_acknowledged' is distinct from 'true'
-     or metadata ->> 'privacy_notice_version' is distinct from policy_version
-     or policy_version is null
-     or length(trim(policy_version)) = 0 then
+     or metadata ->> 'privacy_notice_version' is distinct from accepted_version
+     or accepted_version is null
+     or length(trim(accepted_version)) = 0 then
     raise exception 'Terms acceptance and Privacy Notice acknowledgement are required to register.';
   end if;
 
   insert into public.legal_acceptances (user_id, policy_version)
-  values (new.id, policy_version)
-  on conflict (user_id, policy_version) do nothing;
+  values (new.id, accepted_version)
+  on conflict on constraint legal_acceptances_user_version_unique do nothing;
 
   return new;
 end;
