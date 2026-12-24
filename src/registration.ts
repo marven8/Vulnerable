@@ -1,4 +1,5 @@
 export const REGISTRATION_POLICY_VERSION = "2026-12-24-draft-1";
+export const REGISTRATION_REDIRECT_URL = "thevulnerable://auth/callback";
 
 export type RegistrationInput = {
   email: string;
