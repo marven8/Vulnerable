@@ -4,9 +4,12 @@ on:
     branches:
       - "main"
       - "milestone-3/**"
+      - "milestone-4/**"
       - "milestone-5/**"
   pull_request:
-    branches: ["main"]
+    branches:
+      - "main"
+      - "milestone-3/**"
 jobs:
   verify:
     runs-on: ubuntu-latest
