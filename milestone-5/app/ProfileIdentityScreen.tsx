@@ -65,6 +65,7 @@ export default function ProfileIdentityScreen({ api }: Props) {
         bio: bio.trim() || null,
         interests: interests.split(",").map(s => s.trim()).filter(Boolean),
         supportTopics: supportTopics.split(",").map(s => s.trim()).filter(Boolean),
+        visibility: profile.visibility,
       });
       setProfile(updated);
       Alert.alert("Saved", "Your profile settings have been updated.");
