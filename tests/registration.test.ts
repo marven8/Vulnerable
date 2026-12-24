@@ -55,7 +55,7 @@ test("chunks large auth sessions below the SecureStore item limit and restores t
 
   await adapter.setItem("sb-project-auth-token", session);
   assert.equal(await adapter.getItem("sb-project-auth-token"), session);
-  assert.ok([...values.keys()].some((key) => key.includes(".__chunk_")));
+  assert.ok([...values.keys()].some((key) => key.includes(".__chunk_") && !key.endsWith(".__chunk_manifest")));
 });
 
 test("replaces and removes chunked sessions without leaving old chunks", async () => {
@@ -70,14 +70,14 @@ test("replaces and removes chunked sessions without leaving old chunks", async (
   };
   const adapter = createChunkedStorageAdapter(store);
   await adapter.setItem("auth-key", "x".repeat(5000));
-  const oldChunkKeys = [...values.keys()].filter((key) => key.includes(".__chunk_"));
+  const oldChunkKeys = [...values.keys()].filter((key) => key.includes(".__chunk_") && !key.endsWith(".__chunk_manifest"));
   assert.ok(oldChunkKeys.length > 1);
 
   await adapter.setItem("auth-key", "short replacement");
   assert.equal(await adapter.getItem("auth-key"), "short replacement");
-  assert.equal([...values.keys()].filter((key) => key.includes(".__chunk_")).length, 1);
+  assert.equal([...values.keys()].filter((key) => key.includes(".__chunk_") && !key.endsWith(".__chunk_manifest")).length, 1);
 
   await adapter.removeItem("auth-key");
   assert.equal(await adapter.getItem("auth-key"), null);
-  assert.equal([...values.keys()].filter((key) => key.includes(".__chunk_")).length, 0);
+  assert.equal([...values.keys()].filter((key) => key.includes(".__chunk_") && !key.endsWith(".__chunk_manifest")).length, 0);
 });
