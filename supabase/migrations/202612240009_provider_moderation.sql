@@ -38,10 +38,11 @@ begin
  left join public.community_responses c on c.id=r.response_id where r.status='pending' order by r.created_at limit 100) rows;
  return result;
 end $$;
-create function public.review_community_report(p_report uuid,p_decision text,p_note text) returns void
+create function public.review_community_report(p_report uuid,p_decision text,p_note text,p_expected_actor uuid default null) returns void
 language plpgsql security definer set search_path='' as $$
 declare actor uuid:=auth.uid(); r public.community_reports%rowtype;
 begin
+ if p_expected_actor is not null and actor is distinct from p_expected_actor then raise exception 'Account changed'; end if;
  if not public.platform_has_role(actor,'moderator') then raise exception 'Staff access required'; end if;
  if p_decision not in ('dismissed','removed') or p_note is null or btrim(p_note)='' then raise exception 'Review decision and note required'; end if;
  select * into r from public.community_reports where id=p_report and status='pending' for update;
@@ -91,11 +92,12 @@ alter table public.provider_review_actions enable row level security;
 alter table public.saved_providers enable row level security;
 revoke all on public.provider_applications,public.provider_review_actions,public.saved_providers from public,anon,authenticated;
 
-create function public.submit_provider_application(p_category text,p_name text,p_focus text,p_location text,p_accepting boolean,p_contact_url text,p_credential text) returns uuid
+create function public.submit_provider_application(p_category text,p_name text,p_focus text,p_location text,p_accepting boolean,p_contact_url text,p_credential text,p_expected_actor uuid default null) returns uuid
 language plpgsql security definer set search_path='' as $$
 declare actor uuid:=auth.uid(); pid uuid;
 begin
  if actor is null then raise exception 'Sign in required'; end if;
+ if p_expected_actor is not null and actor is distinct from p_expected_actor then raise exception 'Account changed'; end if;
  insert into public.provider_applications(user_id,category,display_name,focus,location,accepting_new,contact_url,credential_reference)
  values(actor,p_category,btrim(p_name),btrim(p_focus),btrim(p_location),p_accepting,nullif(btrim(p_contact_url),''),btrim(p_credential))
  on conflict(user_id) do update set category=excluded.category,display_name=excluded.display_name,focus=excluded.focus,location=excluded.location,accepting_new=excluded.accepting_new,contact_url=excluded.contact_url,credential_reference=excluded.credential_reference,status='pending',verified_until=null,reviewed_by=null,updated_at=now()
@@ -119,10 +121,11 @@ begin
  from public.provider_applications where status in ('pending','approved','suspended') and user_id<>auth.uid() order by updated_at limit 100) rows;
  return result;
 end $$;
-create function public.review_provider_application(p_application uuid,p_decision text,p_verified_until timestamptz,p_evidence_note text) returns void
+create function public.review_provider_application(p_application uuid,p_decision text,p_verified_until timestamptz,p_evidence_note text,p_expected_actor uuid default null) returns void
 language plpgsql security definer set search_path='' as $$
 declare actor uuid:=auth.uid(); p public.provider_applications%rowtype;
 begin
+ if p_expected_actor is not null and actor is distinct from p_expected_actor then raise exception 'Account changed'; end if;
  if not public.platform_has_role(actor,'provider_reviewer') then raise exception 'Staff access required'; end if;
  if p_decision not in ('approved','rejected','suspended') or p_evidence_note is null or btrim(p_evidence_note)='' then raise exception 'Independent review evidence is required'; end if;
  if p_decision='approved' and (p_verified_until is null or p_verified_until<=now() or p_verified_until>now()+interval '2 years') then raise exception 'Provide a valid credential expiry or recheck date within two years'; end if;
@@ -143,15 +146,16 @@ language sql stable security definer set search_path='' as $$
  and (not coalesce(p_saved_only,false) or exists(select 1 from public.saved_providers s where s.provider_id=a.id and s.user_id=auth.uid()))
  order by a.display_name limit 100) rows;
 $$;
-create function public.set_saved_provider(p_provider uuid,p_saved boolean) returns void
+create function public.set_saved_provider(p_provider uuid,p_saved boolean,p_expected_actor uuid default null) returns void
 language plpgsql security definer set search_path='' as $$
 begin
  if auth.uid() is null then raise exception 'Sign in required'; end if;
+ if p_expected_actor is not null and auth.uid() is distinct from p_expected_actor then raise exception 'Account changed'; end if;
  if p_saved then
   if not exists(select 1 from public.provider_applications a where a.id=p_provider and a.status='approved' and a.verified_until>now() and a.reviewed_by is not null) then raise exception 'Provider unavailable'; end if;
   insert into public.saved_providers(user_id,provider_id) values(auth.uid(),p_provider) on conflict do nothing;
  else delete from public.saved_providers where user_id=auth.uid() and provider_id=p_provider; end if;
 end $$;
-revoke all on function public.get_platform_capabilities(),public.list_moderation_queue(),public.review_community_report(uuid,text,text),public.submit_provider_application(text,text,text,text,boolean,text,text),public.get_own_provider_application(),public.list_provider_review_queue(),public.review_provider_application(uuid,text,timestamptz,text),public.list_verified_providers(text,text,boolean,boolean),public.set_saved_provider(uuid,boolean) from public,anon,authenticated;
+revoke all on function public.get_platform_capabilities(),public.list_moderation_queue(),public.review_community_report(uuid,text,text,uuid),public.submit_provider_application(text,text,text,text,boolean,text,text,uuid),public.get_own_provider_application(),public.list_provider_review_queue(),public.review_provider_application(uuid,text,timestamptz,text,uuid),public.list_verified_providers(text,text,boolean,boolean),public.set_saved_provider(uuid,boolean,uuid) from public,anon,authenticated;
 grant execute on function public.list_verified_providers(text,text,boolean,boolean) to anon,authenticated;
-grant execute on function public.get_platform_capabilities(),public.list_moderation_queue(),public.review_community_report(uuid,text,text),public.submit_provider_application(text,text,text,text,boolean,text,text),public.get_own_provider_application(),public.list_provider_review_queue(),public.review_provider_application(uuid,text,timestamptz,text),public.set_saved_provider(uuid,boolean) to authenticated;
+grant execute on function public.get_platform_capabilities(),public.list_moderation_queue(),public.review_community_report(uuid,text,text,uuid),public.submit_provider_application(text,text,text,text,boolean,text,text,uuid),public.get_own_provider_application(),public.list_provider_review_queue(),public.review_provider_application(uuid,text,timestamptz,text,uuid),public.set_saved_provider(uuid,boolean,uuid) to authenticated;

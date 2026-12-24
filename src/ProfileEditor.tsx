@@ -1,3 +1,4 @@
+import { ProviderLinks } from "./ProviderLinks";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
@@ -211,6 +212,7 @@ export function ProfileEditor({ userId, accountSecurityAction }: { userId: strin
     <Text style={{color: colors.dark, lineHeight: 20}}>Anonymous means your public post label is Anonymous; the service may still associate activity with your account. Journal entries are not included in your public profile.</Text>
     <Pressable accessibilityRole="link" onPress={() => router.push("/privacy")} style={{padding: spacing.md, backgroundColor: colors.white, borderRadius: radius.medium}}><Text style={label}>Read the privacy notice</Text></Pressable>
     {accountSecurityAction && <Pressable accessibilityRole="button" onPress={accountSecurityAction} style={{padding: spacing.md, backgroundColor: colors.white, borderRadius: radius.medium}}><Text style={label}>Account security — request password reset</Text></Pressable>}
+    <ProviderLinks key={userId} actor={userId} />
     <Pressable accessibilityRole="button" onPress={() => router.push("/community-settings" as never)} style={{padding: spacing.md, backgroundColor: colors.white, borderRadius: radius.medium}}><Text style={label}>Blocked members, invitations and notifications</Text></Pressable>
     <Text style={{color: colors.dark, fontSize: 13, lineHeight: 20}}>Professional support discovery is not connected yet.</Text>
   </ScrollView>;

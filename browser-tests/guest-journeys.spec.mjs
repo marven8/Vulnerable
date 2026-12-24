@@ -29,3 +29,17 @@ test("registration validates empty fields and links draft policies without chang
  await page.getByText("Read Privacy Notice",{exact:true}).click();
  await expect(page.getByText("Draft for review — not a final privacy policy",{exact:true})).toBeVisible();
 });
+
+test("professional support opens without fabricated listings and protects application and staff routes",async({page})=>{
+ await page.goto("/");
+ await page.getByText("Explore conversations",{exact:true}).click();
+ await page.getByText("Explore professional support",{exact:true}).click();
+ await expect(page.getByText("Professional support",{exact:true}).last()).toBeVisible();
+ await expect(page.getByText("No sample profiles are presented as real providers.",{exact:false})).toBeVisible();
+ await page.getByRole("button",{name:"Apply to be listed"}).click();
+ await expect(page.getByText("Sign in to submit or manage your own application.",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Sign in",exact:true}).click();
+ await expect(page.getByText("Email address",{exact:true})).toBeVisible();
+ await page.goto("/staff-review");
+ await expect(page.getByText("Staff access required",{exact:true})).toBeVisible();
+});

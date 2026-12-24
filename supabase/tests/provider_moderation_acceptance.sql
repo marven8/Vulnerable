@@ -10,6 +10,10 @@ set local request.jwt.claims='{"sub":"50000000-0000-4000-8000-000000000001","rol
 select set_config('test.provider',public.submit_provider_application('coach','Fixture provider','Life goals','Test location',true,'https://example.test/','Private training reference')::text,true);
 select set_config('test.reportpost',public.publish_community_post('Moderation fixture',null,'community','anonymous',array[]::text[])::text,true);
 do $$ begin
+ begin
+  perform public.submit_provider_application('coach','Wrong actor','Focus','Location',true,null,'Reference','50000000-0000-4000-8000-000000000003'::uuid);
+  raise exception 'Wrong account application accepted';
+ exception when raise_exception then if sqlerrm<>'Account changed' then raise; end if; end;
  if jsonb_array_length(public.list_verified_providers())<>0 then raise exception 'Unreviewed provider publicly visible'; end if;
  begin
   perform public.review_provider_application(current_setting('test.provider')::uuid,'approved',now()+interval '1 year','self');
@@ -32,10 +36,20 @@ reset role;
 set local role authenticated;
 set local request.jwt.claim.sub='50000000-0000-4000-8000-000000000002';
 set local request.jwt.claims='{"sub":"50000000-0000-4000-8000-000000000002","role":"authenticated"}';
-select public.review_provider_application(current_setting('test.provider')::uuid,'approved',now()+interval '1 year','Test evidence checked');
+do $ begin
+ begin
+  perform public.review_provider_application(current_setting('test.provider')::uuid,'approved',now()+interval '1 year','Wrong actor','50000000-0000-4000-8000-000000000003'::uuid);
+  raise exception 'Wrong account provider review accepted';
+ exception when raise_exception then if sqlerrm<>'Account changed' then raise; end if; end;
+end $;
+select public.review_provider_application(current_setting('test.provider')::uuid,'approved',now()+interval '1 year','Test evidence checked','50000000-0000-4000-8000-000000000002'::uuid);
 do $$ declare q jsonb:=public.list_moderation_queue(); begin
  if jsonb_array_length(q)<>1 then raise exception 'Staff queue missing report'; end if;
- perform public.review_community_report((q->0->>'id')::uuid,'removed','Fixture review');
+ begin
+  perform public.review_community_report((q->0->>'id')::uuid,'removed','Wrong actor','50000000-0000-4000-8000-000000000003'::uuid);
+  raise exception 'Wrong account report review accepted';
+ exception when raise_exception then if sqlerrm<>'Account changed' then raise; end if; end;
+ perform public.review_community_report((q->0->>'id')::uuid,'removed','Fixture review','50000000-0000-4000-8000-000000000002'::uuid);
  if jsonb_array_length(public.list_moderation_queue())<>0 then raise exception 'Report still pending'; end if;
 end $$;
 reset role;
@@ -51,7 +65,13 @@ reset role;
 set local role authenticated;
 set local request.jwt.claim.sub='50000000-0000-4000-8000-000000000003';
 set local request.jwt.claims='{"sub":"50000000-0000-4000-8000-000000000003","role":"authenticated"}';
-select public.set_saved_provider(current_setting('test.provider')::uuid,true);
+do $ begin
+ begin
+  perform public.set_saved_provider(current_setting('test.provider')::uuid,true,'50000000-0000-4000-8000-000000000002'::uuid);
+  raise exception 'Wrong account provider save accepted';
+ exception when raise_exception then if sqlerrm<>'Account changed' then raise; end if; end;
+end $;
+select public.set_saved_provider(current_setting('test.provider')::uuid,true,'50000000-0000-4000-8000-000000000003'::uuid);
 do $$ begin if jsonb_array_length(public.list_verified_providers(null,null,false,true))<>1 then raise exception 'Saved provider missing'; end if;end $$;
 reset role;
 update public.provider_applications set verified_until=now()-interval '1 second' where id=current_setting('test.provider')::uuid;
