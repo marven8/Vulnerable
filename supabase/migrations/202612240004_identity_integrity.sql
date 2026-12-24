@@ -1,4 +1,3 @@
--- Harden database-side validation so direct API calls cannot bypass app validation.
 alter table public.profiles drop constraint if exists username_format;
 alter table public.profiles add constraint username_format check (
   username is null or (
@@ -11,11 +10,12 @@ alter table public.profiles add constraint username_format check (
 create or replace function public.reject_identity_snapshot_mutation()
 returns trigger language plpgsql as $$
 begin
-  raise exception 'Post identity snapshots are immutable';
+  raise exception 'Post identity snapshots cannot be edited';
 end;
 $$;
 
 drop trigger if exists post_identity_snapshots_immutable on public.post_identity_snapshots;
+-- Existing snapshots cannot be changed. Deletion remains available to account-cascade cleanup.
 create trigger post_identity_snapshots_immutable
-before update or delete on public.post_identity_snapshots
+before update on public.post_identity_snapshots
 for each row execute function public.reject_identity_snapshot_mutation();
