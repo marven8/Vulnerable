@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
+import { createChunkedStorageAdapter } from "./chunkedSecureStorage";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
@@ -14,11 +15,7 @@ export const supabase = url && anonKey
             persistSession: true,
             autoRefreshToken: true,
             detectSessionInUrl: false,
-            storage: {
-              getItem: (key) => SecureStore.getItemAsync(key),
-              setItem: (key, value) => SecureStore.setItemAsync(key, value),
-              removeItem: (key) => SecureStore.deleteItemAsync(key)
-            }
+            storage: createChunkedStorageAdapter(SecureStore)
           }
     })
   : null;
