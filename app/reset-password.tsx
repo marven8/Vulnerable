@@ -2,10 +2,12 @@ import React, { useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { supabase } from "../src/supabase";
+import { useAuth } from "../src/auth-context";
 import { validateNewPassword } from "../src/account-access";
 import { colors, spacing } from "../src/theme";
 
 export default function ResetPasswordScreen() {
+  const { recoveryMode, setRecoveryMode } = useAuth();
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [busy, setBusy] = useState(false);
@@ -13,6 +15,10 @@ export default function ResetPasswordScreen() {
   const [complete, setComplete] = useState(false);
 
   const submit = async () => {
+    if (!recoveryMode) {
+      setError("This password-reset session is not active. Request a new reset link.");
+      return;
+    }
     const validation = validateNewPassword(password, confirmation);
     if (validation) { setError(validation); return; }
     if (!supabase) { setError("Password update is unavailable until the app is connected to its Supabase project."); return; }
@@ -22,11 +28,24 @@ export default function ResetPasswordScreen() {
       if (!data.session) { setError("This reset link is no longer active. Request a new password-reset email."); return; }
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) setError("We couldn't update your password. Request a new reset link and try again.");
-      else setComplete(true);
+      else {
+        setRecoveryMode(false);
+        setComplete(true);
+      }
     } catch {
       setError("We couldn't reach the password service. Check your connection and try again.");
     } finally { setBusy(false); }
   };
+
+  if (!recoveryMode && !complete) {
+    return <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.lg, justifyContent: "center", gap: spacing.lg }}>
+      <Text style={{ color: colors.dark, fontSize: 28, fontWeight: "800" }}>Reset link required</Text>
+      <Text style={{ color: colors.muted, lineHeight: 23 }}>Open a valid password-reset link from your email to start a secure reset session.</Text>
+      <Pressable onPress={() => router.replace("/forgot-password" as never)} style={{ backgroundColor: colors.purple, borderRadius: 14, padding: 16, alignItems: "center" }}>
+        <Text style={{ color: colors.white, fontWeight: "800" }}>Request a reset link</Text>
+      </Pressable>
+    </View>;
+  }
 
   return <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
     <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: spacing.lg, gap: spacing.lg }}>
