@@ -69,7 +69,7 @@ export default function RegisterScreen() {
 
   if (complete) return <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.xl, justifyContent: "center", gap: spacing.lg }}>
     <Text style={{ color: colors.dark, fontSize: 28, fontWeight: "800" }}>Check your email</Text>
-    <Text style={{ color: colors.muted, fontSize: 16, lineHeight: 24 }}>If registration was accepted, Supabase has sent a verification link to {email.trim().toLowerCase()}. Open that message to verify your email, then return to sign in.</Text>
+    <Text style={{ color: colors.muted, fontSize: 16, lineHeight: 24 }}>If registration was accepted, Supabase has sent a verification link to {email.trim().toLowerCase()}. Open that link on this iPhone. It should bring you back to The Vulnerable to finish verifying your email.</Text>
     <Pressable onPress={() => router.replace("/")} style={{ backgroundColor: colors.purple, borderRadius: 14, padding: 16, alignItems: "center" }}><Text style={{ color: colors.white, fontWeight: "800" }}>Return to The Vulnerable</Text></Pressable>
   </View>;
 
