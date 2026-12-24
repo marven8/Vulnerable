@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, Sc
 import { router } from "expo-router";
 import { supabase } from "../src/supabase";
 import { colors, spacing } from "../src/theme";
-import { REGISTRATION_POLICY_VERSION, validateRegistration } from "../src/registration";
+import { REGISTRATION_POLICY_VERSION, REGISTRATION_REDIRECT_URL, validateRegistration } from "../src/registration";
 
 const inputStyle = { backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1, borderRadius: 12, padding: 14, color: colors.dark, fontSize: 16 } as const;
 const labelStyle = { color: colors.dark, fontWeight: "700" as const, marginBottom: 7 };
@@ -33,6 +33,7 @@ export default function RegisterScreen() {
         email: result.value.email,
         password: result.value.password,
         options: {
+          emailRedirectTo: REGISTRATION_REDIRECT_URL,
           data: {
             terms_accepted: true,
             terms_version: result.value.termsVersion,
