@@ -1,0 +1,19 @@
+name: Milestone 5 CI
+on:
+  push:
+    branches: ["milestone-5/**"]
+  pull_request:
+    branches: ["main"]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm test
+      - run: npm run typecheck
+      - run: npx expo config --type public
+      - run: npx expo export --platform ios
