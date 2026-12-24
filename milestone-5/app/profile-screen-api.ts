@@ -30,7 +30,7 @@ export class HttpProfileScreenApi implements ProfileScreenApi {
     try {
       return await this.request<UserProfile>("/v1/me/profile");
     } catch (error) {
-      if (!(error instanceof Error) || !error.message.toLowerCase().includes("not found")) throw error;
+      if (!(error instanceof Error) || !error.message.toLowerCase().includes("profile_not_found") || error.message.toLowerCase().includes("profile not found")) throw error;
       return this.request<UserProfile>("/v1/me/profile", {
         method: "POST", body: JSON.stringify({ identityMode: "ANONYMOUS" }),
       });
