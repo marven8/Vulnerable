@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { supabase } from "../../src/supabase";
@@ -31,21 +31,53 @@ export default function ProfileScreen() {
   const [signingOut, setSigningOut] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    if (!supabase || !service) { setLoading(false); return; }
-    const { data: auth, error: authError } = await supabase.auth.getUser();
-    if (authError || !auth.user) { setLoading(false); return; }
-    setUserId(auth.user.id);
-    const found = await service.getOwnProfile(auth.user.id);
-    if (found) {
-      setProfile(found); setMode(found.identityMode); setUsername(found.username ?? "");
-      setDisplayName(found.displayName ?? ""); setBio(found.bio ?? "");
-      setInterests(found.interests.join(", ")); setSupportTopics(found.supportTopics.join(", "));
-      setPhotoPath(found.photoUrl); setVisibility(found.visibility);
+  const authUserId = authUser?.id ?? null;
+
+  useEffect(() => {
+    if (authLoading) {
+      setLoading(true);
+      return;
     }
-    setLoading(false);
-  }, []);
-  useEffect(() => { load().catch(e => { setLoading(false); Alert.alert("Could not load profile", String(e.message ?? e)); }); }, [load]);
+
+    let active = true;
+    const loadProfile = async () => {
+      if (!authUserId) {
+        setUserId(null);
+        setProfile(null);
+        setLoading(false);
+        return;
+      }
+      if (!supabase || !service) {
+        setUserId(authUserId);
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      setUserId(authUserId);
+      try {
+        const found = await service.getOwnProfile(authUserId);
+        if (!active) return;
+        if (found) {
+          setProfile(found); setMode(found.identityMode); setUsername(found.username ?? "");
+          setDisplayName(found.displayName ?? ""); setBio(found.bio ?? "");
+          setInterests(found.interests.join(", ")); setSupportTopics(found.supportTopics.join(", "));
+          setPhotoPath(found.photoUrl); setVisibility(found.visibility);
+        } else {
+          setProfile(null); setMode("anonymous"); setUsername(""); setDisplayName("");
+          setBio(""); setInterests(""); setSupportTopics(""); setPhotoPath(null);
+          setVisibility("public");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void loadProfile().catch(e => {
+      if (active) Alert.alert("Could not load profile", String(e.message ?? e));
+    });
+    return () => { active = false; };
+  }, [authLoading, authUserId]);
 
   const choosePhoto = async () => {
     if (!supabase || !userId) { Alert.alert("Sign in required", "Sign in before adding a profile photo."); return; }
