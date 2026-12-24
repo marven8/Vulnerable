@@ -20,6 +20,7 @@ export class ProfileService {
     this.requireUser(authenticatedUserId);
     if (await this.repository.getByUserId(authenticatedUserId)) throw new Error("Profile already exists.");
     const clean = validateProfileInput(input);
+    this.assertOwnedPhotoPath(authenticatedUserId, clean.photoUrl);
     const now = this.clock().toISOString();
     return this.repository.insert({
       userId: authenticatedUserId, identityMode: clean.identityMode,
@@ -33,16 +34,26 @@ export class ProfileService {
   async updateOwnProfile(authenticatedUserId: string, input: ProfileInput): Promise<Profile> {
     this.requireUser(authenticatedUserId);
     const clean = validateProfileInput(input);
+    this.assertOwnedPhotoPath(authenticatedUserId, clean.photoUrl);
     return this.repository.update(authenticatedUserId, clean);
   }
 
   async snapshotPostIdentity(authenticatedUserId: string, postId: string, selectedMode: "anonymous" | "pseudonymous" | "personal"): Promise<PostIdentitySnapshot> {
     this.requireUser(authenticatedUserId);
+    if (!postId || !postId.trim()) throw new Error("A post ID is required.");
     const profile = await this.repository.getByUserId(authenticatedUserId);
     if (!profile) throw new Error("Create a profile before selecting a post identity.");
     const snapshot = createPostIdentitySnapshot(profile, postId, selectedMode, this.clock().toISOString());
     await this.repository.savePostIdentity(snapshot);
     return snapshot;
+  }
+
+  private assertOwnedPhotoPath(userId: string, path: string | null | undefined): void {
+    if (path == null) return;
+    const escaped = userId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (!new RegExp(`^${escaped}/[0-9]+\\.(?:jpg|png|webp)$`).test(path)) {
+      throw new Error("Profile photos must use an image uploaded to your own private profile folder.");
+    }
   }
 
   private requireUser(userId: string): void {
