@@ -20,18 +20,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     let active = true;
+    let authEventObserved = false;
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!active) return;
+      // The event stream is authoritative once it has emitted. A slower
+      // initial getSession() response must not overwrite a newer auth event.
+      authEventObserved = true;
       setSession(nextSession);
       setLoading(false);
     });
     void supabase.auth.getSession().then(({ data, error }) => {
       if (!active) return;
-      setSession(error ? null : data.session);
+      if (!authEventObserved) setSession(error ? null : data.session);
       setLoading(false);
     }).catch(() => {
       if (active) {
-        setSession(null);
+        if (!authEventObserved) setSession(null);
         setLoading(false);
       }
     });
