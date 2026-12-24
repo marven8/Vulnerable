@@ -95,9 +95,13 @@ export default function ProfileScreen() {
   if (loading) return <View style={{ flex: 1, justifyContent: "center" }}><ActivityIndicator color={colors.purple} /></View>;
   const signOut = async () => {
     if (!supabase) return;
-    const { error } = await supabase.auth.signOut();
-    if (error) Alert.alert("Could not sign out", "Please check your connection and try again.");
-    else router.replace("/(tabs)" as never);
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) Alert.alert("Could not sign out", "Please check your connection and try again.");
+      else router.replace("/(tabs)" as never);
+    } catch {
+      Alert.alert("Could not sign out", "Please check your connection and try again.");
+    }
   };
 
   return <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>
