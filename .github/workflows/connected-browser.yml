@@ -22,17 +22,17 @@ jobs:
       - name: Configure isolated signup email and local redirect
         run: |
           supabase init
+          if [ -f supabase/config.jsonc ] || [ -f supabase/config.json ]; then
+            supabase config convert --to toml
+          fi
           python3 scripts/configure-connected-test.py
           supabase start
           supabase db reset --local --no-seed
       - name: Build against the disposable stack
         run: |
           supabase status -o env > "$RUNNER_TEMP/supabase.env"
-          set -a
-          source "$RUNNER_TEMP/supabase.env"
-          set +a
-          export EXPO_PUBLIC_SUPABASE_URL="$API_URL"
-          export EXPO_PUBLIC_SUPABASE_ANON_KEY="${ANON_KEY:-${PUBLISHABLE_KEY:-}}"
+          export EXPO_PUBLIC_SUPABASE_URL="$(python3 scripts/local-public-config.py "$RUNNER_TEMP/supabase.env" url)"
+          export EXPO_PUBLIC_SUPABASE_ANON_KEY="$(python3 scripts/local-public-config.py "$RUNNER_TEMP/supabase.env" key)"
           test -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY"
           npm install
           npm run build:web
