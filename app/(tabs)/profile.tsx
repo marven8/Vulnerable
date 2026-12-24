@@ -55,6 +55,11 @@ export default function ProfileScreen() {
 
       setLoading(true);
       setUserId(authUserId);
+      // Clear the previous account's profile immediately when the auth identity
+      // changes; never leave one user's fields visible while another loads.
+      setProfile(null); setMode("anonymous"); setUsername(""); setDisplayName("");
+      setBio(""); setInterests(""); setSupportTopics(""); setPhotoPath(null);
+      setVisibility("public");
       try {
         const found = await service.getOwnProfile(authUserId);
         if (!active) return;
