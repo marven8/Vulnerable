@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
+import { HomeShortcuts } from "../../src/HomeShortcuts";
 import { colors, spacing } from "../../src/theme";
 export default function HomeScreen() {
   return <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>
@@ -12,5 +13,6 @@ export default function HomeScreen() {
     <Pressable onPress={() => router.push("/sign-in" as never)} style={{ padding: spacing.md, alignItems: "center" }}><Text style={{ color: colors.purple, fontWeight: "700" }}>Already have an account? Sign in</Text></Pressable>
     <View style={{ backgroundColor: colors.lavender, padding: spacing.lg, borderRadius: 18 }}><Text style={{ color: colors.dark, fontWeight: "700" }}>Your voice matters.</Text><Text style={{ color: colors.dark, marginTop: 6 }}>Share at your own pace and choose how you appear.</Text></View>
     <View style={{ backgroundColor: colors.sage, padding: spacing.lg, borderRadius: 18 }}><Text style={{ color: colors.dark, fontWeight: "700" }}>You are in control.</Text><Text style={{ color: colors.dark, marginTop: 6 }}>Your identity can be anonymous, a username, or a personal profile.</Text></View>
+    <HomeShortcuts />
   </ScrollView>;
 }

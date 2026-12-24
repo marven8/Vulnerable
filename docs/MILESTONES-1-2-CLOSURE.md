@@ -2,7 +2,7 @@
 
 ## Milestone 1
 - Current root application has one Expo Router entry and five named tabs. Preserve this integrated scaffold; it is not an exact recovery of the earlier source collection.
-- Original 11-file starter / 14-file v0.2.0 ZIP and 35-file collection: historic records identify them, but the archives are not available in the current workspace or Library search. No original file is reconstructed or overwritten from memory.
+- Partial recovery: supplied starter/milestone-2 manifests, tracker, changelog, Explore source and duplicate rebuild ZIPs are reconciled in SOURCE-RECOVERY-1-3.md. Full original 11/14/35-file collections and Batch 2/3 app source remain unavailable. No older app entry overwrites the active router.
 - iOS JS bundle export is a build check, not an install. A signed native build (or an SDK-compatible development client) and an actual iPhone are required to check launch, tabs, and relaunch. No signing account/device was available. Do not upload, publish, or initiate paid builds without authorization.
 
 ## Milestone 2

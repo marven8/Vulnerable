@@ -18,9 +18,14 @@ export default function AuthCallbackScreen() {
     // consuming this callback; otherwise an initial empty render can lose it.
     if (typeof code !== "string" || !code.trim()) {
       setMessage("Waiting for the security code…");
-      return;
+      const timeout = setTimeout(() => {
+        setMessage("This link does not contain a verification code. Request a new link and open it on this device.");
+        setFailed(true);
+      }, 5000);
+      return () => clearTimeout(timeout);
     }
     handled.current = true;
+    setFailed(false);
     let active = true;
 
     const completeVerification = async () => {
