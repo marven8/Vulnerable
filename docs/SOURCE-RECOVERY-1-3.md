@@ -11,3 +11,13 @@
 - Restore the intended audience selection alongside independent post identity as a preview only; default limited. No invitations, posts, or journal storage are claimed implemented.
 - Explicit native PKCE configuration matching the code-exchange callback, backed by native secure random / SHA-256 where missing. Regression test checks real Supabase client request shape against a mock transport. Prevent duplicate in-flight registration submissions and separate policy links from the consent checkbox.
 - Preserve the newer SQL and tests. See the Milestones 1–2 closure audit for database testing boundaries. No hosted DB, production deployment, signed developer build, physical iPhone, or email delivery verified here. Original Batch files remain missing; do not mark exact source recovery complete.
+
+## Follow-up: user-supplied Files 4–8
+- File 4 Home: restore the greeting, gentle check-in, reassurance and reminder; preserve actual tab shortcuts, registration and (on Milestone 4) sign-in.
+- File 5 Explore: already recovered; preserve six topic cards without pretending they open live conversations.
+- File 6 Vent: restore labeled multiline composer, character counter, blank-input validation and clear no-publish warning. Keep per-post identity selection and limited-by-default audience.
+- File 7 Journal: restore reflection prompts and card; preserve private/login gate where implemented. No editing, encryption, or storage is implied.
+- File 8 Profile: preserve actual editor, authentication and public profile preview. Restore original profile wording and safe settings links only; blocked-member management and provider discovery are still unavailable. Key the authenticated editor by account and reject mismatched sessions before saving. Retain existing photo until profile update succeeds; cleanup after save is best-effort.
+- Markdown/HTML copy artifacts (escaped JSX brackets and linked spacing.sm values) were not copied into executable files. The original cumulative Batch 2 and 3 files remain missing. These five screen fragments are not proof of the other original batches.
+
+The auth-session provider now also gates the Profile and Journal tabs in Milestone 3; Vent draft state is remounted on account changes in both branches. New profiles initially select private visibility (existing preferences remain unchanged). Photos selected but abandoned before a successful save may still require orphan cleanup; actual device photo behavior is unverified.

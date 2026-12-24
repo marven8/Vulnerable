@@ -1,11 +1,16 @@
 import React from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { router } from "expo-router";
+import { useAuth } from "../../src/auth-context";
+import { JournalPreview } from "../../src/JournalPreview";
 import { colors, spacing } from "../../src/theme";
-const prompts = ["What has been weighing on you lately?", "What do you wish someone understood?", "What is one thing you need today?"];
 export default function JournalScreen() {
-  return <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
-    <Text style={{ color: colors.dark, fontSize: 26, fontWeight: "800" }}>Your private journal</Text>
-    <Text style={{ color: colors.muted, lineHeight: 22 }}>A space for your thoughts. Journal storage and end-to-end encryption are not implemented in this preview.</Text>
-    {prompts.map(prompt => <View key={prompt} style={{ backgroundColor: colors.white, borderRadius: 14, padding: spacing.lg }}><Text style={{ color: colors.dark }}>{prompt}</Text></View>)}
-  </ScrollView>;
+  const {user, loading} = useAuth();
+  if (loading) return <View style={{flex:1, justifyContent:"center"}}><ActivityIndicator color={colors.purple}/></View>;
+  if (!user) return <View style={{flex:1, padding:spacing.xl, justifyContent:"center", gap:spacing.lg}}>
+    <Text style={{color:colors.dark,fontSize:26,fontWeight:"800"}}>Your journal is private</Text>
+    <Text style={{color:colors.dark,lineHeight:23}}>Create an account to open your journal preview. Writing and storage are not connected yet.</Text>
+    <Pressable accessibilityRole="button" onPress={() => router.push("/register")}><Text style={{color:colors.dark,fontWeight:"700"}}>Create an account</Text></Pressable>
+  </View>;
+  return <JournalPreview />;
 }

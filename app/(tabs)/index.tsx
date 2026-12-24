@@ -1,17 +1,44 @@
 import React from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { HomeShortcuts } from "../../src/HomeShortcuts";
-import { colors, spacing } from "../../src/theme";
+import { HOME_COPY } from "../../src/recovered-screen-content";
+import { colors, spacing, radius } from "../../src/theme";
+import { useAuth } from "../../src/auth-context";
+
 export default function HomeScreen() {
-  return <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>
-    <Text style={{ color: colors.dark, fontSize: 28, fontWeight: "800" }}>You belong here.</Text>
-    <Text style={{ color: colors.muted, fontSize: 16, lineHeight: 24 }}>A place to express yourself, find understanding, and access support without pressure.</Text>
-    <Pressable onPress={() => router.push("/register")} style={{ backgroundColor: colors.purple, padding: spacing.lg, borderRadius: 16, alignItems: "center" }}>
-      <Text style={{ color: colors.white, fontWeight: "800", fontSize: 16 }}>Create your account</Text>
-    </Pressable>
-    <View style={{ backgroundColor: colors.lavender, padding: spacing.lg, borderRadius: 18 }}><Text style={{ color: colors.dark, fontWeight: "700" }}>Your voice matters.</Text><Text style={{ color: colors.dark, marginTop: 6 }}>Share at your own pace and choose how you appear.</Text></View>
-    <View style={{ backgroundColor: colors.sage, padding: spacing.lg, borderRadius: 18 }}><Text style={{ color: colors.dark, fontWeight: "700" }}>You are in control.</Text><Text style={{ color: colors.dark, marginTop: 6 }}>Your identity can be anonymous, a username, or a personal profile.</Text></View>
+  const {user, loading} = useAuth();
+  
+  return <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <Text accessibilityRole="header" style={styles.heading}>{HOME_COPY.heading}</Text>
+    <Text style={styles.description}>{HOME_COPY.description}</Text>
+    <View style={[styles.card, {backgroundColor: colors.lavender}]}>
+      <Text style={styles.cardTitle}>A gentle check-in</Text>
+      <Text style={styles.description}>{HOME_COPY.checkIn}</Text>
+    </View>
+    <View style={[styles.card, {backgroundColor: colors.sage}]}>
+      <Text style={styles.cardTitle}>You are not alone</Text>
+      <Text style={styles.description}>{HOME_COPY.support}</Text>
+      <Text style={styles.description}>You can participate anonymously or using a chosen identity.</Text>
+    </View>
+    
+    
+    {!loading && !user && <Pressable accessibilityRole="button" onPress={() => router.push("/register")} style={styles.button}><Text style={styles.buttonText}>Create your account</Text></Pressable>}
+    
     <HomeShortcuts />
+    <Text accessibilityRole="header" style={styles.cardTitle}>A reminder</Text>
+    <Text style={styles.description}>{HOME_COPY.reminder}</Text>
   </ScrollView>;
 }
+const styles = StyleSheet.create({
+  screen: {flex: 1, backgroundColor: colors.background},
+  content: {padding: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.lg},
+  heading: {color: colors.dark, fontSize: 29, fontWeight: "700", lineHeight: 36},
+  description: {color: colors.dark, fontSize: 16, lineHeight: 24},
+  card: {borderRadius: radius.large, padding: spacing.xl, gap: spacing.sm},
+  cardTitle: {color: colors.dark, fontSize: 19, fontWeight: "700"},
+  button: {backgroundColor: colors.purple, padding: spacing.lg, borderRadius: radius.medium, alignItems: "center"},
+  buttonText: {color: colors.white, fontWeight: "800", fontSize: 16},
+  link: {padding: spacing.md, alignItems: "center"},
+  linkText: {color: colors.dark, fontWeight: "700"},
+});

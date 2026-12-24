@@ -1,30 +1,63 @@
 import React, { useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useAuth } from "../../src/auth-context";
 import { IdentityModePicker } from "../../src/IdentityModePicker";
 import type { IdentityMode } from "../../src/profile-identity";
 import { POST_AUDIENCE_OPTIONS, describePostAudience, type PostAudience } from "../../src/post-audience";
-import { colors, spacing } from "../../src/theme";
+import { getVentPreviewResult, VENT_MAX_LENGTH } from "../../src/recovered-screen-content";
+import { colors, spacing, radius } from "../../src/theme";
+
 export default function VentScreen() {
+  const {user, loading} = useAuth();
+  if (loading) return <View style={styles.content}><Text style={styles.description}>Checking your session…</Text></View>;
+  return <VentPreview key={user?.id ?? "guest"} />;
+}
+
+function VentPreview() {
   const [body, setBody] = useState("");
   const [postIdentity, setPostIdentity] = useState<IdentityMode>("anonymous");
   const [audience, setAudience] = useState<PostAudience>("limited");
-  return <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
-    <Text style={{ color: colors.dark, fontSize: 26, fontWeight: "800" }}>Let it out</Text>
-    <Text style={{ color: colors.muted }}>Write what is on your mind. Choose the identity for this post independently of your account default.</Text>
-    <TextInput value={body} onChangeText={setBody} maxLength={2000} multiline placeholder="Start wherever you are…" style={{ minHeight: 180, padding: spacing.md, backgroundColor: colors.white, borderRadius: 14, borderColor: colors.border, borderWidth: 1, textAlignVertical: "top", color: colors.dark }} />
-    <Text style={{ color: colors.muted, textAlign: "right" }}>{body.length}/2000</Text>
-    <View style={{ gap: spacing.sm }}>
-      <Text style={{ color: colors.dark, fontWeight: "700" }}>Identity for this post</Text>
+  const handleContinue = () => {
+    const result = getVentPreviewResult(body);
+    Alert.alert(result.title, result.message);
+  };
+  return <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <Text accessibilityRole="header" style={styles.heading}>Let it out.</Text>
+    <Text style={styles.description}>Sometimes putting things into words can help. Share only what you feel comfortable sharing.</Text>
+    <Text style={styles.notice}>Nothing is sent to anyone in this preview. Writing is not saved.</Text>
+    <View style={styles.card}>
+      <Text style={styles.label}>What's on your mind?</Text>
+      <TextInput accessibilityLabel="Write your thoughts" value={body} onChangeText={setBody} maxLength={VENT_MAX_LENGTH} multiline textAlignVertical="top" placeholder="Start wherever you are..." placeholderTextColor={colors.muted} style={styles.input} />
+      <Text style={styles.counter}>{body.length}/{VENT_MAX_LENGTH} characters</Text>
+    </View>
+    <View style={{gap: spacing.sm}}>
+      <Text style={styles.label}>Identity for this post</Text>
+      <Text style={styles.description}>Choose independently of your account default.</Text>
       <IdentityModePicker value={postIdentity} onChange={setPostIdentity} />
     </View>
-    <View style={{ gap: spacing.sm }}>
-      <Text style={{ color: colors.dark, fontWeight: "700" }}>Intended audience</Text>
-      {POST_AUDIENCE_OPTIONS.map(option => <Pressable key={option.value} accessibilityRole="radio" accessibilityState={{checked: audience === option.value}} onPress={() => setAudience(option.value)} style={{padding: spacing.md, borderWidth: 1, borderRadius: 12, borderColor: audience === option.value ? colors.purple : colors.border, backgroundColor: audience === option.value ? colors.lavender : colors.white}}><Text style={{color: colors.dark, fontWeight: "700"}}>{option.label}</Text></Pressable>)}
-      <Text style={{color: colors.dark}}>{describePostAudience(audience)}</Text>
+    <View style={{gap: spacing.sm}}>
+      <Text style={styles.label}>Intended audience</Text>
+      {POST_AUDIENCE_OPTIONS.map(option => <Pressable key={option.value} accessibilityRole="radio" accessibilityState={{ checked: audience === option.value }} onPress={() => setAudience(option.value)} style={[styles.option, audience === option.value && styles.selected]}>
+        <Text style={styles.label}>{option.label}</Text>
+      </Pressable>)}
+      <Text style={styles.description}>{describePostAudience(audience)}</Text>
     </View>
-    <View style={{ backgroundColor: colors.sage, padding: spacing.md, borderRadius: 12 }}>
-      <Text style={{ color: colors.dark }}>This preview does not publish or save your post. The selected identity will be saved as a historical snapshot when community publishing is connected.</Text>
-    </View>
-    <Pressable onPress={() => Alert.alert("Not connected yet", "Your writing is not saved or published. Community publishing and audience invitations are not connected in this build.")} style={{ padding: spacing.md, borderRadius: 14, backgroundColor: colors.purple, alignItems: "center" }}><Text style={{ color: colors.white, fontWeight: "700" }}>Check preview status</Text></Pressable>
+    <Pressable accessibilityRole="button" onPress={handleContinue} style={styles.button}><Text style={styles.buttonText}>Continue preview</Text></Pressable>
+    <Text style={styles.notice}>No post, identity snapshot or audience invitations are stored until secure community publishing is connected.</Text>
   </ScrollView>;
 }
+const styles = StyleSheet.create({
+  screen: {flex: 1, backgroundColor: colors.background},
+  content: {padding: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.md},
+  heading: {color: colors.dark, fontSize: 29, fontWeight: "700"},
+  description: {color: colors.dark, fontSize: 15, lineHeight: 23},
+  notice: {color: colors.dark, fontSize: 12, lineHeight: 18},
+  card: {backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1, borderRadius: radius.large, padding: spacing.lg, gap: spacing.md},
+  label: {color: colors.dark, fontSize: 16, fontWeight: "700"},
+  input: {minHeight: 190, color: colors.dark, fontSize: 16, lineHeight: 24, padding: spacing.md, backgroundColor: colors.background, borderRadius: radius.medium},
+  counter: {color: colors.dark, fontSize: 12, textAlign: "right"},
+  option: {padding: spacing.md, borderWidth: 1, borderRadius: radius.medium, borderColor: colors.border, backgroundColor: colors.white},
+  selected: {borderColor: colors.purple, backgroundColor: colors.lavender},
+  button: {backgroundColor: colors.purple, borderRadius: radius.medium, padding: spacing.lg, alignItems: "center"},
+  buttonText: {color: colors.white, fontSize: 16, fontWeight: "700"},
+});

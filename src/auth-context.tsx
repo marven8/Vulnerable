@@ -1,0 +1,67 @@
+import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import type { Session, User } from "@supabase/supabase-js";
+import { supabase } from "./supabase";
+
+type AuthState = {
+  session: Session | null;
+  user: User | null;
+  loading: boolean;
+  recoveryMode: boolean;
+  setRecoveryMode: (active: boolean) => void;
+};
+
+const AuthContext = createContext<AuthState>({
+  session: null,
+  user: null,
+  loading: true,
+  recoveryMode: false,
+  setRecoveryMode: () => undefined
+});
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [recoveryMode, setRecoveryMode] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    let authEventObserved = false;
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!active) return;
+      // The event stream is authoritative once it has emitted. A slower
+      // initial getSession() response must not overwrite a newer auth event.
+      authEventObserved = true;
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT") setRecoveryMode(false);
+      setSession(nextSession);
+      setLoading(false);
+    });
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (!authEventObserved) setSession(error ? null : data.session);
+      setLoading(false);
+    }).catch(() => {
+      if (active) {
+        if (!authEventObserved) setSession(null);
+        setLoading(false);
+      }
+    });
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  const value = useMemo(
+    () => ({ session, user: session?.user ?? null, loading, recoveryMode, setRecoveryMode }),
+    [session, loading, recoveryMode]
+  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  return useContext(AuthContext);
+}

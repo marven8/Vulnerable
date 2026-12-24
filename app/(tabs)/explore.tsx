@@ -2,14 +2,14 @@ import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { colors, spacing, radius, typography } from "../../src/theme";
 
-const topics = ["Life changes", "Relationships", "Family", "Work and goals", "Emotional support", "Personal growth"];
+import { EXPLORE_TOPICS } from "../../src/recovered-screen-content";
 
 export default function ExploreScreen() {
   return <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
     <Text accessibilityRole="header" style={styles.heading}>Explore</Text>
     <Text style={styles.description}>Find conversations and perspectives from people who understand that life can be complicated.</Text>
     <Text accessibilityRole="header" style={styles.sectionTitle}>Explore topics</Text>
-    {topics.map(topic => <View key={topic} style={styles.topic}>
+    {EXPLORE_TOPICS.map(topic => <View key={topic} style={styles.topic}>
       <Text style={styles.topicText}>{topic}</Text>
     </View>)}
     <Text style={styles.notice}>Community posts will appear here when the secure community service is connected. This preview does not contain live member posts.</Text>
