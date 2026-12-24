@@ -111,7 +111,7 @@ export default function RegisterScreen() {
       </View>
       {errors.acceptedTerms ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{errors.acceptedTerms}</Text> : null}
       {errors.form ? <View accessibilityRole="alert" style={{ backgroundColor: "#F8E8E8", padding: spacing.md, borderRadius: 12 }}><Text style={{ color: colors.danger, lineHeight: 21 }}>{errors.form}</Text></View> : null}
-      <Pressable onPress={submit} disabled={submitting} style={{ backgroundColor: colors.purple, borderRadius: 14, padding: 17, alignItems: "center", opacity: submitting ? 0.65 : 1 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Submit registration" onPress={submit} disabled={submitting} style={{ backgroundColor: colors.purple, borderRadius: 14, padding: 17, alignItems: "center", opacity: submitting ? 0.65 : 1 }}>
         {submitting ? <ActivityIndicator color={colors.white} /> : <Text style={{ color: colors.white, fontWeight: "800", fontSize: 16 }}>Create account</Text>}
       </Pressable>
       <Text style={{ color: colors.muted, textAlign: "center" }}>Already have an account? <Text style={linkStyle} onPress={() => router.push("/sign-in" as never)}>Sign in</Text></Text>

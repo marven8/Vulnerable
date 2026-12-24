@@ -20,7 +20,7 @@ test("five-tab guest routes open and protect private screens",async({page})=>{
 test("registration validates empty fields and links draft policies without changing consent",async({page})=>{
  await page.goto("/");
  await page.getByText("Create your account",{exact:true}).click();
- await page.getByText("Create account",{exact:true}).click();
+ await page.getByRole("button",{name:"Submit registration"}).click();
  await expect(page.getByText("Enter your email address.",{exact:true})).toBeVisible();
  await expect(page.getByText("Please accept the Terms and acknowledge the Privacy Notice.",{exact:true})).toBeVisible();
  await page.getByText("Read Terms of Service",{exact:true}).click();
