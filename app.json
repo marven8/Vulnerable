@@ -23,6 +23,10 @@
       "adaptiveIcon": {
         "backgroundColor": "#F7F3EE"
       }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
     }
   }
 }

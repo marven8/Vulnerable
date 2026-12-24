@@ -1,0 +1,31 @@
+import {test,expect} from "@playwright/test";
+test("five-tab guest routes open and protect private screens",async({page})=>{
+ const crashes=[];page.on("pageerror",e=>crashes.push(e.message));
+ await page.goto("/");
+ await expect(page.getByText("You don't have to carry it alone.",{exact:true})).toBeVisible();
+ await page.getByText("Explore conversations",{exact:true}).click();
+ await expect(page.getByText("Find conversations and perspectives",{exact:false})).toBeVisible();
+ await page.getByText("Share what's on your mind",{exact:true}).click();
+ await expect(page.getByText("Let it out.",{exact:true})).toBeVisible();
+ await page.getByLabel("Write your thoughts").fill("Synthetic guest test");
+ await expect(page.getByText("20/2000 characters",{exact:true})).toBeVisible();
+ await page.goto("/");
+ await page.getByText("Open your journal",{exact:true}).click();
+ await expect(page.getByText("Your journal is private",{exact:true})).toBeVisible();
+ await page.goto("/");
+ await page.getByText("Manage your profile",{exact:true}).click();
+ await expect(page.getByText("Create an account or sign in to manage your personal information and privacy settings.",{exact:false})).toBeVisible();
+ expect(crashes).toEqual([]);
+});
+test("registration validates empty fields and links draft policies without changing consent",async({page})=>{
+ await page.goto("/");
+ await page.getByText("Create your account",{exact:true}).click();
+ await page.getByText("Create account",{exact:true}).click();
+ await expect(page.getByText("Enter your email address.",{exact:true})).toBeVisible();
+ await expect(page.getByText("Please accept the Terms and acknowledge the Privacy Notice.",{exact:true})).toBeVisible();
+ await page.getByText("Read Terms of Service",{exact:true}).click();
+ await expect(page.getByText("Draft for review — not final legal terms",{exact:true})).toBeVisible();
+ await page.goBack();
+ await page.getByText("Read Privacy Notice",{exact:true}).click();
+ await expect(page.getByText("Draft for review — not a final privacy policy",{exact:true})).toBeVisible();
+});

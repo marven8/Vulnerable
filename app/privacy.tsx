@@ -11,7 +11,7 @@ export default function PrivacyScreen() {
     <Text style={{ color: colors.dark, fontWeight: "700" }}>Identity choices</Text>
     <Text style={{ color: colors.muted, lineHeight: 23 }}>Anonymous or pseudonymous display controls what other users see. They do not guarantee that the service cannot associate activity with an account.</Text>
     <Text style={{ color: colors.dark, fontWeight: "700" }}>Journal and sensitive content</Text>
-    <Text style={{ color: colors.muted, lineHeight: 23 }}>Do not treat the current app scaffold as proof that journal entries are encrypted or that all content is private. Journal encryption and retention controls remain to be implemented and verified.</Text>
+    <Text style={{ color: colors.muted, lineHeight: 23 }}>Development builds implement encrypted journal envelopes on native devices. The service receives ciphertext and necessary metadata. Recovery and physical-device behavior must be verified before use with sensitive data; browser journal access remains a preview. Retention and deletion policy still requires review.</Text>
     <Text style={{ color: colors.dark, fontWeight: "700" }}>Before launch</Text>
     <Text style={{ color: colors.muted, lineHeight: 23 }}>The final notice must identify the data controller, contact method, processors, hosting locations, analytics and tracking, sharing, retention/deletion rules, security practices, age eligibility, and how users exercise applicable privacy rights.</Text>
   </ScrollView>;
