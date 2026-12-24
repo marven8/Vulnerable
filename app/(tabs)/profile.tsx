@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { supabase } from "../../src/supabase";
 import { SupabaseProfileRepository } from "../../src/profile-repository";
 import { ProfileService } from "../../src/profile-service";
+import { pickAndUploadProfilePhoto, removeProfilePhoto } from "../../src/profile-photo";
 import type { IdentityMode, Profile, ProfileVisibility } from "../../src/profile-identity";
 import { IdentityModePicker } from "../../src/IdentityModePicker";
 import { colors, spacing } from "../../src/theme";
@@ -18,9 +19,13 @@ export default function ProfileScreen() {
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
+  const [interests, setInterests] = useState("");
+  const [supportTopics, setSupportTopics] = useState("");
+  const [photoPath, setPhotoPath] = useState<string | null>(null);
   const [visibility, setVisibility] = useState<ProfileVisibility>("public");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -31,11 +36,32 @@ export default function ProfileScreen() {
     const found = await service.getOwnProfile(auth.user.id);
     if (found) {
       setProfile(found); setMode(found.identityMode); setUsername(found.username ?? "");
-      setDisplayName(found.displayName ?? ""); setBio(found.bio ?? ""); setVisibility(found.visibility);
+      setDisplayName(found.displayName ?? ""); setBio(found.bio ?? "");
+      setInterests(found.interests.join(", ")); setSupportTopics(found.supportTopics.join(", "));
+      setPhotoPath(found.photoUrl); setVisibility(found.visibility);
     }
     setLoading(false);
   }, []);
   useEffect(() => { load().catch(e => { setLoading(false); Alert.alert("Could not load profile", String(e.message ?? e)); }); }, [load]);
+
+  const choosePhoto = async () => {
+    if (!supabase || !userId) { Alert.alert("Sign in required", "Sign in before adding a profile photo."); return; }
+    setPhotoBusy(true);
+    try {
+      const path = await pickAndUploadProfilePhoto(supabase, userId);
+      if (path) setPhotoPath(path);
+    } catch (e: any) { Alert.alert("Photo not added", e.message ?? "Please try another image."); }
+    finally { setPhotoBusy(false); }
+  };
+
+  const clearPhoto = async () => {
+    const previous = photoPath;
+    setPhotoPath(null);
+    if (supabase && previous && profile) {
+      try { await removeProfilePhoto(supabase, previous); }
+      catch (e: any) { setPhotoPath(previous); Alert.alert("Could not remove photo", e.message ?? "Please try again."); }
+    }
+  };
 
   const save = async () => {
     if (!supabase || !service) { Alert.alert("Setup needed", "Connect a Supabase project and configure the public app URL and anon key to save profiles."); return; }
@@ -43,7 +69,13 @@ export default function ProfileScreen() {
     try {
       const { data: auth, error } = await supabase.auth.getUser();
       if (error || !auth.user) throw new Error("Sign in before saving your profile.");
-      const input = { identityMode: mode, username: username || null, displayName: displayName || null, bio: bio || null, visibility };
+      const input = {
+        identityMode: mode, username: username || null, displayName: displayName || null,
+        bio: bio || null, photoUrl: photoPath,
+        interests: interests.split(",").map(x => x.trim()).filter(Boolean),
+        supportTopics: supportTopics.split(",").map(x => x.trim()).filter(Boolean),
+        visibility
+      };
       const saved = profile ? await service.updateOwnProfile(auth.user.id, input) : await service.createOwnProfile(auth.user.id, input);
       setProfile(saved); setUserId(auth.user.id);
       Alert.alert("Profile saved", "Your profile settings have been updated.");
@@ -72,9 +104,25 @@ export default function ProfileScreen() {
       <TextInput value={displayName} onChangeText={setDisplayName} maxLength={50} placeholder="Name you want people to see" style={field} />
     </View>
     <View style={{ gap: spacing.sm }}>
+      <Text style={label}>Profile photo (optional)</Text>
+      <Pressable onPress={choosePhoto} disabled={photoBusy} style={{ padding: spacing.md, borderRadius: 12, backgroundColor: colors.lavender }}>
+        <Text style={{ color: colors.dark, fontWeight: "700" }}>{photoBusy ? "Adding photo…" : photoPath ? "Replace profile photo" : "Choose profile photo"}</Text>
+      </Pressable>
+      {photoPath ? <Pressable onPress={clearPhoto}><Text style={{ color: colors.danger }}>Remove current photo</Text></Pressable> : null}
+      <Text style={{ color: colors.muted, fontSize: 12 }}>Private storage, JPG/PNG/WebP, maximum 5 MB. Only a controlled preview URL should be exposed publicly.</Text>
+    </View>
+    <View style={{ gap: spacing.sm }}>
       <Text style={label}>Short bio (optional)</Text>
       <TextInput value={bio} onChangeText={setBio} maxLength={240} multiline placeholder="A little about what matters to you" style={[field, { minHeight: 90, textAlignVertical: "top" }]} />
       <Text style={{ color: colors.muted, fontSize: 12 }}>{bio.length}/240</Text>
+    </View>
+    <View style={{ gap: spacing.sm }}>
+      <Text style={label}>Interests (optional, comma separated)</Text>
+      <TextInput value={interests} onChangeText={setInterests} placeholder="Art, music, hiking" style={field} />
+    </View>
+    <View style={{ gap: spacing.sm }}>
+      <Text style={label}>Support topics (optional, comma separated)</Text>
+      <TextInput value={supportTopics} onChangeText={setSupportTopics} placeholder="Relationships, life changes" style={field} />
     </View>
     <View style={{ gap: spacing.sm }}>
       <Text style={label}>Profile visibility</Text>
