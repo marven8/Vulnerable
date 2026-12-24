@@ -1,8 +1,8 @@
-import { toPublicProfile, validateProfileInput, type IdentityMode, type UserProfile } from "./profile-identity";
+import { toPublicProfile, type IdentityMode, type UserProfile } from "./profile-identity";
 import type { ProfileService } from "./profile-service";
 
 export interface AuthenticatedRequest {
-  /** Must be populated by verified server-side authentication middleware. */
+  /** Populated only by verified server-side authentication middleware. */
   user: { id: string };
 }
 
@@ -19,10 +19,6 @@ export interface ProfileUpdateBody {
 
 export interface ProfileApiResponse<T> { status: number; body: T }
 
-function publicProjection(profile: UserProfile) {
-  return toPublicProfile(profile);
-}
-
 export class ProfileApi {
   constructor(private readonly service: ProfileService) {}
 
@@ -31,6 +27,8 @@ export class ProfileApi {
   }
 
   async updateMe(request: AuthenticatedRequest, body: ProfileUpdateBody): Promise<ProfileApiResponse<UserProfile>> {
+    // ProfileService validates the merged persisted profile, so partial updates such
+    // as changing the identity mode do not incorrectly require resending the username.
     const patch: Partial<UserProfile> = {
       identityMode: body.identityMode,
       username: body.username,
@@ -41,17 +39,16 @@ export class ProfileApi {
       supportTopics: body.supportTopics,
       visibility: body.visibility,
     };
-    validateProfileInput(patch);
     return { status: 200, body: await this.service.updateOwnProfile(request.user.id, patch) };
   }
 
-  async previewMe(request: AuthenticatedRequest): Promise<ProfileApiResponse<ReturnType<typeof publicProjection>>> {
+  async previewMe(request: AuthenticatedRequest): Promise<ProfileApiResponse<ReturnType<typeof toPublicProfile>>> {
     const profile = await this.service.getOwnProfile(request.user.id);
-    return { status: 200, body: publicProjection(profile) };
+    return { status: 200, body: toPublicProfile(profile) };
   }
 }
 
-/** Route contract for integration with the existing server/router. */
+/** Route contract; wire these handlers into the app's authenticated router. */
 export const PROFILE_ROUTES = {
   getOwnProfile: { method: "GET", path: "/v1/me/profile", auth: true },
   updateOwnProfile: { method: "PATCH", path: "/v1/me/profile", auth: true },
