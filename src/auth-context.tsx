@@ -35,7 +35,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // The event stream is authoritative once it has emitted. A slower
       // initial getSession() response must not overwrite a newer auth event.
       authEventObserved = true;
-      if (event === "SIGNED_OUT") setRecoveryMode(false);
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT") setRecoveryMode(false);
       setSession(nextSession);
       setLoading(false);
     });
