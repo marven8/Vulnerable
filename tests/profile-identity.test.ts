@@ -44,8 +44,9 @@ test("post identity snapshots do not change when the account profile changes", (
   assert.equal(snapshot.publicLabel, "River");
 });
 
-test("personal post identity requires an optional display name", () => {
-  assert.throws(() => createPostIdentitySnapshot({ ...base, displayName: null }, "post-2", "personal"), /display name/i);
+test("personal post identity works without an optional display name", () => {
+  const snapshot = createPostIdentitySnapshot({ ...base, displayName: null }, "post-2", "personal");
+  assert.equal(snapshot.publicLabel, "Community member");
 });
 
 test("service scopes reads and writes to authenticated subject", async () => {
