@@ -117,8 +117,8 @@ export function createPostIdentitySnapshot(profile: Profile, postId: string, sel
     publicLabel = profile.username;
   }
   if (selectedMode === "personal") {
-    if (!profile.displayName) throw new Error("Set a display name before posting with your personal profile.");
-    publicLabel = profile.displayName;
+    // Display name is optional; never force a legal name just to use personal mode.
+    publicLabel = profile.displayName?.trim() || "Community member";
     publicPhotoUrl = profile.photoUrl;
   }
   return { postId, authorId: profile.userId, mode: selectedMode, publicLabel, publicPhotoUrl, createdAt: now };
