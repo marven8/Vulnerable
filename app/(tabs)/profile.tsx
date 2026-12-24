@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { supabase } from "../../src/supabase";
+import { useAuth } from "../../src/auth-context";
 import { SupabaseProfileRepository } from "../../src/profile-repository";
 import { ProfileService } from "../../src/profile-service";
 import { pickAndUploadProfilePhoto, removeProfilePhoto } from "../../src/profile-photo";
@@ -14,6 +15,7 @@ const label = { color: colors.dark, fontWeight: "700" as const, marginBottom: 6 
 const service = supabase ? new ProfileService(new SupabaseProfileRepository(supabase)) : null;
 
 export default function ProfileScreen() {
+  const { user: authUser, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [mode, setMode] = useState<IdentityMode>("anonymous");
   const [username, setUsername] = useState("");
@@ -83,8 +85,23 @@ export default function ProfileScreen() {
     finally { setSaving(false); }
   };
 
+  if (authLoading) return <View style={{ flex: 1, justifyContent: "center" }}><ActivityIndicator color={colors.purple} /></View>;
+  if (!authUser) return <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.lg, justifyContent: "center", gap: spacing.lg }}>
+    <Text style={{ color: colors.dark, fontSize: 26, fontWeight: "800" }}>Your profile is private</Text>
+    <Text style={{ color: colors.muted, lineHeight: 23 }}>Sign in to create or manage your identity, profile details, and privacy settings. Your registration email is never displayed publicly.</Text>
+    <Pressable onPress={() => router.push("/sign-in?returnTo=/(tabs)/profile" as never)} style={{ backgroundColor: colors.purple, padding: spacing.lg, borderRadius: 14, alignItems: "center" }}><Text style={{ color: colors.white, fontWeight: "800" }}>Sign in</Text></Pressable>
+    <Pressable onPress={() => router.push("/register")}><Text style={{ color: colors.purple, fontWeight: "700", textAlign: "center" }}>Create an account</Text></Pressable>
+  </View>;
   if (loading) return <View style={{ flex: 1, justifyContent: "center" }}><ActivityIndicator color={colors.purple} /></View>;
+  const signOut = async () => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) Alert.alert("Could not sign out", "Please check your connection and try again.");
+    else router.replace("/(tabs)" as never);
+  };
+
   return <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>
+    <Pressable onPress={signOut} style={{ alignSelf: "flex-end", padding: spacing.sm }}><Text style={{ color: colors.purple, fontWeight: "700" }}>Sign out</Text></Pressable>
     <View style={{ gap: 6 }}>
       <Text style={{ color: colors.dark, fontSize: 26, fontWeight: "800" }}>Your identity, your choice</Text>
       <Text style={{ color: colors.muted, lineHeight: 22 }}>You never need to use your legal name to participate. Choose how you want to appear.</Text>
