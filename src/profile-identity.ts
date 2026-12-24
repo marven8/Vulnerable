@@ -91,9 +91,9 @@ export function validateProfileInput(input: ProfileInput): ProfileInput {
 
 /** Project only explicitly public fields. Never serialize account email, legal name, or internal user ID. */
 export function toPublicProfile(profile: Profile, viewer: { userId?: string; isMember?: boolean }): PublicProfile | null {
-  const isOwner = viewer.userId === profile.userId;
-  if (!isOwner && profile.visibility === "private") return null;
-  if (!isOwner && profile.visibility === "members" && !viewer.isMember) return null;
+  // Public preview is never an owner-only read. Match the database RPC.
+  if (profile.visibility === "private") return null;
+  if (profile.visibility === "members" && !viewer.userId && !viewer.isMember) return null;
   if (profile.identityMode === "anonymous") {
     return { identityMode: "anonymous", username: null, displayName: null, photoUrl: null, bio: null, interests: [], supportTopics: [] };
   }
@@ -101,7 +101,8 @@ export function toPublicProfile(profile: Profile, viewer: { userId?: string; isM
     identityMode: profile.identityMode,
     username: profile.identityMode === "pseudonymous" ? profile.username : null,
     displayName: profile.identityMode === "personal" ? profile.displayName : null,
-    photoUrl: profile.identityMode === "personal" ? profile.photoUrl : null,
+    // Private storage paths contain the account ID. Public delivery is disabled until a trusted endpoint exists.
+    photoUrl: null,
     bio: profile.bio,
     interests: [...profile.interests],
     supportTopics: [...profile.supportTopics]
@@ -110,8 +111,9 @@ export function toPublicProfile(profile: Profile, viewer: { userId?: string; isM
 
 /** Snapshot the identity selected for one post. Later profile edits cannot rewrite this value. */
 export function createPostIdentitySnapshot(profile: Profile, postId: string, selectedMode: IdentityMode, now = new Date().toISOString()): PostIdentitySnapshot {
+  if (!["anonymous", "pseudonymous", "personal"].includes(selectedMode)) throw new Error("Choose a valid identity mode.");
   let publicLabel = "Anonymous";
-  let publicPhotoUrl: string | null = null;
+  const publicPhotoUrl: string | null = null;
   if (selectedMode === "pseudonymous") {
     if (!profile.username) throw new Error("Set a username before posting pseudonymously.");
     publicLabel = profile.username;
@@ -119,7 +121,6 @@ export function createPostIdentitySnapshot(profile: Profile, postId: string, sel
   if (selectedMode === "personal") {
     // Display name is optional; never force a legal name just to use personal mode.
     publicLabel = profile.displayName?.trim() || "Community member";
-    publicPhotoUrl = profile.photoUrl;
   }
   return { postId, authorId: profile.userId, mode: selectedMode, publicLabel, publicPhotoUrl, createdAt: now };
 }
