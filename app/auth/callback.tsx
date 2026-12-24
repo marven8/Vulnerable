@@ -5,7 +5,7 @@ import { supabase } from "../../src/supabase";
 import { colors, spacing } from "../../src/theme";
 
 export default function AuthCallbackScreen() {
-  const { code } = useLocalSearchParams<{ code?: string }>();
+  const { code, type } = useLocalSearchParams<{ code?: string; type?: string }>();
   const handled = useRef(false);
   const [message, setMessage] = useState("Verifying your email…");
   const [failed, setFailed] = useState(false);
@@ -38,7 +38,7 @@ export default function AuthCallbackScreen() {
         setFailed(true);
         return;
       }
-      router.replace("/(tabs)");
+      router.replace(type === "recovery" ? "/reset-password" : "/(tabs)");
     };
 
     void completeVerification().catch(() => {
@@ -49,7 +49,7 @@ export default function AuthCallbackScreen() {
     });
 
     return () => { active = false; };
-  }, [code]);
+  }, [code, type]);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.xl, justifyContent: "center", alignItems: "center", gap: spacing.lg }}>
