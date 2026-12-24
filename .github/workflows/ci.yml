@@ -1,7 +1,10 @@
-name: Milestone 5 CI
+name: Application CI
 on:
   push:
-    branches: ["milestone-5/**"]
+    branches:
+      - "main"
+      - "milestone-3/**"
+      - "milestone-5/**"
   pull_request:
     branches: ["main"]
 jobs:
