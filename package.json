@@ -31,6 +31,9 @@
   },
   "overrides": {
     "tar": "^8.0.2",
-    "decode-uri-component": "^0.5.1"
+    "decode-uri-component": "^0.5.1",
+    "image-size": "^2.0.3",
+    "postcss": "^8.5.23",
+    "@xmldom/xmldom": "^0.8.15"
   }
 }
