@@ -35,6 +35,7 @@ declare
 begin
   if metadata ->> 'terms_accepted' is distinct from 'true'
      or metadata ->> 'privacy_notice_acknowledged' is distinct from 'true'
+     or metadata ->> 'privacy_notice_version' is distinct from policy_version
      or policy_version is null
      or length(trim(policy_version)) = 0 then
     raise exception 'Terms acceptance and Privacy Notice acknowledgement are required to register.';
