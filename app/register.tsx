@@ -106,7 +106,7 @@ export default function RegisterScreen() {
       <Pressable onPress={submit} disabled={submitting} style={{ backgroundColor: colors.purple, borderRadius: 14, padding: 17, alignItems: "center", opacity: submitting ? 0.65 : 1 }}>
         {submitting ? <ActivityIndicator color={colors.white} /> : <Text style={{ color: colors.white, fontWeight: "800", fontSize: 16 }}>Create account</Text>}
       </Pressable>
-      <Text style={{ color: colors.muted, textAlign: "center" }}>Already have an account? <Text style={linkStyle} onPress={() => Alert.alert("Sign-in not connected yet", "The sign-in flow is a separate onboarding task.")}>Sign in</Text></Text>
+      <Text style={{ color: colors.muted, textAlign: "center" }}>Already have an account? <Text style={linkStyle} onPress={() => router.push("/sign-in" as never)}>Sign in</Text></Text>
       <Text style={{ color: colors.muted, fontSize: 11, lineHeight: 17 }}>Policy text version: {REGISTRATION_POLICY_VERSION}. These policy pages are implementation drafts and require owner/legal review before public launch.</Text>
     </ScrollView>
   </KeyboardAvoidingView>;
