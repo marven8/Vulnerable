@@ -28,7 +28,9 @@ export class ProfileService {
     // The caller cannot choose which account is updated; identity comes from the auth session.
     const safePatch = { ...patch };
     delete safePatch.userId;
-    validateProfileInput(safePatch);
+    const current = await this.getOwnProfile(authenticatedUserId);
+    const merged = { ...current, ...safePatch };
+    validateProfileInput(merged);
     if (safePatch.username) safePatch.username = safePatch.username.trim().replace(/^@/, "").toLowerCase();
     return this.profiles.updateByUserId(authenticatedUserId, safePatch);
   }
