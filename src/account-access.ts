@@ -9,9 +9,8 @@ export function validateNewPassword(password: string, confirmation: string): str
   return null;
 }
 
+const ALLOWED_RETURN_PATHS = new Set(["/(tabs)", "/(tabs)/profile", "/(tabs)/journal"]);
+
 export function safeReturnPath(value: unknown): string {
-  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\\\")) {
-    return "/(tabs)";
-  }
-  return value;
+  return typeof value === "string" && ALLOWED_RETURN_PATHS.has(value) ? value : "/(tabs)";
 }
