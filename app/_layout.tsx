@@ -11,6 +11,7 @@ export default function RootLayout() {
       <Stack.Screen name="register" options={{ title: "Create account" }} />
       <Stack.Screen name="terms" options={{ title: "Terms of Service" }} />
       <Stack.Screen name="privacy" options={{ title: "Privacy Notice" }} />
+      <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
     </Stack>
   </>;
 }
