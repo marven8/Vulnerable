@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "The Vulnerable",
+    "slug": "the-vulnerable",
+    "scheme": "thevulnerable",
+    "version": "0.5.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": ["expo-router", "expo-image-picker"],
+    "experiments": { "typedRoutes": true }
+  }
+}
