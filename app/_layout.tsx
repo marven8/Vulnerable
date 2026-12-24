@@ -8,6 +8,9 @@ export default function RootLayout() {
     <Stack screenOptions={{ headerStyle: { backgroundColor: colors.background }, headerTintColor: colors.dark, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="profile-preview" options={{ title: "Public profile preview", presentation: "modal" }} />
+      <Stack.Screen name="register" options={{ title: "Create account" }} />
+      <Stack.Screen name="terms" options={{ title: "Terms of Service" }} />
+      <Stack.Screen name="privacy" options={{ title: "Privacy Notice" }} />
     </Stack>
   </>;
 }
