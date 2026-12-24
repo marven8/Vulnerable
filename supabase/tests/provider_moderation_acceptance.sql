@@ -41,7 +41,7 @@ do $$ begin
   perform public.review_provider_application(current_setting('test.provider')::uuid,'approved',now()+interval '1 year','Wrong actor','50000000-0000-4000-8000-000000000003'::uuid);
   raise exception 'Wrong account provider review accepted';
  exception when raise_exception then if sqlerrm<>'Account changed' then raise; end if; end;
-end $;
+end $$;
 select public.review_provider_application(current_setting('test.provider')::uuid,'approved',now()+interval '1 year','Test evidence checked','50000000-0000-4000-8000-000000000002'::uuid);
 do $$ declare q jsonb:=public.list_moderation_queue(); begin
  if jsonb_array_length(q)<>1 then raise exception 'Staff queue missing report'; end if;
@@ -70,7 +70,7 @@ do $$ begin
   perform public.set_saved_provider(current_setting('test.provider')::uuid,true,'50000000-0000-4000-8000-000000000002'::uuid);
   raise exception 'Wrong account provider save accepted';
  exception when raise_exception then if sqlerrm<>'Account changed' then raise; end if; end;
-end $;
+end $$;
 select public.set_saved_provider(current_setting('test.provider')::uuid,true,'50000000-0000-4000-8000-000000000003'::uuid);
 do $$ begin if jsonb_array_length(public.list_verified_providers(null,null,false,true))<>1 then raise exception 'Saved provider missing'; end if;end $$;
 reset role;
