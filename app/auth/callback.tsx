@@ -2,16 +2,24 @@ import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { supabase } from "../../src/supabase";
+import { useAuth } from "../../src/auth-context";
 import { colors, spacing } from "../../src/theme";
 
 export default function AuthCallbackScreen() {
   const { code, type } = useLocalSearchParams<{ code?: string; type?: string }>();
+  const { setRecoveryMode } = useAuth();
   const handled = useRef(false);
   const [message, setMessage] = useState("Verifying your email…");
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (handled.current) return;
+    // Wait for Expo Router to hydrate the deep-link query parameters before
+    // consuming this callback; otherwise an initial empty render can lose it.
+    if (typeof code !== "string" || !code.trim()) {
+      setMessage("Waiting for the security code…");
+      return;
+    }
     handled.current = true;
     let active = true;
 
@@ -23,14 +31,6 @@ export default function AuthCallbackScreen() {
         }
         return;
       }
-      if (typeof code !== "string" || !code.trim()) {
-        if (active) {
-          setMessage("This verification link is missing its security code or has expired. Request a new verification email.");
-          setFailed(true);
-        }
-        return;
-      }
-
       const { error } = await supabase.auth.exchangeCodeForSession(code);
       if (!active) return;
       if (error) {
@@ -38,6 +38,7 @@ export default function AuthCallbackScreen() {
         setFailed(true);
         return;
       }
+      if (type === "recovery") setRecoveryMode(true);
       router.replace(type === "recovery" ? "/reset-password" : "/(tabs)");
     };
 
@@ -49,7 +50,7 @@ export default function AuthCallbackScreen() {
     });
 
     return () => { active = false; };
-  }, [code, type]);
+  }, [code, type, setRecoveryMode]);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.xl, justifyContent: "center", alignItems: "center", gap: spacing.lg }}>
