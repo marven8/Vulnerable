@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { supabase } from "../src/supabase";
-import { RECOVERY_REDIRECT_URL } from "../src/account-access";
+import { currentAuthRedirect } from "../src/auth-redirect";
 import { colors, spacing } from "../src/theme";
 
 export default function ForgotPasswordScreen() {
@@ -16,7 +16,7 @@ export default function ForgotPasswordScreen() {
     if (!supabase) { setError("Password recovery is unavailable until the app is connected to its Supabase project."); return; }
     setBusy(true); setError("");
     try {
-      const { error: requestError } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: RECOVERY_REDIRECT_URL });
+      const { error: requestError } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: currentAuthRedirect(Platform.OS,true) });
       if (requestError) setError("We couldn't request a reset email right now. Check your connection and try again.");
       else setSent(true);
     } catch {

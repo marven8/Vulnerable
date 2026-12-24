@@ -3,7 +3,9 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, Sc
 import { router } from "expo-router";
 import { supabase } from "../src/supabase";
 import { colors, spacing } from "../src/theme";
-import { REGISTRATION_POLICY_VERSION, REGISTRATION_REDIRECT_URL, validateRegistration } from "../src/registration";
+import { REGISTRATION_POLICY_VERSION, validateRegistration } from "../src/registration";
+
+import { currentAuthRedirect } from "../src/auth-redirect";
 
 const inputStyle = { backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1, borderRadius: 12, padding: 14, color: colors.dark, fontSize: 16 } as const;
 const labelStyle = { color: colors.dark, fontWeight: "700" as const, marginBottom: 7 };
@@ -36,7 +38,7 @@ export default function RegisterScreen() {
         email: result.value.email,
         password: result.value.password,
         options: {
-          emailRedirectTo: REGISTRATION_REDIRECT_URL,
+          emailRedirectTo: currentAuthRedirect(Platform.OS),
           data: {
             terms_accepted: true,
             terms_version: result.value.termsVersion,
@@ -73,7 +75,7 @@ export default function RegisterScreen() {
 
   if (complete) return <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.xl, justifyContent: "center", gap: spacing.lg }}>
     <Text style={{ color: colors.dark, fontSize: 28, fontWeight: "800" }}>Check your email</Text>
-    <Text style={{ color: colors.muted, fontSize: 16, lineHeight: 24 }}>If registration was accepted, a verification link will be sent to {email.trim().toLowerCase()}. Open that link on this iPhone. It should bring you back to The Vulnerable to finish verifying your email.</Text>
+    <Text style={{ color: colors.muted, fontSize: 16, lineHeight: 24 }}>If registration was accepted, a verification link will be sent to {email.trim().toLowerCase()}. Open that link on this device and in the same browser or app that requested it. It should bring you back to The Vulnerable to finish verifying your email.</Text>
     <Pressable onPress={() => router.replace("/")} style={{ backgroundColor: colors.purple, borderRadius: 14, padding: 16, alignItems: "center" }}><Text style={{ color: colors.white, fontWeight: "800" }}>Return to The Vulnerable</Text></Pressable>
   </View>;
 

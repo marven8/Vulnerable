@@ -29,6 +29,10 @@ The milestone-5/ folder retains an isolated PostgreSQL/domain/API prototype with
 
 Do not put a Supabase service-role key in the app. The app uses the authenticated user's Supabase session and database RLS.
 
+## Development browser and native authentication
+
+Use an isolated development project, never production. Configure its Auth redirect allowlist with the exact web preview origin followed by /auth/callback (and /auth/callback?type=recovery), and the native thevulnerable://auth/callback (and thevulnerable://auth/callback?type=recovery). Web authentication uses PKCE and the current HTTPS or localhost browser origin; verification links must be opened in the same browser or device where signup/recovery began. Native authentication retains the app scheme. Browser connected acceptance uses an isolated local Supabase instance and local mail catcher, without real inboxes or hosted credentials.
+
 ## Verify
 
 - npm test
@@ -39,7 +43,7 @@ GitHub Actions runs the root application checks and the isolated prototype check
 
 ## Remaining integration boundaries
 
-This repository previously contained only a README. The current root app is a clean scaffold, a partial reconciliation of the original screen fragments and starter manifests, not an exact recovery of the older 35-file source collection. The active root includes registration with versioned consent and a native PKCE callback, persisted-session adapter, protected profile/journal routes, sign-in, sign-out and password recovery. Real email/inbox and device verification remain outstanding. Community posts, permitted responses, limited invitations, blocks, reports and opt-in in-app response notifications are connected to development RPCs. Native encrypted journal storage, recovery-code setup, entry creation/edit/deletion and autosave are connected in the development branch. Browser journal key storage, physical device/recovery verification, professional verification, moderator review, push delivery and emergency support remain unfinished.
+This repository previously contained only a README. The current root app is a clean scaffold, a partial reconciliation of the original screen fragments and starter manifests, not an exact recovery of the older 35-file source collection. The active root includes registration with versioned consent and a native PKCE callback, persisted-session adapter, protected profile/journal routes, sign-in, sign-out and password recovery. Real email/inbox and device verification remain outstanding. Community posts, permitted responses, limited invitations, blocks, reports and opt-in in-app response notifications are connected to development RPCs. Native encrypted journal storage, recovery-code setup, entry creation/edit/deletion and autosave are connected in the development branch. Browser journal key storage, physical device/recovery verification, provider and moderator operational verification, push delivery and emergency support remain unfinished. The current review branch includes a provider directory, application form and role-gated staff queues.
 
 The community publication RPC atomically creates the post and its immutable identity snapshot. The trusted feed/read RPCs return only safe projected fields. Direct table access to community records is denied; access to limited posts requires accepted invitations and block checks. See docs/COMMUNITY-IMPLEMENTATION.md.
 

@@ -1,0 +1,103 @@
+import {test,expect} from "@playwright/test";
+test.skip(process.env.CONNECTED_TEST!=="1","Requires a disposable local Supabase stack and email catcher");
+const inbox="http://127.0.0.1:54324";
+const localVerify="http://127.0.0.1:54321/auth/v1/verify";
+async function verificationLink(request,email,pattern){
+ const end=Date.now()+30000;
+ while(Date.now()<end){
+  // CLI versions ship either Mailpit or Inbucket. Neither sends external mail.
+  const mailpit=await request.get(inbox+"/api/v1/messages").catch(()=>null);
+  let body="";
+  if(mailpit?.ok()){
+   const data=await mailpit.json().catch(()=>null);
+   const message=data?.messages?.find(m=>pattern.test(m.Subject??"")&&m.To?.some(t=>t.Address===email));
+   if(message){const full=await request.get(inbox+"/api/v1/message/"+encodeURIComponent(message.ID));if(full.ok()){const m=await full.json();body=(m.HTML??"")+" "+(m.Text??"");}}
+  }
+  if(!body){
+   const mailbox=inbox+"/api/v1/mailbox/"+encodeURIComponent(email.split("@")[0]);
+   const list=await request.get(mailbox).catch(()=>null);
+   if(list?.ok()){
+    const rows=await list.json().catch(()=>null);const match=Array.isArray(rows)?rows.find(m=>pattern.test(m.subject??"")):null;
+    if(match){const full=await request.get(mailbox+"/"+encodeURIComponent(match.id));if(full.ok()){const m=await full.json();body=(m.body?.html??"")+" "+(m.body?.text??"");}}
+   }
+  }
+  const urls=body.match(/https?:\/\/[^\s"'<>]+/g)??[];
+  for(const text of urls){
+   const candidate=text.replaceAll("&amp;","&");
+   try{const u=new URL(candidate);if(u.origin+u.pathname===localVerify)return candidate;}catch{}
+  }
+  await new Promise(r=>setTimeout(r,1000));
+ }
+ throw new Error("Expected local verification email/link not found.");
+}
+test("real disposable auth, email verification, session, profile, publication, provider submission and password recovery",async({page,request,browser})=>{
+ test.setTimeout(120000);
+ const prefix="vuln"+Date.now(),email=prefix+"@example.com",password="Fixture-only passphrase 123",replacement="New fixture-only passphrase 456";
+ const crashes=[];page.on("pageerror",e=>crashes.push(e.message));
+ await page.goto("/register");
+ await page.getByPlaceholder("you@example.com").fill(email);
+ await page.getByPlaceholder("At least 12 characters").fill(password);
+ await page.getByPlaceholder("Enter your password again").fill(password);
+ await page.getByRole("checkbox").click();
+ await page.getByRole("button",{name:"Submit registration"}).click();
+ await expect(page.getByText("Check your email",{exact:true})).toBeVisible({timeout:20000});
+ await page.goto(await verificationLink(request,email,/confirm|verify/i));
+ await expect(page.getByText("You don't have to carry it alone.",{exact:true})).toBeVisible({timeout:20000});
+ await page.getByText("Manage your profile",{exact:true}).click();
+ await expect(page.getByRole("button",{name:"Sign out",exact:true})).toBeVisible();
+ await page.getByPlaceholder("e.g. river_1").fill(prefix);
+ await page.getByPlaceholder("Name you want people to see").fill("Fixture member");
+ await page.getByRole("button",{name:/Create profile|Save changes/}).click();
+ await expect(page.getByText("Profile saved.",{exact:true})).toBeVisible({timeout:15000});
+ await page.getByRole("button",{name:"Preview saved public profile"}).click();
+ await expect(page.getByText("This profile is hidden by its visibility setting, or has not been created.",{exact:true})).toBeVisible();
+ await page.goto("/");
+ await page.getByText("Manage your profile",{exact:true}).click();
+ await expect(page.getByPlaceholder("e.g. river_1")).toHaveValue(prefix);
+ await page.goto("/");
+ await page.getByText("Share what is on your mind",{exact:true}).click();
+ const privateBody="Synthetic limited post "+prefix;
+ await page.getByLabel("Write your thoughts").fill(privateBody);
+ await page.getByRole("button",{name:"Continue to publish"}).click();
+ await page.getByRole("button",{name:"Publish",exact:true}).click();
+ await expect(page.getByText(privateBody,{exact:true})).toBeVisible({timeout:15000});
+ await expect(page.getByText("Anonymous · You",{exact:true})).toBeVisible();
+ const privateUrl=page.url();
+ const guest=await browser.newPage();
+ try{await guest.goto(privateUrl);await expect(guest.getByText("This conversation is unavailable.",{exact:true})).toBeVisible({timeout:15000});await expect(guest.getByText(privateBody,{exact:true})).toHaveCount(0);}finally{await guest.close();}
+ await page.goto("/provider-application");
+ await page.getByLabel("Public professional name").fill("Fixture coach");
+ await page.getByRole("radio",{name:"Coaches and personal development"}).click();
+ await page.getByLabel("Support focus").fill("Synthetic test support");
+ await page.getByLabel("General service location or online").fill("Online");
+ await page.getByLabel("Private credential reference").fill("Synthetic review reference");
+ await page.getByRole("button",{name:"Submit for review"}).click();
+ await expect(page.getByText("Status: pending",{exact:true})).toBeVisible({timeout:15000});
+ await page.goto("/providers");
+ await expect(page.getByText("No currently verified providers match these filters.",{exact:true})).toBeVisible();
+ await page.goto("/staff-review");
+ await expect(page.getByText("Only authorized staff accounts may access review queues.",{exact:true})).toBeVisible();
+ await page.goto("/");
+ await page.getByText("Manage your profile",{exact:true}).click();
+ await page.getByRole("button",{name:"Sign out",exact:true}).click();
+ await expect(page.getByText("You don't have to carry it alone.",{exact:true})).toBeVisible();
+ await page.goto("/forgot-password");
+ await page.getByPlaceholder("you@example.com").fill(email);
+ await page.getByText("Send reset link",{exact:true}).click();
+ await expect(page.getByText("If an account matches that address",{exact:false})).toBeVisible({timeout:15000});
+ await page.goto(await verificationLink(request,email,/reset|recovery/i));
+ await expect(page.getByText("Choose a new password",{exact:true}).last()).toBeVisible({timeout:20000});
+ await page.getByPlaceholder("New password",{exact:true}).fill(replacement);
+ await page.getByPlaceholder("Confirm new password").fill(replacement);
+ await page.getByText("Update password",{exact:true}).click();
+ await expect(page.getByText("Password updated",{exact:true})).toBeVisible({timeout:15000});
+ await page.goto("/");
+ await page.getByText("Manage your profile",{exact:true}).click();
+ await page.getByRole("button",{name:"Sign out",exact:true}).click();
+ await page.goto("/sign-in");
+ await page.getByPlaceholder("you@example.com").fill(email);
+ await page.getByPlaceholder("Your password").fill(replacement);
+ await page.getByText("Sign in",{exact:true}).last().click();
+ await expect(page.getByText("You don't have to carry it alone.",{exact:true})).toBeVisible({timeout:15000});
+ expect(crashes).toEqual([]);
+});

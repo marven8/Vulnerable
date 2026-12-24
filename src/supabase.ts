@@ -13,7 +13,7 @@ if (Platform.OS !== "web" && url && anonKey) installNativePkceCrypto();
 export const supabase = url && anonKey
   ? createClient(url, anonKey, {
       auth: Platform.OS === "web"
-        ? { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        ? { ...NATIVE_AUTH_OPTIONS }
         : {
             ...NATIVE_AUTH_OPTIONS,
             storage: createChunkedStorageAdapter(SecureStore)

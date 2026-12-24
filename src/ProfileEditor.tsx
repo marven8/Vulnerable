@@ -1,6 +1,6 @@
 import { ProviderLinks } from "./ProviderLinks";
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { supabase } from "./supabase";
 import { SupabaseProfileRepository } from "./profile-repository";
@@ -32,6 +32,7 @@ export function ProfileEditor({ userId, accountSecurityAction }: { userId: strin
   const [saving, setSaving] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [notice,setNotice] = useState("");
   const mounted = useRef(false);
   const operation = useRef(false);
   const stagedPhotos = useRef(new Set<string>());
@@ -80,7 +81,7 @@ export function ProfileEditor({ userId, accountSecurityAction }: { userId: strin
   const choosePhoto = async () => {
     if (!supabase || operation.current) return;
     operation.current = true;
-    setPhotoBusy(true);
+    setPhotoBusy(true);setNotice("");
     try {
       await verifySession();
       if (!mounted.current) return;
@@ -91,7 +92,7 @@ export function ProfileEditor({ userId, accountSecurityAction }: { userId: strin
         stagedPhotos.current.add(path);
         setPhotoPath(path);
       }
-    } catch { if (mounted.current) Alert.alert("Photo not added", "Check your connection and account, or try a different image."); }
+    } catch { if (mounted.current) setNotice("Photo not added. Check your connection and account, or try a different image."); }
     finally { operation.current = false; if (mounted.current) setPhotoBusy(false); }
   };
 
@@ -101,7 +102,7 @@ export function ProfileEditor({ userId, accountSecurityAction }: { userId: strin
   const save = async () => {
     if (!supabase || !service || operation.current) return;
     operation.current = true;
-    setSaving(true);
+    setSaving(true);setNotice("");
     try {
       const owner = await verifySession();
       if (!mounted.current) return;
@@ -130,9 +131,9 @@ export function ProfileEditor({ userId, accountSecurityAction }: { userId: strin
           stagedPhotos.current.delete(path);
         } catch { cleanupFailed = true; }
       }
-      if (mounted.current) Alert.alert("Profile saved", cleanupFailed ? "Your profile was saved, but some unused private photos could not be cleaned up. You can retry by saving again." : "Your profile settings have been updated.");
+      if (mounted.current) setNotice(cleanupFailed ? "Profile saved, but some unused private photos could not be cleaned up. You can retry by saving again." : "Profile saved.");
     } catch (e: unknown) {
-      if (mounted.current) Alert.alert("Could not save profile", e instanceof Error ? e.message : "Please try again.");
+      if (mounted.current) setNotice("Could not save profile. "+(e instanceof Error ? e.message : "Please try again."));
     } finally { operation.current = false; if (mounted.current) setSaving(false); }
   };
 
@@ -145,7 +146,7 @@ export function ProfileEditor({ userId, accountSecurityAction }: { userId: strin
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
       if (mounted.current) router.replace("/(tabs)");
-    } catch { if (mounted.current) Alert.alert("Could not sign out", "Please check your connection and try again."); }
+    } catch { if (mounted.current) setNotice("Could not sign out. Please check your connection and try again."); }
     finally { operation.current = false; if (mounted.current) setSigningOut(false); }
   };
 
@@ -204,6 +205,7 @@ export function ProfileEditor({ userId, accountSecurityAction }: { userId: strin
       </Pressable>)}
     </View>
 
+    {notice!==""&&<Text accessibilityRole="alert" style={{color:colors.dark}}>{notice}</Text>}
     <Pressable accessibilityRole="button" onPress={save} disabled={saving || photoBusy || signingOut} style={{backgroundColor: colors.purple, borderRadius: 14, padding: 16, alignItems: "center", opacity: saving ? 0.6 : 1}}>
       <Text style={{color: colors.white, fontWeight: "800"}}>{saving ? "Saving…" : profile ? "Save changes" : "Create profile"}</Text>
     </Pressable>
@@ -214,6 +216,6 @@ export function ProfileEditor({ userId, accountSecurityAction }: { userId: strin
     {accountSecurityAction && <Pressable accessibilityRole="button" onPress={accountSecurityAction} style={{padding: spacing.md, backgroundColor: colors.white, borderRadius: radius.medium}}><Text style={label}>Account security — request password reset</Text></Pressable>}
     <ProviderLinks key={userId} actor={userId} />
     <Pressable accessibilityRole="button" onPress={() => router.push("/community-settings" as never)} style={{padding: spacing.md, backgroundColor: colors.white, borderRadius: radius.medium}}><Text style={label}>Blocked members, invitations and notifications</Text></Pressable>
-    <Text style={{color: colors.dark, fontSize: 13, lineHeight: 20}}>Professional support discovery is not connected yet.</Text>
+
   </ScrollView>;
 }

@@ -36,7 +36,7 @@ reset role;
 set local role authenticated;
 set local request.jwt.claim.sub='50000000-0000-4000-8000-000000000002';
 set local request.jwt.claims='{"sub":"50000000-0000-4000-8000-000000000002","role":"authenticated"}';
-do $ begin
+do $$ begin
  begin
   perform public.review_provider_application(current_setting('test.provider')::uuid,'approved',now()+interval '1 year','Wrong actor','50000000-0000-4000-8000-000000000003'::uuid);
   raise exception 'Wrong account provider review accepted';
@@ -65,7 +65,7 @@ reset role;
 set local role authenticated;
 set local request.jwt.claim.sub='50000000-0000-4000-8000-000000000003';
 set local request.jwt.claims='{"sub":"50000000-0000-4000-8000-000000000003","role":"authenticated"}';
-do $ begin
+do $$ begin
  begin
   perform public.set_saved_provider(current_setting('test.provider')::uuid,true,'50000000-0000-4000-8000-000000000002'::uuid);
   raise exception 'Wrong account provider save accepted';
