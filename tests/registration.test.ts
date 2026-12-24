@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeEmail, validateEmail, validatePassword, validateRegistration, REGISTRATION_POLICY_VERSION } from "../src/registration";
+import { normalizeEmail, validateEmail, validatePassword, validateRegistration, REGISTRATION_POLICY_VERSION, REGISTRATION_REDIRECT_URL } from "../src/registration";
 
 test("normalizes email addresses", () => {
   assert.equal(normalizeEmail("  River@Example.COM "), "river@example.com");
@@ -33,4 +33,8 @@ test("requires matching passwords and explicit policy consent", () => {
   const noConsent = validateRegistration({ ...base, acceptedTerms: false });
   assert.equal(noConsent.ok, false);
   if (!noConsent.ok) assert.ok(noConsent.errors.acceptedTerms);
+});
+
+test("uses the registered native deep link for email verification", () => {
+  assert.equal(REGISTRATION_REDIRECT_URL, "thevulnerable://auth/callback");
 });
