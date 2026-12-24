@@ -10,7 +10,7 @@ This checklist separates checks that can run in GitHub Actions from checks that 
 4. Keep the standard confirmation email template using Supabase's confirmation URL redirect behavior; do not hard-code a production URL into the app.
 5. Apply the registration legal-acceptance migration to a disposable development database only.
 
-The native client uses Expo SecureStore for Supabase auth storage. The verification callback exchanges the PKCE code at `/auth/callback`. A successful exchange persists the resulting session in SecureStore.
+The native client uses Expo SecureStore through a chunked adapter for Supabase auth storage. The adapter writes versioned chunks below 1,800 UTF-8 bytes each and commits a manifest only after all chunks are stored. The verification callback exchanges the PKCE code at `/auth/callback`. A successful exchange persists the resulting session in SecureStore. This avoids relying on a single large SecureStore item, which is important for the Expo SDK 52 dependency line.
 
 ## Development database checks
 
@@ -34,6 +34,6 @@ Do not run these checks against production.
 
 ## Current verification boundary
 
-GitHub Actions covers unit tests, TypeScript typechecking, Expo public config validation, and an iOS JavaScript bundle export. Those checks do not apply the SQL migration, send email, exercise Supabase Auth, or install/run the app on a physical iPhone.
+GitHub Actions covers unit tests, TypeScript typechecking, Expo public config validation, and an iOS JavaScript bundle export. The registration tests also exercise chunked session round-tripping, Unicode-safe chunk boundaries, replacement cleanup, and removal with a mock SecureStore enforcing a 2,048-byte per-item limit. These automated checks do not apply the SQL migration, send email, exercise Supabase Auth, or install/run the app on a physical iPhone.
 
 Terms and Privacy content remains draft material pending owner/legal review. No production migration or deployment is authorized by this checklist.
