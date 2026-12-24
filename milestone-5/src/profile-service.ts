@@ -1,5 +1,6 @@
 import {
   createPostIdentitySnapshot,
+  DEFAULT_VISIBILITY,
   validateProfileInput,
   type IdentityMode,
   type PostIdentitySnapshot,
@@ -8,6 +9,7 @@ import {
 
 export interface ProfileRepository {
   findByUserId(userId: string): Promise<UserProfile | null>;
+  createForUser(profile: UserProfile): Promise<UserProfile>;
   updateByUserId(userId: string, patch: Partial<UserProfile>): Promise<UserProfile>;
 }
 
@@ -24,8 +26,26 @@ export class ProfileService {
     return profile;
   }
 
+  async createOwnProfile(authenticatedUserId: string, input: Partial<UserProfile> = {}): Promise<UserProfile> {
+    const existing = await this.profiles.findByUserId(authenticatedUserId);
+    if (existing) throw new Error("PROFILE_ALREADY_EXISTS");
+    const profile: UserProfile = {
+      userId: authenticatedUserId,
+      identityMode: input.identityMode ?? "ANONYMOUS",
+      username: input.username ?? null,
+      displayName: input.displayName ?? null,
+      photoUrl: input.photoUrl ?? null,
+      bio: input.bio ?? null,
+      interests: input.interests ?? [],
+      supportTopics: input.supportTopics ?? [],
+      visibility: input.visibility ?? { ...DEFAULT_VISIBILITY },
+    };
+    validateProfileInput(profile);
+    if (profile.username) profile.username = profile.username.trim().replace(/^@/, "").toLowerCase();
+    return this.profiles.createForUser(profile);
+  }
+
   async updateOwnProfile(authenticatedUserId: string, patch: Partial<UserProfile>): Promise<UserProfile> {
-    // The caller cannot choose which account is updated; identity comes from the auth session.
     const safePatch = { ...patch };
     delete safePatch.userId;
     const current = await this.getOwnProfile(authenticatedUserId);
