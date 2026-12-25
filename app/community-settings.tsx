@@ -3,8 +3,11 @@ import {ActivityIndicator,Pressable,ScrollView,StyleSheet,Switch,Text,View} from
 import {router,useFocusEffect} from "expo-router";
 import {DemoSettings} from "../src/demo/profile";
 import {useAuth} from "../src/auth-context";
+import {usePagedCollection} from "../src/use-paged-collection";
+import {CollectionControls} from "../src/CollectionControls";
+import type {CollectionCursor} from "../src/collection-pages";
 import {community,requireCommunityActor} from "../src/community-service";
-import {RESPONSE_TYPES,RESPONSE_LABELS,type Invitation,type CommunityBlock,type Preferences,type Notice} from "../src/community-domain";
+import {RESPONSE_TYPES,RESPONSE_LABELS,type Invitation,type CommunityBlock,type Preferences} from "../src/community-domain";
 import {colors,spacing,radius} from "../src/theme";
 
 export default function CommunitySettings(){
@@ -15,10 +18,12 @@ export default function CommunitySettings(){
  return <Settings key={user.id} actor={user.id}/>;
 }
 function Settings({actor}:{actor:string}){
- const [invitations,setInvitations]=useState<Invitation[]>([]),[blocks,setBlocks]=useState<CommunityBlock[]>([]),[mutes,setMutes]=useState<CommunityBlock[]>([]),[notice,setNotice]=useState(""),[unblock,setUnblock]=useState<string|null>(null),[notices,setNotices]=useState<Notice[]>([]),[pref,setPref]=useState<Preferences>({support:false,perspective:false,advice:false}),[loading,setLoading]=useState(true),[failure,setFailure]=useState(""),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0);
+ const [invitations,setInvitations]=useState<Invitation[]>([]),[blocks,setBlocks]=useState<CommunityBlock[]>([]),[mutes,setMutes]=useState<CommunityBlock[]>([]),[notice,setNotice]=useState(""),[unblock,setUnblock]=useState<string|null>(null),[pref,setPref]=useState<Preferences>({support:false,perspective:false,advice:false}),[loading,setLoading]=useState(true),[failure,setFailure]=useState(""),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0);
  const inFlight=useRef(false),mounted=useRef(false);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
- useFocusEffect(useCallback(()=>{let active=true;setLoading(true);setFailure("");void Promise.all([community.invitations(),community.blocks(),community.preferences(),community.notifications(),community.mutes(actor)]).then(([i,b,p,n,m])=>{if(active){setInvitations(i);setBlocks(b);setPref(p);setNotices(n);setMutes(m);}}).catch(e=>{if(active)setFailure(e.message??"Could not load settings.");}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[refresh,actor]));
+ const fetchNotices=useCallback((cursor:CollectionCursor|null)=>community.notifications(actor,cursor),[actor,refresh]);
+ const noticePage=usePagedCollection(fetchNotices),notices=noticePage.items;
+ useFocusEffect(useCallback(()=>{let active=true;setLoading(true);setFailure("");void Promise.all([community.invitations(),community.blocks(),community.preferences(),community.mutes(actor)]).then(([i,b,p,m])=>{if(active){setInvitations(i);setBlocks(b);setPref(p);setMutes(m);}}).catch(e=>{if(active)setFailure(e instanceof Error?e.message:"Could not load settings.");}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[refresh,actor]));
  const act=async(fn:()=>Promise<unknown>)=>{if(inFlight.current)return;inFlight.current=true;setBusy(true);try{await requireCommunityActor(actor);if(!mounted.current)return;await fn();if(mounted.current)setRefresh(n=>n+1);}catch(e){if(mounted.current)setNotice("Request not completed. "+(e instanceof Error?e.message:"Try again."));}finally{inFlight.current=false;if(mounted.current)setBusy(false);}};
  const button=(name:string,action:()=>void)=><Pressable accessibilityRole="button" disabled={busy} onPress={action} style={s.button}><Text style={s.label}>{name}</Text></Pressable>;
  if(loading)return <ActivityIndicator color={colors.purple}/>;
@@ -36,7 +41,8 @@ function Settings({actor}:{actor:string}){
  {button("Save preferences",()=>void act(()=>community.savePreferences(pref)))}
  {!!notice&&<Text accessibilityRole="alert" style={s.body}>{notice}</Text>}
  <Text accessibilityRole="header" style={s.heading}>Inbox</Text>
- {notices.length?notices.map(n=><View key={n.id} style={s.card}><Text style={s.label}>{RESPONSE_LABELS[n.responseType]} response{n.readAt?"":" · New"}</Text>{button("Open conversation",()=>{void act(()=>community.markRead(n.id));router.push({pathname:"/community-post",params:{id:n.postId}} as never);})}</View>):<Text style={s.body}>No notifications.</Text>}
+ {notices.length?notices.map(n=><View key={n.id} style={s.card}><Text style={s.label}>{RESPONSE_LABELS[n.responseType]} response{n.readAt?"":" · New"}</Text>{button("Open conversation",()=>{void act(()=>community.markRead(n.id));router.push({pathname:"/community-post",params:{id:n.postId}} as never);})}</View>) :!noticePage.loading&&!noticePage.error?<Text style={s.body}>No notifications.</Text>:null}
+ <CollectionControls loading={noticePage.loading} error={noticePage.error} pageError={noticePage.pageError} hasMore={!!noticePage.next} loadingMore={noticePage.loadingMore} disabled={busy} retry={noticePage.refresh} more={()=>void noticePage.more()} label="Load older notifications"/>
  </ScrollView>;
 }
 const s=StyleSheet.create({screen:{flex:1,backgroundColor:colors.background},content:{padding:spacing.xl,paddingBottom:spacing.xxl,gap:spacing.md},heading:{fontSize:22,fontWeight:"700",color:colors.dark},label:{fontSize:16,fontWeight:"700",color:colors.dark},body:{fontSize:15,lineHeight:23,color:colors.dark},card:{backgroundColor:colors.white,borderColor:colors.border,borderWidth:1,borderRadius:radius.large,padding:spacing.lg,gap:spacing.sm},button:{padding:spacing.md,minHeight:44,backgroundColor:colors.lavender,borderRadius:radius.medium},row:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",backgroundColor:colors.white,padding:spacing.md,borderRadius:radius.medium}});

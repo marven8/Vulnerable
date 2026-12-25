@@ -1,4 +1,5 @@
 import {test,expect} from "@playwright/test";
+import {randomUUID} from "node:crypto";
 test.skip(process.env.CONNECTED_TEST!=="1","Requires a disposable local Supabase stack and email catcher");
 const inbox="http://127.0.0.1:54324";
 const localVerify="http://127.0.0.1:54321/auth/v1/verify";
@@ -121,12 +122,42 @@ test("real disposable auth, email verification, session, profile, publication, p
  await expect(page.getByText("Updated fixture title",{exact:true})).toBeVisible({timeout:15000});
  await page.getByRole("button",{name:"Support",exact:true}).click();
  await page.getByRole("textbox",{name:"Write response",exact:true}).fill("Synthetic root response");
+ // Capture the authenticated local request to create additional synthetic fixtures.
+ const capture=page.waitForRequest(req=>req.method()==="POST"&&new URL(req.url()).pathname==="/rest/v1/rpc/apply_member_mutation"&&req.postDataJSON()?.p_operation==="publish_response");
  await page.getByRole("button",{name:"Send response",exact:true}).click();
+ const captured=await capture;
+ const url=captured.url();
+ if(new URL(url).origin!=="http://127.0.0.1:54321")throw new Error("Collection fixture requires local Supabase");
+ const {authorization,apikey}=await captured.allHeaders();
+ if(!authorization||!apikey)throw new Error("Missing local fixture authorization");
+ let responseFixture={url,payload:captured.postDataJSON(),headers:{authorization,apikey}};
  await expect(page.getByText("Synthetic root response",{exact:true})).toBeVisible({timeout:15000});
  await page.getByRole("button",{name:"Reply to response",exact:true}).click();
  await page.getByRole("textbox",{name:"Write response",exact:true}).fill("Synthetic nested response");
  await page.getByRole("button",{name:"Send reply",exact:true}).click();
  await expect(page.getByText("Synthetic nested response",{exact:true})).toBeVisible({timeout:15000});
+ // Real second page with a one-time network fault. Earlier content stays visible.
+ for(let start=0;start<26;start+=5){
+  const results=await Promise.all(Array.from({length:Math.min(5,26-start)},(_,i)=>request.post(responseFixture.url,{headers:responseFixture.headers,data:{...responseFixture.payload,p_request:randomUUID(),p_payload:{...responseFixture.payload.p_payload,body:"Synthetic page response "+(start+i)}}})));
+  for(const result of results)expect(result.ok()).toBeTruthy();
+ }
+ responseFixture=undefined;
+ await page.getByRole("button",{name:"Refresh conversation",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Load older responses",exact:true})).toBeVisible({timeout:15000});
+ await expect(page.getByText("Synthetic root response",{exact:true})).toHaveCount(0);
+ let olderFailures=0;
+ await page.route("**/rest/v1/rpc/list_community_response_page",async route=>{
+  const payload=route.request().postDataJSON();
+  if(payload.p_before_at&&!payload.p_parent&&olderFailures++===0)await route.fulfill({status:500,contentType:"application/json",body:JSON.stringify({message:"Synthetic collection failure"})});
+  else await route.continue();
+ });
+ await page.getByRole("button",{name:"Load older responses",exact:true}).click();
+ await expect(page.getByText("Previously loaded items are still available.",{exact:false})).toBeVisible();
+ await expect(page.getByText("Synthetic page response 25",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Retry load older responses",exact:true}).click();
+ await expect(page.getByText("Synthetic root response",{exact:true})).toBeVisible({timeout:15000});
+ await expect(page.getByText("Synthetic nested response",{exact:true})).toBeVisible();
+ await page.unroute("**/rest/v1/rpc/list_community_response_page");
  const privateUrl=page.url();
  const guest=await browser.newPage();
  try{await guest.goto(privateUrl);await expect(guest.getByText("This conversation is unavailable.",{exact:true})).toBeVisible({timeout:15000});await expect(guest.getByText(privateBody,{exact:true})).toHaveCount(0);}finally{await guest.close();}
@@ -163,9 +194,9 @@ test("real disposable auth, email verification, session, profile, publication, p
  await page.reload();
  await expect(page.getByRole("switch",{name:"Show messaging activity"})).toBeChecked({timeout:15000});
  await expect(page.getByRole("switch",{name:"Show support request activity"})).toBeChecked({timeout:15000});
- await assertLoadFailureAndRetry(page,{rpc:"list_provider_support_requests",error:"Could not load support requests. Check your connection and try again.",empty:"No visible requests.",retry:"Refresh requests",open:()=>page.getByRole("button",{name:"Open support requests",exact:true}).click()});
+ await assertLoadFailureAndRetry(page,{rpc:"list_provider_support_requests_page",error:"The support request could not be completed. Try again.",empty:"No visible requests.",retry:"Try again",open:()=>page.getByRole("button",{name:"Open support requests",exact:true}).click()});
  await assertLoadFailureAndRetry(page,{rpc:"list_followed_discussions",error:"Could not load followed discussions. Check your connection and try again.",empty:"No visible followed discussions.",retry:"Refresh discussions",open:()=>page.goto("/followed-discussions")});
- await assertLoadFailureAndRetry(page,{rpc:"list_member_message_threads",error:"Could not load messages. Check your connection and try again.",empty:"No visible conversations.",retry:"Refresh messages",open:()=>page.goto("/messages")});
+ await assertLoadFailureAndRetry(page,{rpc:"list_member_message_threads_page",error:"Message request could not be completed. Try again.",empty:"No visible conversations.",retry:"Try again",open:()=>page.goto("/messages")});
  await page.goto("/staff-review");
  await expect(page.getByText("Only authorized staff accounts may access review queues.",{exact:true})).toBeVisible();
  await page.goto("/");

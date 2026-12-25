@@ -52,3 +52,7 @@ See [RELIABILITY-VERIFICATION.md](RELIABILITY-VERIFICATION.md) for the 15-task d
 - Native signing, app-store approval and release authorization; payment/subscriptions only if needed and explicitly approved.
 
 No production data or live services were changed. Readiness percentages are planning estimates, not certified test scores.
+
+## Expanded collections follow-up
+
+Seven additional connected collections now support bounded cursor traversal, retry, and current-session permission checks. Complete activity counts no longer inherit list truncation. See [COLLECTION-VERIFICATION.md](COLLECTION-VERIFICATION.md) for the new acceptance scope and refresh limitations. Full remote regression is tracked on the candidate revision before promotion.
