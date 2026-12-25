@@ -1,6 +1,6 @@
-# Restoration and 90% readiness plan
+# Current-scope completion plan
 
-Targets chosen by the owner: interactive demo 100%; application development 90%; backend development 90%; overall production readiness 90%. These are goals, not verified percentages. Production readiness includes release-critical safeguards, real deployment and operational checks; they cannot be marked complete by simulated behavior.
+Owner-approved targets (2026-12-25): interactive demo, frontend, backend, feature integration and internal quality assurance each 100% of current non-deferred scope. These are goals, not verified percentages. Preserve existing implementation and track deferred release work separately. Completion requires evidence from applicable tests, not simulated behavior alone.
 
 ## Work sequence
 | # | Work package | Current evidence / next action |
