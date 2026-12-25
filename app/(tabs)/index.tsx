@@ -7,7 +7,7 @@ import { colors, spacing, radius } from "../../src/theme";
 import { useAuth } from "../../src/auth-context";
 
 export default function HomeScreen() {
-  const { user, loading } = useAuth();
+  const { user, loading, demoActive, exitDemo } = useAuth();
   return <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
     <Text accessibilityRole="header" style={styles.heading}>{HOME_COPY.heading}</Text>
     <Text style={styles.description}>{HOME_COPY.description}</Text>
@@ -20,7 +20,8 @@ export default function HomeScreen() {
       <Text style={styles.description}>{HOME_COPY.support}</Text>
       <Text style={styles.description}>You can participate anonymously or using a chosen identity.</Text>
     </View>
-    {!loading && !user && <>
+    {demoActive && <View style={styles.card}><Text style={styles.cardTitle}>Demo mode</Text><Text style={styles.description}>Use fictional information only. No live account is connected.</Text><Pressable accessibilityRole="button" onPress={exitDemo}><Text style={styles.linkText}>Exit demo</Text></Pressable></View>}
+    {!loading && !user && !demoActive && <>
     <Pressable accessibilityRole="button" onPress={() => router.push("/register")} style={styles.button}><Text style={styles.buttonText}>Create your account</Text></Pressable>
     <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} style={styles.link}><Text style={styles.linkText}>Already have an account? Sign in</Text></Pressable></>}
     <HomeShortcuts />
