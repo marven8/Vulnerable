@@ -71,6 +71,7 @@ test("real disposable auth, email verification, session, profile, publication, p
  await expect(page.getByRole("button",{name:"Edit post",exact:true})).toBeVisible({timeout:15000});
  await expect(page.getByText(privateBody,{exact:true}).filter({visible:true})).toBeVisible();
  await expect(page.getByText("Anonymous · You",{exact:true}).filter({visible:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Follow discussion",exact:true})).toHaveCount(0);
  await page.getByRole("button",{name:"Edit post",exact:true}).click();
  await page.getByLabel("Edit post title").fill("Updated fixture title");
  await page.getByRole("button",{name:"Save post changes",exact:true}).click();
@@ -109,6 +110,8 @@ test("real disposable auth, email verification, session, profile, publication, p
  await expect(page.getByRole("switch",{name:"Show support request activity"})).toBeChecked({timeout:15000});
  await page.getByRole("button",{name:"Open support requests",exact:true}).click();
  await expect(page.getByText("No visible requests.",{exact:true})).toBeVisible({timeout:15000});
+ await page.goto("/followed-discussions");
+ await expect(page.getByText("No visible followed discussions.",{exact:true})).toBeVisible({timeout:15000});
  await page.goto("/staff-review");
  await expect(page.getByText("Only authorized staff accounts may access review queues.",{exact:true})).toBeVisible();
  await page.goto("/");

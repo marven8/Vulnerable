@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {canRead, createDemoState, demoCredentialsValid, demoReducer, emptyDraft, visiblePosts, visibleReplies, type DemoState, type Draft} from "../src/demo/domain";
+import {canRead, createDemoState, demoFollowedDiscussions, demoCredentialsValid, demoReducer, emptyDraft, visiblePosts, visibleReplies, type DemoState, type Draft} from "../src/demo/domain";
 const base:Draft={...emptyDraft,title:"Practice title",body:"Fictional text",topic:"Personal growth",allowed:["support"]};
 const publish=(s:DemoState,d:Draft=base)=>demoReducer(s,{kind:"post",id:null,draft:d,publish:true});
 const own=(s:DemoState)=>s.posts.find(p=>p.author==="self")!;
@@ -92,4 +92,33 @@ test("practice review requires a decision reason and only removes reported ficti
  s=demoReducer(s,{kind:"activityPref",preference:"messages",value:true});
  assert.deepEqual(s.activityPrefs,{messages:true,providers:false});
  assert.deepEqual(demoReducer(s,{kind:"reset"}).activityPrefs,{messages:false,providers:false});
+});
+
+test("followed discussions start read, surface only new visible fictional replies and stay removed after safety changes",()=>{
+ let s=createDemoState();
+ assert.deepEqual(demoFollowedDiscussions(s),[]);
+ assert.equal(demoReducer(s,{kind:"followDiscussion",id:"sample-invite",follow:true}),s);
+ s=demoReducer(s,{kind:"followDiscussion",id:"sample-1",follow:true});
+ assert.equal(demoFollowedDiscussions(s)[0].unread,0);
+ const reply={kind:"reply",postId:"sample-1",type:"support",body:"Practice update",parentId:null,mode:"anonymous"} as const;
+ s=demoReducer(s,reply);
+ assert.equal(demoFollowedDiscussions(s)[0].unread,0);
+ s=demoReducer(s,{...reply,fixture:true});
+ assert.equal(demoFollowedDiscussions(s)[0].unread,1);
+ assert.equal(s.notices.length,0);
+ s=demoReducer(s,{kind:"readDiscussion",id:"sample-1"});
+ assert.equal(demoFollowedDiscussions(s)[0].unread,0);
+ s=demoReducer(s,{...reply,fixture:true});
+ assert.equal(demoFollowedDiscussions(s)[0].unread,1);
+ s=demoReducer(s,{kind:"safety",member:"river",mode:"mute"});
+ assert.deepEqual(demoFollowedDiscussions(s),[]);
+ s=demoReducer(s,{kind:"safety",member:"river",mode:"mute"});
+ assert.deepEqual(demoFollowedDiscussions(s),[]);
+ s=demoReducer(s,{kind:"followDiscussion",id:"sample-1",follow:true});
+ s=demoReducer(s,{kind:"report",target:"sample-1",reason:"Practice"});
+ s=demoReducer(s,{kind:"reviewReport",id:s.reports[0].id,decision:"removed",note:"Practice review"});
+ assert.deepEqual(demoFollowedDiscussions(s),[]);
+ assert.equal("sample-1" in s.followed,false);
+ s=publish(s);
+ assert.equal(demoReducer(s,{kind:"followDiscussion",id:own(s).id,follow:true}),s);
 });

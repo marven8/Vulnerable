@@ -166,8 +166,9 @@ test("phone-sized activity and fictional moderation workflow",async({page})=>{
  await button(page,"Explore conversations").click();
  await page.getByRole("textbox",{name:"Search conversations",exact:true}).fill("learning");
  await button(page,"Open conversation").click();await button(page,"Report post").click();
- await page.goBack();await page.goBack();
- await button(page,"Activity and notifications").click();await button(page,"Response notifications and invitations").click();
+ await expect(page.getByText("Practice report recorded locally. Nothing has been sent.",{exact:true})).toBeVisible();
+ await button(page,"Return to Explore").click();
+ await button(page,"Invitations, safety and notifications").click();
  await button(page,"Practice moderation review").click();
  await button(page,"Review practice report").click();
  await page.getByRole("textbox",{name:"Fictional decision reason"}).fill("Practice review reason");
@@ -175,4 +176,23 @@ test("phone-sized activity and fictional moderation workflow",async({page})=>{
  await expect(page.getByText("Practice decision recorded locally. No real moderation action occurred.",{exact:true})).toBeVisible();
  await page.getByRole("radio",{name:"resolved",exact:true}).click();
  await expect(page.getByText("Practice status: removed",{exact:true})).toBeVisible();
+});
+
+test("follow a fictional conversation, see only new updates, mark read and unfollow",async({page})=>{
+ await enter(page);
+ await button(page,"Explore conversations").click();
+ await page.getByRole("textbox",{name:"Search conversations",exact:true}).fill("learning");
+ await button(page,"Open conversation").click();
+ await button(page,"Follow discussion").click();
+ await button(page,"Manage followed discussions").click();
+ await expect(page.getByText("0 new fictional responses",{exact:true}).filter({visible:true})).toBeVisible();
+ await button(page,"Open discussion").click();
+ await button(page,"Simulate new discussion response").click();
+ await expect(page.getByText("Fictional discussion update added.",{exact:true})).toBeVisible();
+ await button(page,"Manage followed discussions").click();
+ await expect(page.getByText("1 new fictional responses",{exact:true}).filter({visible:true})).toBeVisible();
+ await button(page,"Mark updates read").click();
+ await expect(page.getByText("0 new fictional responses",{exact:true}).filter({visible:true})).toBeVisible();
+ await button(page,"Unfollow discussion").click();
+ await expect(page.getByText("No visible followed discussions.",{exact:true}).filter({visible:true})).toBeVisible();
 });

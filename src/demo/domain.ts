@@ -25,7 +25,7 @@ type Application = {name:string; category:ProviderCategory; focus:string; locati
 export type DemoMessageThread={member:"river"|"hope";incoming:boolean;status:"pending"|"accepted"|"declined"|"closed";messages:{id:string;body:string;isMine:boolean;reported:boolean}[]};
 export type DemoState = {
   next:number; posts:Post[]; journal:Journal[]; profile:DemoProfile; muted:Member[]; blocked:Member[];
-  invites:Invite[]; reports:Report[]; prefs:Record<ResponseType,boolean>; notices:Notice[]; activityPrefs:{messages:boolean;providers:boolean};
+  invites:Invite[]; reports:Report[]; prefs:Record<ResponseType,boolean>; notices:Notice[]; activityPrefs:{messages:boolean;providers:boolean}; followed:Record<string,string[]>;
   savedProviders:string[]; inquiries:string[]; inquiryDetails:Record<string,{kind:RequestKind;time:TimePreference;status:RequestStatus}>; application:Application|null; messageOptIn:boolean; messageThreads:DemoMessageThread[];
 };
 const stamp = "2026-01-01T12:00:00.000Z";
@@ -39,7 +39,7 @@ export function createDemoState(): DemoState {
       {...emptyDraft,id:"sample-3",author:"river",label:"KindVoice",title:"A little reflection",body:"I made time for a short walk today. I just wanted to share that small win.",topic:"Emotional support",mode:"pseudonymous",audience:"community",status:"published",createdAt:stamp,updatedAt:stamp,replies:[]},
       {...emptyDraft,id:"sample-invite",author:"hope",label:"HopefulHeart",title:"A limited practice conversation",body:"This fictional post demonstrates an accepted invitation.",topic:"Relationships",mode:"pseudonymous",audience:"limited",allowed:["support"],status:"published",createdAt:stamp,updatedAt:stamp,replies:[]}
     ],
-    journal:[], muted:[],blocked:[],invites:[{id:"incoming-1",postId:"sample-invite",member:"hope",status:"pending",incoming:true}],reports:[],prefs:{support:true,perspective:false,advice:false},notices:[],activityPrefs:{messages:false,providers:false},savedProviders:[],inquiries:[],inquiryDetails:{},application:null,messageOptIn:false,messageThreads:[]
+    journal:[], muted:[],blocked:[],invites:[{id:"incoming-1",postId:"sample-invite",member:"hope",status:"pending",incoming:true}],reports:[],prefs:{support:true,perspective:false,advice:false},notices:[],activityPrefs:{messages:false,providers:false},followed:{},savedProviders:[],inquiries:[],inquiryDetails:{},application:null,messageOptIn:false,messageThreads:[]
   };
 }
 export function labelFor(profile:DemoProfile,mode:IdentityMode) {
@@ -69,6 +69,8 @@ export function draftError(d:Draft, publish:boolean) {
 }
 export type Action =
  | {kind:"reset"}
+ | {kind:"followDiscussion";id:string;follow:boolean}
+ | {kind:"readDiscussion";id:string}
  | {kind:"activityPref";preference:"messages"|"providers";value:boolean}
  | {kind:"post";id:string|null;draft:Draft;publish:boolean}
  | {kind:"removePost";id:string}
@@ -96,6 +98,9 @@ export type Action =
 export function demoReducer(s:DemoState,a:Action):DemoState {
  const now=new Date().toISOString(), id="demo-"+s.next;
  switch(a.kind){
+  case "followDiscussion":{const p=s.posts.find(p=>p.id===a.id);if(a.follow&&(!p||p.author==="self"||!canRead(s,p)||s.muted.includes(p.author)))return s;
+   const followed={...s.followed};if(a.follow){if(!(a.id in followed)&&Object.keys(followed).length<100)followed[a.id]=p!.replies.map(r=>r.id);}else delete followed[a.id];return {...s,followed};}
+  case "readDiscussion":{const p=s.posts.find(p=>p.id===a.id);if(!p||!(a.id in s.followed)||!canRead(s,p)||s.muted.includes(p.author))return s;return {...s,followed:{...s.followed,[a.id]:[...new Set([...s.followed[a.id],...visibleReplies(s,p).map(r=>r.id)])]}};}
   case "activityPref":return {...s,activityPrefs:{...s.activityPrefs,[a.preference]:a.value}};
   case "reset":return createDemoState();
   case "post":{
@@ -114,19 +119,19 @@ export function demoReducer(s:DemoState,a:Action):DemoState {
    const parent=p?.replies.find(r=>r.id===a.parentId);
    const author:Member=a.fixture?"hope":"self";
    if(!p||!canRead(s,p,author)||!a.body.trim()||a.body.length>1000||!p.allowed.includes(a.type)||(a.parentId&&(!parent||parent.parentId!==null||s.blocked.includes(parent.author)||s.muted.includes(parent.author))))return s;
-   if(a.fixture&&(p.author!=="self"||s.blocked.includes("hope")))return s;
+   if(a.fixture&&((p.author!=="self"&&!(p.id in s.followed))||s.blocked.includes("hope")||s.muted.includes("hope")))return s;
    const reply:Reply={id,author,label:a.fixture?"HopefulHeart":labelFor(s.profile,a.mode),body:a.body.trim(),type:a.type,parentId:a.parentId,createdAt:now};
-   const notice=a.fixture&&s.prefs[a.type]?{id:id+"-notice",postId:p.id,type:a.type,read:false}:null;
+   const notice=a.fixture&&p.author==="self"&&s.prefs[a.type]?{id:id+"-notice",postId:p.id,type:a.type,read:false}:null;
    return {...s,next:s.next+1,posts:s.posts.map(x=>x.id===p.id?{...x,replies:[...x.replies,reply]}:x),notices:notice?[notice,...s.notices]:s.notices};
   }
   case "removeReply":return {...s,posts:s.posts.map(p=>p.id===a.postId&&p.replies.some(r=>r.id===a.id&&r.author==="self")?{...p,replies:p.replies.filter(r=>r.id!==a.id&&r.parentId!==a.id)}:p)};
   case "safety":{
    if(a.member==="self")return s;
    const key=a.mode==="mute"?"muted":"blocked", adding=!s[key].includes(a.member);
-   return {...s,[key]:adding?[...s[key],a.member]:s[key].filter(x=>x!==a.member),invites:a.mode==="block"&&adding?s.invites.map(i=>i.member===a.member?{...i,status:"revoked"}:i):s.invites,notices:adding&&a.member==="hope"?[]:s.notices,messageThreads:a.mode==="block"&&adding?s.messageThreads.map(t=>t.member===a.member?{...t,status:"closed"}:t):s.messageThreads};
+   return {...s,[key]:adding?[...s[key],a.member]:s[key].filter(x=>x!==a.member),invites:a.mode==="block"&&adding?s.invites.map(i=>i.member===a.member?{...i,status:"revoked"}:i):s.invites,notices:adding&&a.member==="hope"?[]:s.notices,followed:adding?Object.fromEntries(Object.entries(s.followed).filter(([id])=>s.posts.find(p=>p.id===id)?.author!==a.member)):s.followed,messageThreads:a.mode==="block"&&adding?s.messageThreads.map(t=>t.member===a.member?{...t,status:"closed"}:t):s.messageThreads};
   }
   case "report":return s.reports.some(r=>r.target===a.target)?s:{...s,next:s.next+1,reports:[...s.reports,{id,target:a.target,reason:a.reason.slice(0,200),status:"pending"}]};
-  case "reviewReport":{const r=s.reports.find(r=>r.id===a.id&&r.status==="pending");if(!r||!a.note.trim())return s;return {...s,reports:s.reports.map(x=>x.id===r.id?{...x,status:a.decision,note:a.note.trim().slice(0,500)}:x),posts:a.decision==="removed"?s.posts.map(p=>p.id===r.target?{...p,status:"removed"}:{...p,replies:p.replies.filter(reply=>reply.id!==r.target&&reply.parentId!==r.target)}):s.posts};}
+  case "reviewReport":{const r=s.reports.find(r=>r.id===a.id&&r.status==="pending");if(!r||!a.note.trim())return s;return {...s,reports:s.reports.map(x=>x.id===r.id?{...x,status:a.decision,note:a.note.trim().slice(0,500)}:x),followed:a.decision==="removed"?Object.fromEntries(Object.entries(s.followed).filter(([id])=>id!==r.target)):s.followed,posts:a.decision==="removed"?s.posts.map(p=>p.id===r.target?{...p,status:"removed"}:{...p,replies:p.replies.filter(reply=>reply.id!==r.target&&reply.parentId!==r.target)}):s.posts};}
   case "invite":{
    if(s.blocked.includes(a.member)||!s.posts.some(p=>p.id===a.postId&&p.author==="self"&&p.status==="published"&&p.audience==="limited")||s.invites.some(i=>i.postId===a.postId&&i.member===a.member&&["pending","accepted"].includes(i.status)))return s;
    return {...s,next:s.next+1,invites:[...s.invites,{id,postId:a.postId,member:a.member,status:"pending",incoming:false}]};
@@ -159,3 +164,5 @@ export function demoReducer(s:DemoState,a:Action):DemoState {
   case "messageReport":return {...s,messageThreads:s.messageThreads.map(t=>t.member===a.member?{...t,messages:t.messages.map(m=>m.id===a.id&&!m.isMine?{...m,reported:true}:m)}:t)};
  }
 }
+
+export function demoFollowedDiscussions(s:DemoState){return s.posts.filter(p=>p.id in s.followed&&canRead(s,p)&&!s.muted.includes(p.author)).map(p=>({post:p,unread:visibleReplies(s,p).filter(r=>r.author!=="self"&&!s.followed[p.id].includes(r.id)).length}));}
