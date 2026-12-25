@@ -19,6 +19,14 @@ The root-level app and Supabase migrations are the active implementation for thi
 
 The milestone-5/ folder retains an isolated PostgreSQL/domain/API prototype with field-level visibility controls and its own tests. It is a reference implementation only; it is not mounted into the Expo app and its PostgreSQL schema is not used by the Supabase migrations. Do not apply both database schemas or wire both profile services into one runtime. The active app implementation is the root-level src/ and supabase/ code.
 
+## Interactive demo (no backend required)
+
+On a build without configured Supabase public URL/key, choose **Try interactive demo** on Home, or practice registration/sign-in with **Fill practice account details** or **Fill practice sign-in details**. The fictional example is `member@example.test` and `Practice-only-123`. No approval, email delivery, real account, or paid service is required.
+
+The demo includes fictional Explore conversations, complete post/draft/response flows, simulated audience invitations and safety controls, private-in-session journal editing, profile previews, fictional provider discovery and applications, and response notification preferences. All demo writing and changes are in memory and reset on exit or reload. This is a demonstration: not encrypted journal storage, actual messaging, verified professional care, or a monitored community. Use fictional information only.
+
+To run the demo locally, install dependencies and use `npm run web` without Supabase environment variables. The static web export is `npm run build:web`. See [demo restoration and acceptance](docs/DEMO-RESTORATION.md).
+
 ## Run locally
 
 1. Install Node.js 20 or newer.

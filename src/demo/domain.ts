@@ -1,0 +1,137 @@
+import type { IdentityMode, ProfileVisibility } from "../profile-identity";
+import type { PostAudience } from "../post-audience";
+import type { ResponseType } from "../community-domain";
+import type { ProviderCategory } from "../provider-domain";
+
+export const DEMO_PASSWORD = "Practice-only-123";
+export const DEMO_EMAIL = "member@example.test";
+export function demoCredentialsValid(email: string, password: string) {
+  return /^[a-z0-9._+-]{1,64}@example\.test$/i.test(email.trim()) && password === DEMO_PASSWORD;
+}
+export const DEMO_TYPES: ResponseType[] = ["support", "perspective", "advice"];
+export const DEMO_MEMBERS = {self: "You (fictional)", river: "KindVoice", hope: "HopefulHeart"} as const;
+export type Member = keyof typeof DEMO_MEMBERS;
+export type Viewer = Member | "guest";
+export type Draft = {title:string; body:string; topic:string|null; mode:IdentityMode; audience:PostAudience; allowed:ResponseType[]};
+export type Reply = {id:string; author:Member; label:string; body:string; type:ResponseType; parentId:string|null; createdAt:string};
+export type Post = Draft & {id:string; author:Member; label:string; status:"draft"|"published"|"removed"; createdAt:string; updatedAt:string; replies:Reply[]};
+export type Journal = {id:string; title:string; body:string; category:string; favorite:boolean; status:"draft"|"saved"; createdAt:string; updatedAt:string};
+export type DemoProfile = {username:string; displayName:string; bio:string; interests:string; topics:string; avatar:string; mode:IdentityMode; visibility:ProfileVisibility};
+type Invite = {id:string; postId:string; member:"river"|"hope"; status:"pending"|"accepted"|"declined"|"revoked"; incoming:boolean};
+type Report = {id:string; target:string; reason:string};
+type Notice = {id:string; postId:string; type:ResponseType; read:boolean};
+type Application = {name:string; category:ProviderCategory; focus:string; location:string; credential:string; accepting:boolean};
+export type DemoState = {
+  next:number; posts:Post[]; journal:Journal[]; profile:DemoProfile; muted:Member[]; blocked:Member[];
+  invites:Invite[]; reports:Report[]; prefs:Record<ResponseType,boolean>; notices:Notice[];
+  savedProviders:string[]; inquiries:string[]; application:Application|null;
+};
+const stamp = "2026-01-01T12:00:00.000Z";
+export const emptyDraft: Draft = {title:"",body:"",topic:null,mode:"anonymous",audience:"limited",allowed:[]};
+export function createDemoState(): DemoState {
+  return {
+    next:1, profile:{username:"demo_member",displayName:"Demo member",bio:"",interests:"",topics:"",avatar:"♡",mode:"anonymous",visibility:"private"},
+    posts:[
+      {...emptyDraft,id:"sample-1",author:"river",label:"Anonymous",title:"Learning to take things one day at a time",body:"Some days are harder than others. I am learning that I do not have to figure everything out at once.",topic:"Personal growth",audience:"community",allowed:["support","perspective"],status:"published",createdAt:stamp,updatedAt:stamp,replies:[{id:"sample-reply",author:"hope",label:"HopefulHeart",body:"One day at a time is enough. You deserve patience with yourself.",type:"support",parentId:null,createdAt:stamp}]},
+      {...emptyDraft,id:"sample-2",author:"hope",label:"HopefulHeart",title:"A reminder to be gentle with yourself",body:"We give other people so much understanding. Sometimes we need to give ourselves that same kindness.",topic:"Life changes",mode:"pseudonymous",audience:"community",allowed:[...DEMO_TYPES],status:"published",createdAt:stamp,updatedAt:stamp,replies:[]},
+      {...emptyDraft,id:"sample-3",author:"river",label:"KindVoice",title:"A little reflection",body:"I made time for a short walk today. I just wanted to share that small win.",topic:"Emotional support",mode:"pseudonymous",audience:"community",status:"published",createdAt:stamp,updatedAt:stamp,replies:[]},
+      {...emptyDraft,id:"sample-invite",author:"hope",label:"HopefulHeart",title:"A limited practice conversation",body:"This fictional post demonstrates an accepted invitation.",topic:"Relationships",mode:"pseudonymous",audience:"limited",allowed:["support"],status:"published",createdAt:stamp,updatedAt:stamp,replies:[]}
+    ],
+    journal:[], muted:[],blocked:[],invites:[{id:"incoming-1",postId:"sample-invite",member:"hope",status:"pending",incoming:true}],reports:[],prefs:{support:true,perspective:false,advice:false},notices:[],savedProviders:[],inquiries:[],application:null
+  };
+}
+export function labelFor(profile:DemoProfile,mode:IdentityMode) {
+  return mode==="anonymous"?"Anonymous":mode==="pseudonymous"?profile.username.trim()||"demo_member":profile.displayName.trim()||"Demo member";
+}
+export function canRead(s:DemoState,p:Post,viewer:Viewer="self") {
+  if(p.status!=="published")return false;
+  if(viewer==="self" && s.blocked.includes(p.author))return false;
+  if(viewer!=="guest" && viewer!=="self" && p.author==="self" && s.blocked.includes(viewer))return false;
+  if(p.audience==="community"||p.author===viewer)return true;
+  return s.invites.some(i=>i.postId===p.id&&i.status==="accepted"&&((viewer==="self"&&i.incoming)||(viewer===i.member&&!i.incoming)));
+}
+export function visiblePosts(s:DemoState,viewer:Viewer="self",topic:string|null=null,query="") {
+  const q=query.trim().toLowerCase();
+  return s.posts.filter(p=>canRead(s,p,viewer)&&(viewer!=="self"||!s.muted.includes(p.author))&&(!topic||p.topic===topic)&&(!q||[p.title,p.body,p.topic,p.label].join(" ").toLowerCase().includes(q)));
+}
+export function visibleReplies(s:DemoState,p:Post) {
+  const rows=p.replies.filter(r=>!s.blocked.includes(r.author)&&!s.muted.includes(r.author));
+  return rows.filter(r=>!r.parentId||rows.some(parent=>parent.id===r.parentId&&parent.parentId===null));
+}
+export function draftError(d:Draft, publish:boolean) {
+  if(d.title.length>100||d.body.length>2000)return "Keep titles under 100 and posts under 2,000 characters.";
+  if(publish&&!d.body.trim())return "Write what is on your mind before publishing.";
+  if(!d.body.trim()&&!d.title.trim())return "Add a title or some writing before saving.";
+  if(!["anonymous","pseudonymous","personal"].includes(d.mode)||!["community","limited"].includes(d.audience)||d.allowed.some(t=>!DEMO_TYPES.includes(t)))return "Choose a valid identity, audience and response type.";
+  return "";
+}
+export type Action =
+ | {kind:"reset"}
+ | {kind:"post";id:string|null;draft:Draft;publish:boolean}
+ | {kind:"removePost";id:string}
+ | {kind:"reply";postId:string;type:ResponseType;body:string;parentId:string|null;mode:IdentityMode;fixture?:boolean}
+ | {kind:"removeReply";postId:string;id:string}
+ | {kind:"safety";member:Member;mode:"mute"|"block"}
+ | {kind:"report";target:string;reason:string}
+ | {kind:"invite";postId:string;member:"river"|"hope"}
+ | {kind:"decide";id:string;status:"accepted"|"declined"|"revoked"}
+ | {kind:"journal";entry:Omit<Journal,"createdAt"|"updatedAt">}
+ | {kind:"deleteJournal";id:string}
+ | {kind:"profile";profile:DemoProfile}
+ | {kind:"pref";type:ResponseType;value:boolean}
+ | {kind:"read";id:string}
+ | {kind:"saveProvider";id:string}
+ | {kind:"inquiry";id:string}
+ | {kind:"application";application:Application};
+export function demoReducer(s:DemoState,a:Action):DemoState {
+ const now=new Date().toISOString(), id="demo-"+s.next;
+ switch(a.kind){
+  case "reset":return createDemoState();
+  case "post":{
+   const prev=s.posts.find(p=>p.id===a.id);
+   if(a.id&&(!prev||prev.author!=="self"||prev.status==="removed"))return s;
+   if(draftError(a.draft,a.publish))return s;
+   if(prev?.status==="published"&&!a.publish)return s;
+   // Published identity, audience and response permissions remain immutable.
+   const d=prev?.status==="published"?{...a.draft,mode:prev.mode,audience:prev.audience,allowed:prev.allowed}:a.draft;
+   const p:Post={...d,title:d.title.trim(),body:d.body.trim(),allowed:[...new Set(d.allowed)],id:prev?.id??id,author:"self",label:prev?.status==="published"?prev.label:labelFor(s.profile,d.mode),status:a.publish?"published":"draft",createdAt:prev?.createdAt??now,updatedAt:now,replies:prev?.replies??[]};
+   return {...s,next:s.next+1,posts:[p,...s.posts.filter(x=>x.id!==p.id)]};
+  }
+  case "removePost":return {...s,posts:s.posts.map(p=>p.id===a.id&&p.author==="self"?{...p,status:"removed",title:"",body:"",replies:[]}:p),notices:s.posts.some(p=>p.id===a.id&&p.author==="self")?s.notices.filter(n=>n.postId!==a.id):s.notices,invites:s.invites.map(i=>i.postId===a.id&&s.posts.some(p=>p.id===a.id&&p.author==="self")?{...i,status:"revoked"}:i)};
+  case "reply":{
+   const p=s.posts.find(p=>p.id===a.postId);
+   const parent=p?.replies.find(r=>r.id===a.parentId);
+   const author:Member=a.fixture?"hope":"self";
+   if(!p||!canRead(s,p,author)||!a.body.trim()||a.body.length>1000||!p.allowed.includes(a.type)||(a.parentId&&(!parent||parent.parentId!==null||s.blocked.includes(parent.author)||s.muted.includes(parent.author))))return s;
+   if(a.fixture&&(p.author!=="self"||s.blocked.includes("hope")))return s;
+   const reply:Reply={id,author,label:a.fixture?"HopefulHeart":labelFor(s.profile,a.mode),body:a.body.trim(),type:a.type,parentId:a.parentId,createdAt:now};
+   const notice=a.fixture&&s.prefs[a.type]?{id:id+"-notice",postId:p.id,type:a.type,read:false}:null;
+   return {...s,next:s.next+1,posts:s.posts.map(x=>x.id===p.id?{...x,replies:[...x.replies,reply]}:x),notices:notice?[notice,...s.notices]:s.notices};
+  }
+  case "removeReply":return {...s,posts:s.posts.map(p=>p.id===a.postId&&p.replies.some(r=>r.id===a.id&&r.author==="self")?{...p,replies:p.replies.filter(r=>r.id!==a.id&&r.parentId!==a.id)}:p)};
+  case "safety":{
+   if(a.member==="self")return s;
+   const key=a.mode==="mute"?"muted":"blocked", adding=!s[key].includes(a.member);
+   return {...s,[key]:adding?[...s[key],a.member]:s[key].filter(x=>x!==a.member),invites:a.mode==="block"&&adding?s.invites.map(i=>i.member===a.member?{...i,status:"revoked"}:i):s.invites,notices:adding&&a.member==="hope"?[]:s.notices};
+  }
+  case "report":return s.reports.some(r=>r.target===a.target)?s:{...s,next:s.next+1,reports:[...s.reports,{id,target:a.target,reason:a.reason.slice(0,200)}]};
+  case "invite":{
+   if(s.blocked.includes(a.member)||!s.posts.some(p=>p.id===a.postId&&p.author==="self"&&p.status==="published"&&p.audience==="limited")||s.invites.some(i=>i.postId===a.postId&&i.member===a.member&&["pending","accepted"].includes(i.status)))return s;
+   return {...s,next:s.next+1,invites:[...s.invites,{id,postId:a.postId,member:a.member,status:"pending",incoming:false}]};
+  }
+  case "decide":return {...s,invites:s.invites.map(i=>i.id===a.id&&!s.blocked.includes(i.member)&&((i.status==="pending"&&a.status!=="revoked")||(!i.incoming&&["pending","accepted"].includes(i.status)&&a.status==="revoked"))?{...i,status:a.status}:i)};
+  case "journal":{
+   if(!a.entry.body.trim()&&!a.entry.title.trim())return s;
+   const prev=s.journal.find(j=>j.id===a.entry.id);
+   const j:Journal={...a.entry,id:a.entry.id||id,createdAt:prev?.createdAt??now,updatedAt:now};
+   return {...s,next:s.next+1,journal:[j,...s.journal.filter(x=>x.id!==j.id)]};
+  }
+  case "deleteJournal":return {...s,journal:s.journal.filter(j=>j.id!==a.id)};
+  case "profile":return {...s,profile:a.profile};
+  case "pref":return {...s,prefs:{...s.prefs,[a.type]:a.value}};
+  case "read":return {...s,notices:s.notices.map(n=>n.id===a.id?{...n,read:true}:n)};
+  case "saveProvider":return {...s,savedProviders:s.savedProviders.includes(a.id)?s.savedProviders.filter(x=>x!==a.id):[...s.savedProviders,a.id]};
+  case "inquiry":return s.inquiries.includes(a.id)?s:{...s,inquiries:[...s.inquiries,a.id]};
+  case "application":return {...s,application:a.application};
+ }
+}

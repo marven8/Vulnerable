@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
+import {DEMO_EMAIL,DEMO_PASSWORD,demoCredentialsValid} from "../src/demo/domain";
 import { useAuth } from "../src/auth-context";
 import { supabase } from "../src/supabase";
 import { colors, spacing } from "../src/theme";
@@ -30,8 +31,8 @@ export default function RegisterScreen() {
     if (!result.ok) { setErrors(result.errors as Record<string, string>); return; }
     setErrors({});
     if (!supabase) {
-      setErrors({ form: "Registration is unavailable until the app is connected to its Supabase project." });
-      return;
+      if (!demoCredentialsValid(email,password)) { setErrors({form:"For practice, use a fictional @example.test email and the supplied practice password. No real credentials."}); return; }
+      setPassword("");setConfirmPassword("");enterDemo();router.replace("/(tabs)");return;
     }
     submittingRef.current = true;
     setSubmitting(true);
@@ -85,8 +86,9 @@ export default function RegisterScreen() {
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>
       <Pressable onPress={() => router.back()}><Text style={{ color: colors.purple, fontWeight: "700" }}>← Back</Text></Pressable>
       {!supabase && <View style={{ padding: spacing.md, backgroundColor: colors.lavender, borderRadius: 12, gap: 10 }}>
-        <Text style={{ color: colors.dark }}>Demo only. No real account or email verification. Do not enter personal information or real passwords.</Text>
-        <Pressable accessibilityRole="button" onPress={() => { enterDemo(); router.replace("/(tabs)"); }}><Text style={{ color: colors.dark, fontWeight: "800" }}>Create fictional demo account</Text></Pressable>
+        <Text style={{ color: colors.dark }}>Demo registration: use a fictional @example.test address and the supplied practice password. Nothing is sent; no account or password is stored.</Text>
+        <Pressable accessibilityRole="button" onPress={()=>{setEmail(DEMO_EMAIL);setPassword(DEMO_PASSWORD);setConfirmPassword(DEMO_PASSWORD);setErrors({});}}><Text style={{color:colors.dark,fontWeight:"800"}}>Fill practice account details</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => { enterDemo(); router.replace("/(tabs)"); }}><Text style={{ color: colors.dark, fontWeight: "800" }}>Skip to interactive demo</Text></Pressable>
       </View>}
       <View style={{ gap: 7 }}>
         <Text style={{ color: colors.dark, fontSize: 30, fontWeight: "800" }}>Create your account</Text>
@@ -94,18 +96,18 @@ export default function RegisterScreen() {
       </View>
       <View style={{ gap: 7 }}>
         <Text style={labelStyle}>Email address</Text>
-        <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress" autoComplete="email" placeholder="you@example.com" style={inputStyle} />
+        <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType={supabase?"emailAddress":"none"} autoComplete={supabase?"email":"off"} accessibilityLabel="Email address" placeholder={supabase?"you@example.com":"member@example.test"} style={inputStyle} />
         {errors.email ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{errors.email}</Text> : null}
       </View>
       <View style={{ gap: 7 }}>
         <Text style={labelStyle}>Password</Text>
-        <TextInput value={password} onChangeText={setPassword} secureTextEntry={!showPassword} textContentType="newPassword" autoComplete="new-password" placeholder="At least 12 characters" style={inputStyle} />
+        <TextInput value={password} onChangeText={setPassword} secureTextEntry={!showPassword} textContentType={supabase?"newPassword":"none"} autoComplete={supabase?"new-password":"off"} accessibilityLabel="Password" placeholder={supabase?"At least 12 characters":"Practice password"} style={inputStyle} />
         <Text style={{ color: colors.muted, fontSize: 12 }}>Use at least 12 characters. A longer passphrase is a good choice.</Text>
         {errors.password ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{errors.password}</Text> : null}
       </View>
       <View style={{ gap: 7 }}>
         <Text style={labelStyle}>Confirm password</Text>
-        <TextInput value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry={!showPassword} textContentType="newPassword" autoComplete="new-password" placeholder="Enter your password again" style={inputStyle} />
+        <TextInput value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry={!showPassword} textContentType={supabase?"newPassword":"none"} autoComplete={supabase?"new-password":"off"} accessibilityLabel="Confirm password" placeholder="Enter your password again" style={inputStyle} />
         {errors.confirmPassword ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{errors.confirmPassword}</Text> : null}
         <Pressable onPress={() => setShowPassword(v => !v)} accessibilityRole="button"><Text style={linkStyle}>{showPassword ? "Hide passwords" : "Show passwords"}</Text></Pressable>
       </View>

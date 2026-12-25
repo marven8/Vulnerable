@@ -12,6 +12,7 @@ export default function RootLayout() {
         <Stack.Screen name="community-post" options={{ title: "Conversation" }} />
         <Stack.Screen name="providers" options={{ title: "Professional support" }} />
         <Stack.Screen name="provider-application" options={{ title: "Provider application" }} />
+        <Stack.Screen name="demo-help" options={{ title: "Demo help" }} />
         <Stack.Screen name="staff-review" options={{ title: "Staff review" }} />
         <Stack.Screen name="community-settings" options={{ title: "Community settings" }} />
         <Stack.Screen name="profile-preview" options={{ title: "Public profile preview", presentation: "modal" }} />

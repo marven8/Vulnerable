@@ -1,6 +1,7 @@
 import React,{useCallback,useEffect,useRef,useState} from "react";
 import {ActivityIndicator,Alert,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from "react-native";
 import {router,useFocusEffect,useLocalSearchParams} from "expo-router";
+import {DemoConversation} from "../src/demo/community";
 import {useAuth} from "../src/auth-context";
 import {community,requireCommunityActor} from "../src/community-service";
 import {RESPONSE_LABELS,type CommunityPost,type CommunityResponse,type ResponseType} from "../src/community-domain";
@@ -9,8 +10,9 @@ import type {IdentityMode} from "../src/profile-identity";
 import {colors,spacing,radius} from "../src/theme";
 function Button({title,onPress,disabled=false}:{title:string;onPress:()=>void;disabled?:boolean}){return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.button,disabled&&{opacity:0.55}]}><Text style={s.label}>{title}</Text></Pressable>;}
 export default function CommunityPostScreen(){
- const {id}=useLocalSearchParams<{id?:string}>();const {user,loading}=useAuth();
+ const {id}=useLocalSearchParams<{id?:string}>();const {user,loading,demoActive}=useAuth();
  if(loading)return <ActivityIndicator color={colors.purple}/>;
+ if(demoActive&&typeof id==="string")return <DemoConversation key={id} id={id}/>;
  if(typeof id!=="string"||!/^[0-9a-f-]{36}$/i.test(id))return <View style={s.content}><Text>Post unavailable.</Text></View>;
  return <Detail key={id+":"+(user?.id??"guest")} id={id} actor={user?.id??null}/>;
 }

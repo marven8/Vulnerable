@@ -1,14 +1,16 @@
 import React,{useCallback,useEffect,useRef,useState} from "react";
 import {ActivityIndicator,Alert,Pressable,ScrollView,StyleSheet,Switch,Text,View} from "react-native";
 import {router,useFocusEffect} from "expo-router";
+import {DemoSettings} from "../src/demo/profile";
 import {useAuth} from "../src/auth-context";
 import {community,requireCommunityActor} from "../src/community-service";
 import {RESPONSE_TYPES,RESPONSE_LABELS,type Invitation,type CommunityBlock,type Preferences,type Notice} from "../src/community-domain";
 import {colors,spacing,radius} from "../src/theme";
 
 export default function CommunitySettings(){
- const {user,loading}=useAuth();
+ const {user,loading,demoActive}=useAuth();
  if(loading)return <ActivityIndicator color={colors.purple}/>;
+ if(demoActive)return <DemoSettings/>;
  if(!user)return <View style={s.content}><Text style={s.label}>Sign in to manage community access and notifications.</Text><Pressable onPress={()=>router.push("/sign-in")}><Text style={s.label}>Sign in</Text></Pressable></View>;
  return <Settings key={user.id} actor={user.id}/>;
 }

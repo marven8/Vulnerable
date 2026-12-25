@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
+import {DEMO_EMAIL} from "../src/demo/domain";
+import {Button,Field,Message,Screen} from "../src/demo/ui";
 import { supabase } from "../src/supabase";
 import { currentAuthRedirect } from "../src/auth-redirect";
 import { colors, spacing } from "../src/theme";
@@ -24,6 +26,13 @@ export default function ForgotPasswordScreen() {
     } finally { setBusy(false); }
   };
 
+  if(!supabase)return <Screen title="Practice password recovery" warning="Demo only. No real email, reset link or password change is sent.">
+    <Field label="Fictional email" value={email} onChange={setEmail} max={254}/>
+    <Button title="Fill practice email" onPress={()=>setEmail(DEMO_EMAIL)}/>
+    <Button title="Simulate reset request" onPress={()=>{if(!/^[a-z0-9._+-]{1,64}@example\.test$/i.test(email.trim())){setSent(false);setError("Use a fictional @example.test address.");return;}setError("");setSent(true);}} primary/>
+    <Message text={sent?"Practice reset requested. No email was sent; the demo uses the supplied practice password.":error}/>
+    <Button title="Back to sign in" onPress={()=>router.replace("/sign-in")}/>
+  </Screen>;
   return <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
     <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: spacing.lg, gap: spacing.lg }}>
       <Pressable onPress={() => router.back()}><Text style={{ color: colors.purple, fontWeight: "700" }}>← Back</Text></Pressable>

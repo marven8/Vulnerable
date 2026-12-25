@@ -1,12 +1,13 @@
 import React,{useEffect,useRef,useState} from "react";
 import {ActivityIndicator,ScrollView,Switch,Text,View} from "react-native";
 import {router} from "expo-router";
+import {DemoApplication} from "../src/demo/providers";
 import {useAuth} from "../src/auth-context";
 import {providers,providersConfigured} from "../src/provider-service";
 import {EMPTY_PROVIDER,type ProviderDraft,type Application} from "../src/provider-domain";
 import {Action,CategoryPicker,Field,providerStyles as s} from "../src/ProviderUI";
 import {colors} from "../src/theme";
-export default function ProviderApplication(){const {user,loading}=useAuth();if(loading)return <ActivityIndicator color={colors.purple}/>;if(!user)return <View style={s.content}><Text style={s.heading}>Provider application</Text><Text>Sign in to submit or manage your own application.</Text><Action label="Sign in" onPress={()=>router.push("/sign-in?returnTo=/provider-application" as never)}/></View>;return <ApplicationForm key={user.id} actor={user.id}/>;}
+export default function ProviderApplication(){const {user,loading,demoActive}=useAuth();if(loading)return <ActivityIndicator color={colors.purple}/>;if(demoActive)return <DemoApplication/>;if(!user)return <View style={s.content}><Text style={s.heading}>Provider application</Text><Text>Sign in to submit or manage your own application.</Text><Action label="Sign in" onPress={()=>router.push("/sign-in?returnTo=/provider-application" as never)}/></View>;return <ApplicationForm key={user.id} actor={user.id}/>;}
 function ApplicationForm({actor}:{actor:string}){
  const [draft,setDraft]=useState<ProviderDraft>(EMPTY_PROVIDER),[existing,setExisting]=useState<Application|null>(null),[loading,setLoading]=useState(true),[loadFailed,setLoadFailed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState(""),[refresh,setRefresh]=useState(0);
  const mounted=useRef(false),lock=useRef(false);useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);

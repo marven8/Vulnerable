@@ -1,0 +1,45 @@
+# Demo restoration — milestone-4/account-access
+
+The original Batch 2 and Batch 3 interaction designs, early TypeScript and SQL requirements, and current route architecture were reconciled into a fictional local demo. No historical SQL was applied. The real backend, staff access checks and encryption path are retained, and the main branch is not part of this change.
+
+## Demonstration without Supabase
+- Open Home and select **Try interactive demo**, or select **Create your account** / **Sign in** and **Fill practice account details** / **Fill practice sign-in details**.
+- The practice account is `member@example.test` / `Practice-only-123`. A fictional address ending in @example.test is accepted with that supplied practice password. No actual account is created or authenticated. Do not enter real credentials.
+- The web demo activation flag can survive reload, but every sample interaction is held only in session memory and reset on exit or reload. Do not enter real private or identifying information. The journal simulation is not encrypted or uploaded.
+- Simulation is available only on builds without configured Supabase. A configured build uses the real existing service paths.
+
+## Restored interaction checklist
+| Phase | Source behavior | Acceptance |
+| --- | --- | --- |
+| 1 Account | Direct entry, fictional validation/sign-in, consent preview, recovery, exit | Domain + browser |
+| 2 Explore | Seeded fictional posts, topic/text search, counts, detail, simulated viewer | Domain + browser |
+| 3 Vent | Title/body, topic, identity, limited default, response preferences, preview | Domain + browser |
+| 4 Post management | Draft/save/resume/confirm discard, owner edit/remove, immutable public identity/audience/permissions | Domain + browser |
+| 5 Responses | Typed responses, one-level nested replies, response restrictions, counts | Domain + browser |
+| 6 Safety | Report, mute/block and undo, limited invitation decisions and revocation, simulated audience | Domain + browser |
+| 7 Journal | Prompts, title/body, search, edit/delete, date, favorite/category, draft and opt-in autosave | Domain + browser |
+| 8 Profile | Fictional name/username/avatar/bio/interests/topics, identity, visibility, safe preview | Browser |
+| 9 Providers | Four distinctly fictional categories, filtering, details, save, inquiry, practice application | Domain + browser |
+| 10 Notifications/help | Local typed preferences, simulated response inbox, read action, help route | Domain + browser |
+| 11 Quality | TypeScript, web export, domain regression tests, guest + demo browser acceptance; latest Vercel preview and iPhone still require verification | See actual CI runs |
+
+## Test commands
+```sh
+npm install
+npm run typecheck
+npm test
+npm run build:web
+npx playwright install chromium
+npm run test:web
+```
+The new demo regression file is `tests/demo-domain.test.ts`; browser journeys are in `browser-tests/demo-journeys.spec.mjs`. The existing guest/connected suites are retained. Connected acceptance uses its existing environment configuration. Source or test existence alone is not a passing result.
+
+## Deferred launch work (not removed)
+Supabase migration and real authentication, email verification and recovery, database-backed authorized data access, encryption/key recovery, provider verification and staff moderation, real inquiries and notifications, legal/privacy review, native installation and launch approvals. Keep the production hardening backlog in docs/OUTSTANDING-WORK.md. No payment feature or real staff privilege is granted by the demo.
+
+## Local verification, December 25, 2026
+- 47 unit/regression tests passed (existing tests included), using Node with the tsx loader because the shell's tsx CLI IPC socket is restricted.
+- TypeScript and Expo web export passed; an iOS bundle export also passed before the final simulated deletion cleanup. A physical iPhone was not tested.
+- The eight offline guest/demo browser journeys passed across the final suite and focused rerun using a mobile viewport. The connected real-auth journey was skipped because it requires its isolated service configuration.
+- The browser initially lacked Chromium, so a temporary separately installed Chromium binary was used; no test runtime dependency or lock file was added to the repository.
+- Hosted deployment and connected acceptance must be confirmed against the new commit. These results apply to the isolated fictional demo, not production readiness.
