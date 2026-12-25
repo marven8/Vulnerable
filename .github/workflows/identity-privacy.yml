@@ -18,6 +18,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - uses: supabase/setup-cli@v1
         with:
           version: latest
@@ -41,6 +44,13 @@ jobs:
           psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/tests/journal_acceptance.sql
           psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/tests/journal_metadata_acceptance.sql
           psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/tests/provider_moderation_acceptance.sql
+          psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/tests/mutation_reliability_acceptance.sql
+      - name: Concurrent database operations
+        run: python3 scripts/test-concurrent-mutations.py
+      - name: Isolated snapshot and restore rehearsal
+        run: |
+          npm install --prefix "$RUNNER_TEMP/recovery-deps" --no-audit --no-fund --no-save --no-package-lock --ignore-scripts @electric-sql/pglite@0.6.4
+          PGLITE_MODULE_DIR="$RUNNER_TEMP/recovery-deps/node_modules/@electric-sql/pglite" node scripts/test-isolated-database.mjs
       - name: Destroy disposable stack
         if: always()
-        run: supabase stop
+        run: if command -v supabase >/dev/null; then supabase stop; fi

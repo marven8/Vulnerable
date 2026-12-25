@@ -31,7 +31,7 @@ async function verificationLink(request,email,pattern){
  throw new Error("Expected local verification email/link not found.");
 }
 test("real disposable auth, email verification, session, profile, publication, provider submission and password recovery",async({page,request,browser})=>{
- test.setTimeout(120000);
+ test.setTimeout(180000);
  const prefix="vuln"+Date.now(),email=prefix+"@example.com",password="Fixture-only passphrase 123",replacement="New fixture-only passphrase 456";
  const crashes=[];page.on("pageerror",e=>crashes.push(e.message));
  await page.goto("/register");
@@ -60,15 +60,39 @@ test("real disposable auth, email verification, session, profile, publication, p
  await page.getByLabel("Post title (optional)").fill("Fixture draft title");
  await page.getByLabel("Write your thoughts").fill(privateBody);
  await page.getByRole("checkbox",{name:"Support",exact:true}).click();
+ // Simulate a response lost only after the actual local backend has committed.
+ const replayRequests=[];
+ await page.route("**/rest/v1/rpc/apply_member_mutation",async route=>{
+  const payload=route.request().postDataJSON();
+  if(payload.p_operation!=="save_draft"&&payload.p_operation!=="publish_post"){await route.continue();return;}
+  const attempts=replayRequests.filter(x=>x.operation===payload.p_operation);
+  replayRequests.push({operation:payload.p_operation,id:payload.p_request});
+  if(!attempts.length){
+   const real=await route.fetch();expect(real.ok()).toBeTruthy();
+   await route.fulfill({status:500,contentType:"application/json",body:JSON.stringify({message:"Synthetic acknowledgment lost"})});
+  }else await route.continue();
+ });
+ await page.getByRole("button",{name:"Save post draft",exact:true}).click();
+ await expect(page.getByText(/Could not confirm draft save/)).toBeVisible({timeout:15000});
  await page.getByRole("button",{name:"Save post draft",exact:true}).click();
  await expect(page.getByText("Draft saved to your account.",{exact:true})).toBeVisible({timeout:15000});
+ expect(replayRequests.filter(x=>x.operation==="save_draft")).toHaveLength(2);
+ expect(replayRequests[0].id).toBe(replayRequests[1].id);
+ await expect(page.getByRole("button",{name:"Resume saved draft",exact:true})).toHaveCount(1);
  await page.reload();
  await page.getByRole("button",{name:"Resume saved draft",exact:true}).click();
  await expect(page.getByRole("textbox",{name:"Post title (optional)",exact:true})).toHaveValue("Fixture draft title");
  await expect(page.getByRole("textbox",{name:"Write your thoughts",exact:true})).toHaveValue(privateBody);
  await page.getByRole("button",{name:"Continue to publish"}).click();
  await page.getByRole("button",{name:"Publish",exact:true}).click();
+ await expect(page.getByText(/Could not confirm publication/)).toBeVisible({timeout:15000});
+ await page.getByRole("button",{name:"Continue to publish"}).click();
+ await page.getByRole("button",{name:"Publish",exact:true}).click();
  await expect(page.getByRole("button",{name:"Edit post",exact:true})).toBeVisible({timeout:15000});
+ const publishAttempts=replayRequests.filter(x=>x.operation==="publish_post");
+ expect(publishAttempts).toHaveLength(2);
+ expect(publishAttempts[0].id).toBe(publishAttempts[1].id);
+ await page.unroute("**/rest/v1/rpc/apply_member_mutation");
  await expect(page.getByText(privateBody,{exact:true}).filter({visible:true})).toBeVisible();
  await expect(page.getByText("Anonymous · You",{exact:true}).filter({visible:true})).toBeVisible();
  await expect(page.getByRole("button",{name:"Follow discussion",exact:true})).toHaveCount(0);
@@ -87,6 +111,19 @@ test("real disposable auth, email verification, session, profile, publication, p
  const privateUrl=page.url();
  const guest=await browser.newPage();
  try{await guest.goto(privateUrl);await expect(guest.getByText("This conversation is unavailable.",{exact:true})).toBeVisible({timeout:15000});await expect(guest.getByText(privateBody,{exact:true})).toHaveCount(0);}finally{await guest.close();}
+ // A failed feed request must have an actionable retry, not a false empty state.
+ let feedAttempts=0;
+ await page.route("**/rest/v1/rpc/search_community_posts_page",async route=>{
+  if(++feedAttempts===1)await route.fulfill({status:500,contentType:"application/json",body:JSON.stringify({message:"Synthetic feed failure"})});
+  else await route.continue();
+ });
+ await page.goto("/");
+ await page.getByText("Explore conversations",{exact:true}).click();
+ await expect(page.getByRole("button",{name:"Try again",exact:true})).toBeVisible({timeout:15000});
+ await page.getByRole("button",{name:"Try again",exact:true}).click();
+ await expect(page.getByText("Updated fixture title",{exact:true})).toBeVisible({timeout:15000});
+ expect(feedAttempts).toBeGreaterThanOrEqual(2);
+ await page.unroute("**/rest/v1/rpc/search_community_posts_page");
  await page.goto("/provider-application");
  await page.getByLabel("Public professional name").fill("Fixture coach");
  await page.getByRole("radio",{name:"Coaches and personal development"}).click();

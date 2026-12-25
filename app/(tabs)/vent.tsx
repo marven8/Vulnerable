@@ -8,6 +8,7 @@ import {IdentityModePicker} from "../../src/IdentityModePicker";
 import type {IdentityMode} from "../../src/profile-identity";
 import {POST_AUDIENCE_OPTIONS,describePostAudience,type PostAudience} from "../../src/post-audience";
 import {EXPLORE_TOPICS,getVentPreviewResult,VENT_MAX_LENGTH} from "../../src/recovered-screen-content";
+import {createMemberMutation} from "../../src/member-mutation";
 import {community,communityConfigured} from "../../src/community-service";
 import {RESPONSE_TYPES,RESPONSE_LABELS,type ResponseType,type SavedDraft,type DraftVersion} from "../../src/community-domain";
 import {colors,spacing,radius} from "../../src/theme";
@@ -27,22 +28,23 @@ function VentComposer({actor}:{actor:string|null}){
  const [allowed,setAllowed]=useState<ResponseType[]>([]);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[confirmation,setConfirmation]=useState<"publish"|"signin"|null>(null);
  const inFlight=useRef(false),mounted=useRef(false);
+ const [saveMutation]=useState(createMemberMutation),[publishMutation]=useState(createMemberMutation);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
  const currentDraft=()=>({title,body,topic,audience,identity:mode,allowedResponses:allowed});
  useFocusEffect(useCallback(()=>{let live=true;if(actor&&communityConfigured)void community.drafts(actor).then(rows=>{if(live)setDrafts(rows);}).catch(e=>{if(live)setNotice(e instanceof Error?e.message:"Drafts could not be loaded.");});return()=>{live=false;};},[actor,draftRefresh]));
- function loadDraft(d:SavedDraft){setDraftRef({id:d.id,revision:d.revision});setTitle(d.title??"");setBody(d.body);setTopic(d.topic);setMode(d.identity);setAudience(d.audience);setAllowed(d.allowedResponses);setConfirmation(null);setNotice("");}
- function clearDraft(){setDraftRef(null);setTitle("");setBody("");setTopic(null);setMode("anonymous");setAudience("limited");setAllowed([]);setConfirmation(null);}
- async function saveDraft(){if(!actor||inFlight.current)return;inFlight.current=true;setBusy(true);try{const ref=await community.saveDraft(actor,currentDraft(),draftRef);if(mounted.current){setDraftRef(ref);setDraftRefresh(v=>v+1);setNotice("Draft saved to your account.");setConfirmation(null);}}catch(e){if(mounted.current)setNotice("Draft not saved. "+(e instanceof Error?e.message:"Try again."));}finally{inFlight.current=false;if(mounted.current)setBusy(false);}}
+ function loadDraft(d:SavedDraft){saveMutation.clear();publishMutation.clear();setDraftRef({id:d.id,revision:d.revision});setTitle(d.title??"");setBody(d.body);setTopic(d.topic);setMode(d.identity);setAudience(d.audience);setAllowed(d.allowedResponses);setConfirmation(null);setNotice("");}
+ function clearDraft(){saveMutation.clear();publishMutation.clear();setDraftRef(null);setTitle("");setBody("");setTopic(null);setMode("anonymous");setAudience("limited");setAllowed([]);setConfirmation(null);}
+ async function saveDraft(){if(!actor||inFlight.current)return;inFlight.current=true;setBusy(true);try{const ref=await community.saveDraft(actor,currentDraft(),draftRef,saveMutation);if(mounted.current){setDraftRef(ref);setDraftRefresh(v=>v+1);setNotice("Draft saved to your account.");setConfirmation(null);}}catch(e){if(mounted.current)setNotice( "Could not confirm draft save. "+(e instanceof Error?e.message:"Try again."));}finally{inFlight.current=false;if(mounted.current)setBusy(false);}}
  async function deleteDraft(d:SavedDraft){if(!actor||inFlight.current)return;inFlight.current=true;setBusy(true);try{await community.deleteDraft(actor,d);if(mounted.current){if(draftRef?.id===d.id)clearDraft();setDiscard(null);setDraftRefresh(v=>v+1);setNotice("Draft discarded.");}}catch(e){if(mounted.current)setNotice(e instanceof Error?e.message:"Draft not discarded.");}finally{inFlight.current=false;if(mounted.current)setBusy(false);}}
  const submit=async()=>{
   if(inFlight.current||!actor)return;
   inFlight.current=true;setBusy(true);
   try{
-   const id=await community.publish(actor,currentDraft(),draftRef);
+   const id=await community.publish(actor,currentDraft(),draftRef,publishMutation);
    if(!mounted.current)return;
    clearDraft();setDraftRefresh(v=>v+1);setNotice("");
    router.push({pathname:"/community-post",params:{id}} as never);
-  }catch(e){if(mounted.current){setNotice("Post not published. "+(e instanceof Error?e.message:"Try again."));setConfirmation(null);}}
+  }catch(e){if(mounted.current){setNotice( "Could not confirm publication. "+(e instanceof Error?e.message:"Try again."));setConfirmation(null);}}
   finally{inFlight.current=false;if(mounted.current)setBusy(false);}
  };
  const proceed=()=>{
@@ -58,7 +60,7 @@ function VentComposer({actor}:{actor:string|null}){
  {actor&&communityConfigured&&<View style={s.card}><Text style={s.label}>Your saved drafts</Text><Text style={s.small}>These drafts are stored in your account, not published. For confidential writing, use your encrypted journal instead.</Text>{!drafts.length&&<Text style={s.body}>No saved drafts.</Text>}{drafts.map(d=><View key={d.id} style={s.chip}><Text style={s.label}>{d.title||d.body.slice(0,70)}</Text><Pressable accessibilityRole="button" disabled={busy} onPress={()=>loadDraft(d)} style={s.chip}><Text style={s.label}>Resume saved draft</Text></Pressable><Pressable accessibilityRole="button" disabled={busy} onPress={()=>setDiscard(d)} style={s.chip}><Text style={s.label}>Discard saved draft</Text></Pressable></View>)}{discard&&<><Text style={s.body}>Discard this saved draft?</Text><Pressable accessibilityRole="button" disabled={busy} onPress={()=>void deleteDraft(discard)} style={s.chip}><Text style={s.label}>Confirm discard</Text></Pressable><Pressable accessibilityRole="button" onPress={()=>setDiscard(null)} style={s.chip}><Text style={s.label}>Keep draft</Text></Pressable></>}<Pressable accessibilityRole="button" disabled={busy} onPress={()=>setDraftRefresh(v=>v+1)} style={s.chip}><Text style={s.label}>Refresh saved drafts</Text></Pressable>{draftRef&&<Pressable accessibilityRole="button" disabled={busy} onPress={clearDraft} style={s.chip}><Text style={s.label}>Start another post</Text></Pressable>}</View>}
  <View style={s.card}><Text style={s.label}>Post title (optional)</Text><TextInput accessibilityLabel="Post title (optional)" value={title} onChangeText={value=>{setTitle(value);setConfirmation(null);}} maxLength={100} editable={!busy} style={[s.input,{minHeight:44}]}/><Text style={s.label}>What's on your mind?</Text><TextInput accessibilityLabel="Write your thoughts" value={body} onChangeText={value=>{setBody(value);setConfirmation(null);setNotice("");}} maxLength={VENT_MAX_LENGTH} multiline textAlignVertical="top" placeholder="Start wherever you are..." placeholderTextColor={colors.muted} editable={!busy} style={s.input}/><Text style={s.small}>{body.length}/{VENT_MAX_LENGTH} characters</Text></View>
  <Text style={s.label}>Topic (optional)</Text><View style={s.chips}>{[null,...EXPLORE_TOPICS].map(t=><Pressable key={t??"none"} accessibilityRole="radio" accessibilityState={{checked:topic===t}} aria-checked={topic===t} disabled={busy} onPress={()=>{setTopic(t);setConfirmation(null);}} style={[s.chip,topic===t&&s.selected]}><Text style={s.body}>{t??"No topic"}</Text></Pressable>)}</View>
- <Text style={s.label}>Identity for this post</Text><Text style={s.small}>Separate from your profile default. Anonymous does not mean untraceable.</Text><IdentityModePicker value={mode} onChange={value=>{setMode(value);setConfirmation(null);}}/>
+ <Text style={s.label}>Identity for this post</Text><Text style={s.small}>Separate from your profile default. Anonymous does not mean untraceable.</Text><IdentityModePicker disabled={busy} value={mode} onChange={value=>{setMode(value);setConfirmation(null);}}/>
  <Text style={s.label}>Intended audience</Text>{POST_AUDIENCE_OPTIONS.map(o=><Pressable key={o.value} accessibilityRole="radio" accessibilityState={{checked:audience===o.value}} aria-checked={audience===o.value} disabled={busy} onPress={()=>{setAudience(o.value);setConfirmation(null);}} style={[s.chip,audience===o.value&&s.selected]}><Text style={s.label}>{o.label}</Text></Pressable>)}
  <Text style={s.body}>{audience==="limited"?"Only you and members who accept your invitation may read this post.":describePostAudience(audience)}</Text>
  <Text style={s.label}>Responses you welcome (optional)</Text>

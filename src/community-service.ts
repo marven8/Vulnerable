@@ -1,5 +1,7 @@
 import {supabase} from "./supabase";
 import {validateCommunityDraft,validateCommunityResponse,validateSavedDraft,type CommunityPost,type CommunityResponse,type Invitation,type CommunityBlock,type Notice,type PostDraft,type ResponseType,type Preferences,type SavedDraft,type DraftVersion} from "./community-domain";
+import type {MemberMutation} from "./member-mutation";
+import {FEED_PAGE_SIZE,sliceFeedPage,type FeedCursor} from "./feed-pages";
 import type {IdentityMode} from "./profile-identity";
 
 export const communityConfigured = !!supabase;
@@ -19,15 +21,15 @@ export async function requireCommunityActor(expected:string){
   if(error||data.user?.id!==expected)throw new Error("Your account changed. Open the screen again.");
 }
 export const community = {
-  feed:(topic:string|null=null,query:string="")=>call<CommunityPost[]>("search_community_posts",{p_topic:topic,p_query:query.trim().slice(0,100),p_limit:50}),
+  async feed(topic:string|null=null,query:string="",before:FeedCursor|null=null){return sliceFeedPage(await call<CommunityPost[]>("search_community_posts_page",{p_topic:topic,p_query:query.trim().slice(0,100),p_before_at:before?.createdAt??null,p_before_id:before?.id??null,p_limit:FEED_PAGE_SIZE+1}));},
   post:(id:string)=>call<CommunityPost|null>("get_community_post",{p_post:id}),
   async drafts(actor:string){await requireCommunityActor(actor);return call<SavedDraft[]>("list_community_drafts",{p_expected_actor:actor});},
-  async saveDraft(actor:string,draft:PostDraft,existing:Pick<DraftVersion,"id"|"revision">|null){const d=validateSavedDraft(draft);await requireCommunityActor(actor);return call<DraftVersion>("save_community_draft",{p_draft:existing?.id??null,p_revision:existing?.revision??null,p_title:d.title??null,p_body:d.body,p_topic:d.topic,p_audience:d.audience,p_mode:d.identity,p_allowed:d.allowedResponses,p_expected_actor:actor});},
+  async saveDraft(actor:string,draft:PostDraft,existing:Pick<DraftVersion,"id"|"revision">|null,mutation:MemberMutation){const d=validateSavedDraft(draft);return mutation.run<DraftVersion>(actor,"save_draft",{draft:existing?.id??null,revision:existing?.revision??null,title:d.title??null,body:d.body,topic:d.topic,audience:d.audience,mode:d.identity,allowed:d.allowedResponses});},
   async deleteDraft(actor:string,existing:Pick<DraftVersion,"id"|"revision">){await requireCommunityActor(actor);return call<void>("delete_community_draft",{p_draft:existing.id,p_revision:existing.revision,p_expected_actor:actor});},
-  async publish(actor:string,draft:PostDraft,existing:Pick<DraftVersion,"id"|"revision">|null=null){const d=validateCommunityDraft(draft);await requireCommunityActor(actor);return call<string>("publish_community_post_v2",{p_title:d.title??null,p_body:d.body,p_topic:d.topic,p_audience:d.audience,p_mode:d.identity,p_allowed:d.allowedResponses,p_draft:existing?.id??null,p_revision:existing?.revision??null,p_expected_actor:actor});},
+  async publish(actor:string,draft:PostDraft,existing:Pick<DraftVersion,"id"|"revision">|null,mutation:MemberMutation){const d=validateCommunityDraft(draft);return mutation.run<string>(actor,"publish_post",{title:d.title??null,body:d.body,topic:d.topic,audience:d.audience,mode:d.identity,allowed:d.allowedResponses,draft:existing?.id??null,revision:existing?.revision??null});},
   async edit(actor:string,post:CommunityPost,draft:Pick<PostDraft,"title"|"body"|"topic">){const d=validateCommunityDraft({...draft,audience:post.audience,identity:post.identityMode,allowedResponses:post.allowedResponses});await requireCommunityActor(actor);return call<number>("edit_community_post",{p_post:post.id,p_revision:post.revision,p_title:d.title??null,p_body:d.body,p_topic:d.topic,p_expected_actor:actor});},
   responses:(id:string)=>call<CommunityResponse[]>("list_community_responses",{p_post:id}),
-  async reply(actor:string,post:CommunityPost,body:string,type:ResponseType,mode:IdentityMode,parent:string|null=null){const clean=validateCommunityResponse(body,type,post.allowedResponses);await requireCommunityActor(actor);const args={p_post:post.id,p_body:clean,p_type:type,p_mode:mode,p_expected_actor:actor};return parent?call<string>("publish_community_reply",{...args,p_parent:parent}):call<string>("publish_community_response",args);},
+  async reply(actor:string,post:CommunityPost,body:string,type:ResponseType,mode:IdentityMode,parent:string|null,mutation:MemberMutation){const clean=validateCommunityResponse(body,type,post.allowedResponses);return mutation.run<string>(actor,"publish_response",{post:post.id,body:clean,type,mode,parent});},
   removePost:(id:string)=>call<void>("remove_community_post",{p_post:id}),
   removeResponse:(id:string)=>call<void>("remove_community_response",{p_response:id}),
   invite:(id:string,username:string)=>call<void>("invite_community_member",{p_post:id,p_username:username}),

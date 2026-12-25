@@ -21,7 +21,8 @@ The root Expo app and ordered root Supabase migrations are authoritative. A buil
 
 - Account registration with versioned consent, PKCE email confirmation, sign-in, sign-out and password recovery.
 - Anonymous, pseudonymous and personal identity selection; optional profile fields, owner-only profile storage and safe public projections; immutable published post identity.
-- Community drafts, publication/edit/removal, audience invitations, server-enforced reply permissions, one-level nested responses, block/mute, reporting, followed discussions and opt-in activity.
+- Community drafts, publication/edit/removal, audience invitations, server-enforced reply permissions, one-level nested responses, block/mute, reporting, followed discussions, opt-in activity and paginated Explore search.
+- Account-scoped retry receipts protect selected writes when a mounted composer retries the same content after a lost acknowledgment. No across-reload automatic resend.
 - Member-message consent and scoped access. Messages are account-restricted, not end-to-end encrypted.
 - Distinct support-provider categories, reviewed listings, applications, saved providers, structured requests and role-gated review queues. No real appointment scheduling, billing or clinical records.
 - Native journal encryption of title, body, category, favorite and status; the server receives ciphertext and limited envelope metadata only. Device-local search and paginated older entries. Foreground/focus locking invalidates stale unlock requests; actual physical-device and recovery testing remain required.
@@ -56,6 +57,7 @@ The four GitHub workflows cover application checks, guest/demo browser acceptanc
 - [Demo walkthrough and boundaries](docs/DEMO-RESTORATION.md)
 - [Development and release ledger](docs/OUTSTANDING-WORK.md)
 - [Readiness plan](docs/NINETY-PERCENT-PLAN.md)
+- [Reliability, concurrency and isolated recovery verification](docs/RELIABILITY-VERIFICATION.md)
 
 ## Source recovery and release boundaries
 

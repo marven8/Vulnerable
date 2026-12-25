@@ -11,8 +11,8 @@ export function Button({title,onPress,primary=false,disabled=false}:{title:strin
 export function Choice({title,selected,onPress,checkbox=false}:{title:string;selected:boolean;onPress:()=>void;checkbox?:boolean}){
  return <Pressable accessibilityRole={checkbox?"checkbox":"radio"} accessibilityLabel={title} accessibilityState={{checked:selected}} aria-checked={selected} onPress={onPress} style={[s.button,selected&&s.selected]}><Text style={s.buttonText}>{selected?"✓ ":""}{title}</Text></Pressable>;
 }
-export function Field({label,value,onChange,max=100,multiline=false}:{label:string;value:string;onChange:(v:string)=>void;max?:number;multiline?:boolean}){
- return <View style={{gap:4}}><Text style={s.buttonText}>{label}</Text><TextInput accessibilityLabel={label} value={value} onChangeText={onChange} maxLength={max} multiline={multiline} style={[s.input,multiline&&s.multiline]} autoCorrect={false}/></View>;
+export function Field({label,value,onChange,max=100,multiline=false,disabled=false}:{label:string;value:string;onChange:(v:string)=>void;max?:number;multiline?:boolean;disabled?:boolean}){
+ return <View style={{gap:4}}><Text style={s.buttonText}>{label}</Text><TextInput accessibilityLabel={label} value={value} onChangeText={onChange} maxLength={max} editable={!disabled} multiline={multiline} style={[s.input,multiline&&s.multiline]} autoCorrect={false}/></View>;
 }
 export function Message({text}:{text:string}){return text?<Text accessibilityRole="alert" style={s.body}>{text}</Text>:null;}
 export function dateLabel(iso:string){return new Date(iso).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});}

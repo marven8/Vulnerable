@@ -8,11 +8,11 @@ Canonical development branch: `milestone-4/account-access`. The previous verifie
 | 2 | Original source reconciliation | Available files/archives cross-referenced and interactions restored; exact 35-file collection remains incomplete. |
 | 3 | Dependency security | Expo SDK 58, reproducible lockfile, zero npm audit findings at verified baseline; scoped fingerprint override tested. Continue monitoring. |
 | 4 | Application integration | Community, profile, activity, followed discussions, member messages, provider directory, applications, structured requests, journal, and staff review integrated; local/CI acceptance. |
-| 5 | Backend functionality | Fifteen development migrations; disposable full SQL and connected browser passed. Hosted configuration remains deferred. |
+| 5 | Backend functionality | Sixteen development migrations; disposable full SQL and connected browser passed. Hosted configuration remains deferred. |
 | 6 | Community privacy/publishing | Audience invitations, immutable identity, owner edits, typed/nested responses, mute/block visibility and reporting covered by disposable SQL tests. Hosted multi-account verification remains. |
 | 7 | Notifications/moderation | Response preferences, private followed discussions, message/provider activity, role-gated queues and audit actions. External delivery and real moderation operations deferred. |
 | 8 | Encrypted journal | Native client-side authenticated encryption, owner-only envelopes, recovery, foreground-lock hardening and paginated local search. Secure web key storage and physical-device/recovery verification remain. |
-| 9 | Database migrations | Fifteen ordered development migrations passed disposable full startup; do not apply to hosted systems without authorization. |
+| 9 | Database migrations | Sixteen ordered development migrations passed local isolated startup; do not apply to hosted systems without authorization. |
 | 10 | Hosted database configuration | Deferred pending explicit authorization and reviewed configuration, backup/restore rehearsal. |
 | 11 | Database acceptance | Full disposable Supabase permission/contract suite passed SDK 58 baseline. Added pagination regression with equal timestamps and cross-owner checks; Seven isolated SQL suites passed locally; confirm in fresh full Supabase CI. |
 | 12 | App-to-server connection | Connected disposable browser passed real local signup, verification, profile, community and password recovery. Hosted credentials/redirects and real mail remain. |
@@ -36,6 +36,10 @@ Canonical development branch: `milestone-4/account-access`. The previous verifie
 - 60 unit/regression tests, TypeScript, web export, iOS bundle export, 12 offline browser journeys and seven isolated SQL suites passed. The connected browser journey requires the disposable service configuration and was skipped locally.
 - Initial Home check-in test detected a missing browser checked state; explicit aria-checked across radio and checkbox controls corrected it, and the full suite passed.
 - No signed iPhone installation, hosted service, or real email was tested in this pass.
+
+## Reliability follow-up
+
+See [RELIABILITY-VERIFICATION.md](RELIABILITY-VERIFICATION.md) for the 15-task development ledger. The new revision locally passed 64 unit tests, 12 offline browser journeys, 16 migrations and 12 SQL suites plus a fresh in-memory snapshot restore. The prior revision b41f48ed passed all four remote workflows (51796014550, 51796014553, 51796014542, 51796014531) and Vercel. Fresh remote concurrent and fault-injection acceptance is separate.
 
 ## Deferred release gates
 
