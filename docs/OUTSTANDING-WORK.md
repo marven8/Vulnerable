@@ -62,4 +62,5 @@ Seven additional connected collections now support bounded cursor traversal, ret
 - Database privacy acceptance: https://github.com/marven8/Vulnerable/actions/runs/51849270888
 - Connected browser acceptance: https://github.com/marven8/Vulnerable/actions/runs/51849270687
 
-Next development-only scope: repository-wide source quality review, remaining collection and mutation reliability gaps, and regression coverage. Deferred release gates remain unchanged.
+Repository-wide audit and remaining provider/staff collection repair are recorded in [FINAL-CURRENT-SCOPE-AUDIT.md](FINAL-CURRENT-SCOPE-AUDIT.md). PR #6 passed all four candidate workflows and merged into the canonical branch; the final post-merge check links and sign-off criteria are in that report. The previously deferred release gates remain unchanged.
+
