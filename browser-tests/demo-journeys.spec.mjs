@@ -98,7 +98,12 @@ test("profile preview and fictional professional directory without staff access"
  await button(page,"Save example").click();
  await button(page,"Simulate inquiry").click();
  await expect(page.getByText("Practice inquiry recorded. No message was sent.",{exact:true})).toBeVisible();
- await button(page,"Back to directory").click();
+ await button(page,"View practice requests").click();
+ await button(page,"Simulate provider acceptance").click();
+ await expect(page.getByText("Practice status: accepted",{exact:true})).toBeVisible();
+ await button(page,"Cancel practice request").click();
+ await expect(page.getByText("Practice status: cancelled",{exact:true})).toBeVisible();
+ await button(page,"Return to directory").click();
  await button(page,"Practice provider application").click();
  await page.getByLabel("Fictional professional name").fill("Example professional");
  await page.getByLabel("Fictional support focus").fill("Example focus");

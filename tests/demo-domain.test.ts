@@ -55,6 +55,9 @@ test("no requested responses, independent journal and provider data, clean reset
  assert.equal(visiblePosts(s).some(p=>p.title==="Reflection"),false);
  s=demoReducer(s,{kind:"saveProvider",id:"fictional-1"});s=demoReducer(s,{kind:"inquiry",id:"fictional-1"});s=demoReducer(s,{kind:"inquiry",id:"fictional-1"});
  assert.deepEqual(s.inquiries,["fictional-1"]);assert.equal(s.savedProviders.length,1);
+ s=demoReducer(s,{kind:"inquiryDecision",id:"fictional-1",decision:"accepted"});assert.equal(s.inquiryDetails["fictional-1"].status,"accepted");
+ s=demoReducer(s,{kind:"inquiryDecision",id:"fictional-1",decision:"cancelled"});assert.equal(s.inquiryDetails["fictional-1"].status,"cancelled");
+ assert.equal(demoReducer(s,{kind:"inquiryDecision",id:"fictional-1",decision:"accepted"}),s);
  const reset=demoReducer(s,{kind:"reset"});assert.deepEqual(reset,createDemoState());
 });
 test("practice messaging requires consent, honors block and resets",()=>{

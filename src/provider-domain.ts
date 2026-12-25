@@ -3,7 +3,7 @@ export type ProviderCategory = typeof PROVIDER_CATEGORIES[number];
 export const CATEGORY_LABELS: Record<ProviderCategory,string> = {
  licensed:"Licensed therapists and counselors",coach:"Coaches and personal development",peer:"Peer-support specialists",other:"Other qualified support"
 };
-export type Provider = {id:string;category:ProviderCategory;displayName:string;focus:string;location:string;acceptingNew:boolean;contactUrl:string|null;verifiedUntil:string;saved:boolean};
+export type Provider = {id:string;category:ProviderCategory;displayName:string;focus:string;location:string;acceptingNew:boolean;allowsRequests?:boolean;contactUrl:string|null;verifiedUntil:string;saved:boolean};
 export type ProviderDraft = {category:ProviderCategory;displayName:string;focus:string;location:string;acceptingNew:boolean;contactUrl:string;credentialReference:string};
 export type Application = Omit<Provider,"saved"|"verifiedUntil"> & {credentialReference:string;status:"pending"|"approved"|"rejected"|"suspended";verifiedUntil:string|null};
 export type Capabilities = {moderator:boolean;providerReviewer:boolean};

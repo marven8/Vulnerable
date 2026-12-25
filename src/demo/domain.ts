@@ -1,6 +1,7 @@
 import type { IdentityMode, ProfileVisibility } from "../profile-identity";
 import type { PostAudience } from "../post-audience";
 import type { ResponseType } from "../community-domain";
+import type { RequestKind, TimePreference, RequestStatus } from "../provider-request-domain";
 import type { ProviderCategory } from "../provider-domain";
 
 export const DEMO_PASSWORD = "Practice-only-123";
@@ -25,7 +26,7 @@ export type DemoMessageThread={member:"river"|"hope";incoming:boolean;status:"pe
 export type DemoState = {
   next:number; posts:Post[]; journal:Journal[]; profile:DemoProfile; muted:Member[]; blocked:Member[];
   invites:Invite[]; reports:Report[]; prefs:Record<ResponseType,boolean>; notices:Notice[];
-  savedProviders:string[]; inquiries:string[]; application:Application|null; messageOptIn:boolean; messageThreads:DemoMessageThread[];
+  savedProviders:string[]; inquiries:string[]; inquiryDetails:Record<string,{kind:RequestKind;time:TimePreference;status:RequestStatus}>; application:Application|null; messageOptIn:boolean; messageThreads:DemoMessageThread[];
 };
 const stamp = "2026-01-01T12:00:00.000Z";
 export const emptyDraft: Draft = {title:"",body:"",topic:null,mode:"anonymous",audience:"limited",allowed:[]};
@@ -38,7 +39,7 @@ export function createDemoState(): DemoState {
       {...emptyDraft,id:"sample-3",author:"river",label:"KindVoice",title:"A little reflection",body:"I made time for a short walk today. I just wanted to share that small win.",topic:"Emotional support",mode:"pseudonymous",audience:"community",status:"published",createdAt:stamp,updatedAt:stamp,replies:[]},
       {...emptyDraft,id:"sample-invite",author:"hope",label:"HopefulHeart",title:"A limited practice conversation",body:"This fictional post demonstrates an accepted invitation.",topic:"Relationships",mode:"pseudonymous",audience:"limited",allowed:["support"],status:"published",createdAt:stamp,updatedAt:stamp,replies:[]}
     ],
-    journal:[], muted:[],blocked:[],invites:[{id:"incoming-1",postId:"sample-invite",member:"hope",status:"pending",incoming:true}],reports:[],prefs:{support:true,perspective:false,advice:false},notices:[],savedProviders:[],inquiries:[],application:null,messageOptIn:false,messageThreads:[]
+    journal:[], muted:[],blocked:[],invites:[{id:"incoming-1",postId:"sample-invite",member:"hope",status:"pending",incoming:true}],reports:[],prefs:{support:true,perspective:false,advice:false},notices:[],savedProviders:[],inquiries:[],inquiryDetails:{},application:null,messageOptIn:false,messageThreads:[]
   };
 }
 export function labelFor(profile:DemoProfile,mode:IdentityMode) {
@@ -82,7 +83,8 @@ export type Action =
  | {kind:"pref";type:ResponseType;value:boolean}
  | {kind:"read";id:string}
  | {kind:"saveProvider";id:string}
- | {kind:"inquiry";id:string}
+ | {kind:"inquiry";id:string;requestKind?:RequestKind;time?:TimePreference}
+ | {kind:"inquiryDecision";id:string;decision:Exclude<RequestStatus,"pending">}
  | {kind:"application";application:Application}
  | {kind:"messageOpt";value:boolean}
  | {kind:"messageRequest";member:"river"|"hope";incoming:boolean}
@@ -137,7 +139,8 @@ export function demoReducer(s:DemoState,a:Action):DemoState {
   case "pref":return {...s,prefs:{...s.prefs,[a.type]:a.value}};
   case "read":return {...s,notices:s.notices.map(n=>n.id===a.id?{...n,read:true}:n)};
   case "saveProvider":return {...s,savedProviders:s.savedProviders.includes(a.id)?s.savedProviders.filter(x=>x!==a.id):[...s.savedProviders,a.id]};
-  case "inquiry":return s.inquiries.includes(a.id)?s:{...s,inquiries:[...s.inquiries,a.id]};
+  case "inquiry":return s.inquiries.includes(a.id)?s:{...s,inquiries:[...s.inquiries,a.id],inquiryDetails:{...s.inquiryDetails,[a.id]:{kind:a.requestKind??"availability",time:a.time??"flexible",status:"pending"}}};
+  case "inquiryDecision":{const current=s.inquiryDetails[a.id];if(!current||!(current.status==="pending"||(current.status==="accepted"&&a.decision==="cancelled")))return s;return {...s,inquiryDetails:{...s.inquiryDetails,[a.id]:{...current,status:a.decision}}};}
   case "application":return {...s,application:a.application};
   case "messageOpt":return {...s,messageOptIn:a.value};
   case "messageRequest":{

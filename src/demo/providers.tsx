@@ -2,6 +2,7 @@ import React,{useState} from "react";
 import {Switch,Text,View} from "react-native";
 import {router} from "expo-router";
 import {CATEGORY_LABELS,PROVIDER_CATEGORIES,type ProviderCategory} from "../provider-domain";
+import {REQUEST_KINDS,TIME_PREFERENCES,type RequestKind,type TimePreference} from "../provider-request-domain";
 import {useDemo} from "./context";
 import {Button,Choice,Field,Message,Screen,s} from "./ui";
 const examples=[
@@ -12,10 +13,12 @@ const examples=[
 ] satisfies {id:string;category:ProviderCategory;name:string;focus:string;location:string;accepting:boolean}[];
 export function DemoDirectory(){
  const {state,dispatch}=useDemo();const [query,setQuery]=useState(""),[category,setCategory]=useState<ProviderCategory|null>(null),[accepting,setAccepting]=useState(false),[saved,setSaved]=useState(false),[detail,setDetail]=useState<string|null>(null);
+ const [kind,setKind]=useState<RequestKind>("availability"),[time,setTime]=useState<TimePreference>("flexible");
  const selected=examples.find(x=>x.id===detail);
  const visible=examples.filter(x=>(!category||category===x.category)&&(!accepting||x.accepting)&&(!saved||state.savedProviders.includes(x.id))&&[x.name,CATEGORY_LABELS[x.category],x.focus,x.location].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
  return <Screen title="Demo support directory" warning="All listings are fictional illustrations, not actual professionals, verified credentials, appointments or available services. No contact is sent.">
- {selected?<View style={s.card}><Button title="Back to directory" onPress={()=>setDetail(null)}/><Text style={s.sub}>{selected.name}</Text><Text style={s.body}>{CATEGORY_LABELS[selected.category]}</Text><Text style={s.body}>{selected.focus}</Text><Text style={s.body}>{selected.location} · {selected.accepting?"Sample availability":"Sample unavailable"}</Text><Text style={s.body}>Credential verification: illustrative only, not verified.</Text><Button title={state.savedProviders.includes(selected.id)?"Remove saved example":"Save example"} onPress={()=>dispatch({kind:"saveProvider",id:selected.id})}/><Button title="Simulate inquiry" disabled={!selected.accepting||state.inquiries.includes(selected.id)} onPress={()=>dispatch({kind:"inquiry",id:selected.id})}/>{state.inquiries.includes(selected.id)&&<Text accessibilityRole="alert" style={s.body}>Practice inquiry recorded. No message was sent.</Text>}</View>:<>
+ {selected?<View style={s.card}><Button title="Back to directory" onPress={()=>setDetail(null)}/><Text style={s.sub}>{selected.name}</Text><Text style={s.body}>{CATEGORY_LABELS[selected.category]}</Text><Text style={s.body}>{selected.focus}</Text><Text style={s.body}>{selected.location} · {selected.accepting?"Sample availability":"Sample unavailable"}</Text><Text style={s.body}>Credential verification: illustrative only, not verified.</Text><Button title={state.savedProviders.includes(selected.id)?"Remove saved example":"Save example"} onPress={()=>dispatch({kind:"saveProvider",id:selected.id})}/>{selected.accepting&&!state.inquiries.includes(selected.id)&&<><Text style={s.sub}>Practice request</Text>{(Object.keys(REQUEST_KINDS) as RequestKind[]).map(k=><Choice key={k} title={REQUEST_KINDS[k]} selected={kind===k} onPress={()=>setKind(k)}/>)}{(Object.keys(TIME_PREFERENCES) as TimePreference[]).map(t=><Choice key={t} title={TIME_PREFERENCES[t]} selected={time===t} onPress={()=>setTime(t)}/>)}</>}<Button title="Simulate inquiry" disabled={!selected.accepting||state.inquiries.includes(selected.id)} onPress={()=>dispatch({kind:"inquiry",id:selected.id,requestKind:kind,time})}/>{state.inquiries.includes(selected.id)&&<Text accessibilityRole="alert" style={s.body}>Practice inquiry recorded. No message was sent.</Text>}{state.inquiries.includes(selected.id)&&<Button title="View practice requests" onPress={()=>router.push("/support-requests")}/>}</View>:<>
+ <Button title="View practice requests" onPress={()=>router.push("/support-requests")}/>
  <Button title="Practice provider application" onPress={()=>router.push("/provider-application")}/>
  <Field label="Search fictional listings" value={query} onChange={setQuery}/>
  <View style={s.row}>{[null,...PROVIDER_CATEGORIES].map(c=><Choice key={c??"all"} title={c?CATEGORY_LABELS[c]:"All categories"} selected={category===c} onPress={()=>setCategory(c)}/>)}</View>
@@ -36,5 +39,14 @@ export function DemoApplication(){
  <Field label="Sample credential reference" value={draft.credential} onChange={credential=>setDraft(d=>({...d,credential}))}/>
  <Choice title="Simulate availability" checkbox selected={draft.accepting} onPress={()=>setDraft(d=>({...d,accepting:!d.accepting}))}/>
  <Button title="Submit practice application" primary onPress={()=>{if(![draft.name,draft.focus,draft.location,draft.credential].every(x=>x.trim())){setNotice("Complete all fictional fields.");return;}dispatch({kind:"application",application:draft});setNotice("Practice application recorded. Independent real verification is not connected.");}}/><Message text={notice}/>
+ </Screen>;
+}
+
+export function DemoSupportRequests(){
+ const {state,dispatch}=useDemo();
+ return <Screen title="Practice support requests" warning="All provider activity is fictional. No request, contact, appointment or payment is actually sent.">
+ <Button title="Return to directory" onPress={()=>router.push("/providers")}/>
+ {!state.inquiries.length&&<Text style={s.body}>No practice requests yet.</Text>}
+ {state.inquiries.map(id=>{const row=state.inquiryDetails[id];if(!row)return null;return <View key={id} style={s.card}><Text style={s.sub}>{examples.find(p=>p.id===id)?.name??"Fictional provider"}</Text><Text style={s.body}>{REQUEST_KINDS[row.kind]} · {TIME_PREFERENCES[row.time]}</Text><Text accessibilityRole="alert" style={s.body}>Practice status: {row.status}</Text>{row.status==="pending"&&<><Button title="Simulate provider acceptance" onPress={()=>dispatch({kind:"inquiryDecision",id,decision:"accepted"})}/><Button title="Simulate provider decline" onPress={()=>dispatch({kind:"inquiryDecision",id,decision:"declined"})}/></>}{row.status==="accepted"&&<Text style={s.muted}>This is an acknowledgement, not a booked appointment.</Text>}{["pending","accepted"].includes(row.status)&&<Button title="Cancel practice request" onPress={()=>dispatch({kind:"inquiryDecision",id,decision:"cancelled"})}/>}</View>;})}
  </Screen>;
 }
