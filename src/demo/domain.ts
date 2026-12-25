@@ -21,10 +21,11 @@ type Invite = {id:string; postId:string; member:"river"|"hope"; status:"pending"
 type Report = {id:string; target:string; reason:string};
 type Notice = {id:string; postId:string; type:ResponseType; read:boolean};
 type Application = {name:string; category:ProviderCategory; focus:string; location:string; credential:string; accepting:boolean};
+export type DemoMessageThread={member:"river"|"hope";incoming:boolean;status:"pending"|"accepted"|"declined"|"closed";messages:{id:string;body:string;isMine:boolean;reported:boolean}[]};
 export type DemoState = {
   next:number; posts:Post[]; journal:Journal[]; profile:DemoProfile; muted:Member[]; blocked:Member[];
   invites:Invite[]; reports:Report[]; prefs:Record<ResponseType,boolean>; notices:Notice[];
-  savedProviders:string[]; inquiries:string[]; application:Application|null;
+  savedProviders:string[]; inquiries:string[]; application:Application|null; messageOptIn:boolean; messageThreads:DemoMessageThread[];
 };
 const stamp = "2026-01-01T12:00:00.000Z";
 export const emptyDraft: Draft = {title:"",body:"",topic:null,mode:"anonymous",audience:"limited",allowed:[]};
@@ -37,7 +38,7 @@ export function createDemoState(): DemoState {
       {...emptyDraft,id:"sample-3",author:"river",label:"KindVoice",title:"A little reflection",body:"I made time for a short walk today. I just wanted to share that small win.",topic:"Emotional support",mode:"pseudonymous",audience:"community",status:"published",createdAt:stamp,updatedAt:stamp,replies:[]},
       {...emptyDraft,id:"sample-invite",author:"hope",label:"HopefulHeart",title:"A limited practice conversation",body:"This fictional post demonstrates an accepted invitation.",topic:"Relationships",mode:"pseudonymous",audience:"limited",allowed:["support"],status:"published",createdAt:stamp,updatedAt:stamp,replies:[]}
     ],
-    journal:[], muted:[],blocked:[],invites:[{id:"incoming-1",postId:"sample-invite",member:"hope",status:"pending",incoming:true}],reports:[],prefs:{support:true,perspective:false,advice:false},notices:[],savedProviders:[],inquiries:[],application:null
+    journal:[], muted:[],blocked:[],invites:[{id:"incoming-1",postId:"sample-invite",member:"hope",status:"pending",incoming:true}],reports:[],prefs:{support:true,perspective:false,advice:false},notices:[],savedProviders:[],inquiries:[],application:null,messageOptIn:false,messageThreads:[]
   };
 }
 export function labelFor(profile:DemoProfile,mode:IdentityMode) {
@@ -82,7 +83,12 @@ export type Action =
  | {kind:"read";id:string}
  | {kind:"saveProvider";id:string}
  | {kind:"inquiry";id:string}
- | {kind:"application";application:Application};
+ | {kind:"application";application:Application}
+ | {kind:"messageOpt";value:boolean}
+ | {kind:"messageRequest";member:"river"|"hope";incoming:boolean}
+ | {kind:"messageDecision";member:"river"|"hope";decision:"accepted"|"declined"|"closed"}
+ | {kind:"messageSend";member:"river"|"hope";body:string;fixture?:boolean}
+ | {kind:"messageReport";member:"river"|"hope";id:string};
 export function demoReducer(s:DemoState,a:Action):DemoState {
  const now=new Date().toISOString(), id="demo-"+s.next;
  switch(a.kind){
@@ -112,7 +118,7 @@ export function demoReducer(s:DemoState,a:Action):DemoState {
   case "safety":{
    if(a.member==="self")return s;
    const key=a.mode==="mute"?"muted":"blocked", adding=!s[key].includes(a.member);
-   return {...s,[key]:adding?[...s[key],a.member]:s[key].filter(x=>x!==a.member),invites:a.mode==="block"&&adding?s.invites.map(i=>i.member===a.member?{...i,status:"revoked"}:i):s.invites,notices:adding&&a.member==="hope"?[]:s.notices};
+   return {...s,[key]:adding?[...s[key],a.member]:s[key].filter(x=>x!==a.member),invites:a.mode==="block"&&adding?s.invites.map(i=>i.member===a.member?{...i,status:"revoked"}:i):s.invites,notices:adding&&a.member==="hope"?[]:s.notices,messageThreads:a.mode==="block"&&adding?s.messageThreads.map(t=>t.member===a.member?{...t,status:"closed"}:t):s.messageThreads};
   }
   case "report":return s.reports.some(r=>r.target===a.target)?s:{...s,next:s.next+1,reports:[...s.reports,{id,target:a.target,reason:a.reason.slice(0,200)}]};
   case "invite":{
@@ -133,5 +139,16 @@ export function demoReducer(s:DemoState,a:Action):DemoState {
   case "saveProvider":return {...s,savedProviders:s.savedProviders.includes(a.id)?s.savedProviders.filter(x=>x!==a.id):[...s.savedProviders,a.id]};
   case "inquiry":return s.inquiries.includes(a.id)?s:{...s,inquiries:[...s.inquiries,a.id]};
   case "application":return {...s,application:a.application};
+  case "messageOpt":return {...s,messageOptIn:a.value};
+  case "messageRequest":{
+   if(s.blocked.includes(a.member)||s.messageThreads.some(t=>t.member===a.member)||(a.incoming&&!s.messageOptIn))return s;
+   return {...s,messageThreads:[...s.messageThreads,{member:a.member,incoming:a.incoming,status:"pending",messages:[]}]};
+  }
+  case "messageDecision":return {...s,messageThreads:s.messageThreads.map(t=>t.member===a.member&&!s.blocked.includes(t.member)&&((t.status==="pending"&&["accepted","declined","closed"].includes(a.decision))||(t.status==="accepted"&&a.decision==="closed"))?{...t,status:a.decision}:t)};
+  case "messageSend":{
+   if(!a.body.trim()||a.body.length>1000||s.blocked.includes(a.member)||!s.messageThreads.some(t=>t.member===a.member&&t.status==="accepted"))return s;
+   return {...s,next:s.next+1,messageThreads:s.messageThreads.map(t=>t.member===a.member?{...t,messages:[...t.messages,{id,body:a.body.trim(),isMine:!a.fixture,reported:false}]}:t)};
+  }
+  case "messageReport":return {...s,messageThreads:s.messageThreads.map(t=>t.member===a.member?{...t,messages:t.messages.map(m=>m.id===a.id&&!m.isMine?{...m,reported:true}:m)}:t)};
  }
 }

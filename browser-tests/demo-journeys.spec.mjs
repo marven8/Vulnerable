@@ -128,3 +128,24 @@ test("practice sign-in, recovery and exit never require a supervisor",async({pag
  await button(page,"Exit demo").click();
  await expect(button(page,"Try interactive demo")).toBeVisible();
 });
+test("fictional message consent, simulated reply, report and block",async({page})=>{
+ await enter(page);
+ await button(page,"Member messages").click();
+ await expect(button(page,"Simulate incoming request")).toBeDisabled();
+ await page.getByRole("switch",{name:"Allow incoming practice requests"}).click();
+ await button(page,"Simulate incoming request").click();
+ await button(page,"Open HopefulHeart conversation").click();
+ await expect(page.getByText("Messages are unavailable until the invited member has accepted.",{exact:true})).toBeVisible();
+ await expect(button(page,"Send practice message")).toHaveCount(0);
+ await button(page,"Accept request").click();
+ await page.getByRole("textbox",{name:"Write practice message"}).fill("Fictional hello");
+ await button(page,"Send practice message").click();
+ await expect(page.getByText("Fictional hello",{exact:true})).toBeVisible();
+ await button(page,"Simulate member reply").click();
+ await expect(page.getByText("Thank you for practicing a respectful conversation.",{exact:true})).toBeVisible();
+ await button(page,"Report practice message").click();
+ await expect(button(page,"Practice report recorded")).toBeDisabled();
+ await button(page,"Block practice member").click();
+ await button(page,"Confirm").click();
+ await expect(button(page,"Open HopefulHeart conversation")).toHaveCount(0);
+});

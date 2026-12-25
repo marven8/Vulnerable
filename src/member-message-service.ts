@@ -1,0 +1,24 @@
+import {supabase} from "./supabase";
+import {requireCommunityActor} from "./community-service";
+import {messageBody,messageUsername,type MessageThread,type MemberMessage,type MessagePreferences,type MessageReason,type MessageReport} from "./member-message-domain";
+import {reviewNote} from "./provider-domain";
+async function rpc<T>(actor:string,name:string,args:Record<string,unknown>={}):Promise<T>{
+ await requireCommunityActor(actor);if(!supabase)throw new Error("Connect the development backend.");
+ const {data,error}=await supabase.rpc(name,{...args,p_expected_actor:actor});
+ if(error){const safe=["A visible pseudonymous profile is required","Member unavailable for messaging","Conversation unavailable","Message request limit reached","Message send limit reached","Message unavailable","Staff access required","Report unavailable","Account changed"];throw new Error(safe.includes(error.message)?error.message:"Message request could not be completed. Try again.");}
+ return data as T;
+}
+export const memberMessages={
+ prefs:(actor:string)=>rpc<MessagePreferences>(actor,"get_member_message_preferences"),
+ setPrefs:(actor:string,allow:boolean)=>rpc<void>(actor,"set_member_message_preferences",{p_allow:allow}),
+ threads:(actor:string)=>rpc<MessageThread[]>(actor,"list_member_message_threads"),
+ request:(actor:string,username:string)=>rpc<string>(actor,"request_member_message",{p_username:messageUsername(username)}),
+ decide:(actor:string,thread:string,decision:"accepted"|"declined"|"closed")=>rpc<void>(actor,"decide_member_message",{p_thread:thread,p_decision:decision}),
+ list:(actor:string,thread:string)=>rpc<MemberMessage[]>(actor,"list_member_messages",{p_thread:thread}),
+ send:(actor:string,thread:string,body:string)=>rpc<string>(actor,"send_member_message",{p_thread:thread,p_body:messageBody(body)}),
+ read:(actor:string,thread:string)=>rpc<void>(actor,"read_member_message_thread",{p_thread:thread}),
+ block:(actor:string,thread:string)=>rpc<void>(actor,"block_member_message_thread",{p_thread:thread}),
+ report:(actor:string,id:string,reason:MessageReason)=>rpc<void>(actor,"report_member_message",{p_message:id,p_reason:reason}),
+ reports:(actor:string)=>rpc<MessageReport[]>(actor,"list_member_message_reports"),
+ review:(actor:string,id:string,decision:"dismissed"|"removed",note:string)=>rpc<void>(actor,"review_member_message_report",{p_report:id,p_decision:decision,p_note:reviewNote(note)}),
+};

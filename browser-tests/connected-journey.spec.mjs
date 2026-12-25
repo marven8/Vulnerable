@@ -68,8 +68,9 @@ test("real disposable auth, email verification, session, profile, publication, p
  await expect(page.getByRole("textbox",{name:"Write your thoughts",exact:true})).toHaveValue(privateBody);
  await page.getByRole("button",{name:"Continue to publish"}).click();
  await page.getByRole("button",{name:"Publish",exact:true}).click();
- await expect(page.getByText(privateBody,{exact:true})).toBeVisible({timeout:15000});
- await expect(page.getByText("Anonymous · You",{exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Edit post",exact:true})).toBeVisible({timeout:15000});
+ await expect(page.getByText(privateBody,{exact:true}).filter({visible:true})).toBeVisible();
+ await expect(page.getByText("Anonymous · You",{exact:true}).filter({visible:true})).toBeVisible();
  await page.getByRole("button",{name:"Edit post",exact:true}).click();
  await page.getByLabel("Edit post title").fill("Updated fixture title");
  await page.getByRole("button",{name:"Save post changes",exact:true}).click();

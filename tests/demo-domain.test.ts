@@ -57,3 +57,22 @@ test("no requested responses, independent journal and provider data, clean reset
  assert.deepEqual(s.inquiries,["fictional-1"]);assert.equal(s.savedProviders.length,1);
  const reset=demoReducer(s,{kind:"reset"});assert.deepEqual(reset,createDemoState());
 });
+test("practice messaging requires consent, honors block and resets",()=>{
+ let s=createDemoState();
+ assert.equal(demoReducer(s,{kind:"messageRequest",member:"hope",incoming:true}),s);
+ s=demoReducer(s,{kind:"messageOpt",value:true});
+ s=demoReducer(s,{kind:"messageRequest",member:"hope",incoming:true});
+ assert.equal(s.messageThreads[0].status,"pending");
+ assert.equal(demoReducer(s,{kind:"messageSend",member:"hope",body:"Premature"}),s);
+ s=demoReducer(s,{kind:"messageDecision",member:"hope",decision:"accepted"});
+ s=demoReducer(s,{kind:"messageSend",member:"hope",body:"Fixture hello"});
+ s=demoReducer(s,{kind:"messageSend",member:"hope",body:"Fixture response",fixture:true});
+ assert.equal(s.messageThreads[0].messages.length,2);
+ s=demoReducer(s,{kind:"messageReport",member:"hope",id:s.messageThreads[0].messages[1].id});
+ assert.equal(s.messageThreads[0].messages[1].reported,true);
+ s=demoReducer(s,{kind:"safety",member:"hope",mode:"block"});
+ s=demoReducer(s,{kind:"safety",member:"hope",mode:"block"});
+ assert.equal(s.messageThreads[0].status,"closed");
+ assert.equal(demoReducer(s,{kind:"messageSend",member:"hope",body:"Reopen"}),s);
+ assert.equal(demoReducer(s,{kind:"reset"}).messageThreads.length,0);
+});

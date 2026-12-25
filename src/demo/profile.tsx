@@ -20,7 +20,7 @@ export function DemoProfileScreen({onExit}:{onExit:()=>void}){
  <Text style={s.sub}>Privacy and safety</Text>{(["private","members","public"] as const).map(visibility=><Choice key={visibility} title={visibility==="private"?"Private profile":visibility==="members"?"Members only":"Public profile"} selected={draft.visibility===visibility} onPress={()=>change({visibility})}/>)}
  <Button title="Save demo profile" primary onPress={save}/><Message text={notice}/><Button title="Preview saved profile" onPress={()=>router.push("/profile-preview")}/>
  <Button title="Blocked and muted members, invitations and notifications" onPress={()=>router.push("/community-settings")}/>
- <Button title="Professional support" onPress={()=>router.push("/providers")}/>
+ <Button title="Member messages" onPress={()=>router.push("/messages")}/><Button title="Professional support" onPress={()=>router.push("/providers")}/>
  <Text style={s.sub}>Account security</Text><Text style={s.body}>No real account or password is stored. You can practice signing out or preview the password recovery flow.</Text>
  <Button title="Practice password recovery" onPress={()=>router.push("/forgot-password")}/>
  <Text style={s.sub}>Help and support</Text><Text style={s.body}>Report practice content from a conversation. This is not a monitored or emergency support service. No real help requests are sent.</Text>
