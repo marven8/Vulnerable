@@ -3,6 +3,9 @@ import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 
 type AuthState = {
+  demoActive: boolean;
+  enterDemo: () => void;
+  exitDemo: () => void;
   session: Session | null;
   user: User | null;
   loading: boolean;
@@ -11,6 +14,9 @@ type AuthState = {
 };
 
 const AuthContext = createContext<AuthState>({
+  demoActive: false,
+  enterDemo: () => undefined,
+  exitDemo: () => undefined,
   session: null,
   user: null,
   loading: true,
@@ -19,6 +25,7 @@ const AuthContext = createContext<AuthState>({
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [demoActive, setDemoActive] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [recoveryMode, setRecoveryMode] = useState(false);
@@ -56,8 +63,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ session, user: session?.user ?? null, loading, recoveryMode, setRecoveryMode }),
-    [session, loading, recoveryMode]
+    () => ({ demoActive: !supabase && demoActive, enterDemo: () => { if (!supabase) setDemoActive(true); }, exitDemo: () => setDemoActive(false), session, user: session?.user ?? null, loading, recoveryMode, setRecoveryMode }),
+    [session, loading, recoveryMode, demoActive]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
