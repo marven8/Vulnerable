@@ -113,6 +113,17 @@ test("profile preview and fictional professional directory without staff access"
  await page.getByLabel("Sample credential reference").fill("Fictional-001");
  await button(page,"Submit practice application").click();
  await expect(page.getByText("Practice status: pending review",{exact:true})).toBeVisible();
+ await button(page,"Open practice review queue").click();
+ await expect(page.getByText("Application status: pending",{exact:true})).toBeVisible();
+ await button(page,"Simulate approve application").click();
+ await expect(page.getByText("Add a fictional provider decision reason.",{exact:true})).toBeVisible();
+ await page.getByRole("textbox",{name:"Fictional provider decision reason"}).fill("Fictional sample review");
+ await button(page,"Simulate approve application").click();
+ await expect(page.getByText("Application status: approved",{exact:true})).toBeVisible();
+ await button(page,"Return to practice application").click();
+ await expect(page.getByText("Practice status: approved",{exact:true})).toBeVisible();
+ await button(page,"View practice directory listing").click();
+ await expect(page.getByText("Fictional listing: Example professional",{exact:true})).toBeVisible();
  await page.goto("/staff-review");
  await expect(page.getByText("Staff access required",{exact:true})).toBeVisible();
 });
@@ -131,7 +142,16 @@ test("practice sign-in, recovery and exit never require a supervisor",async({pag
  await button(page,"Fill practice email").click();
  await button(page,"Simulate reset request").click();
  await expect(page.getByText("Practice reset requested. No email was sent; the demo uses the supplied practice password.",{exact:true})).toBeVisible();
- await page.goBack();
+ await button(page,"Open simulated reset link").click();
+ await expect(page.getByText("Choose a practice password",{exact:true})).toBeVisible();
+ await button(page,"Simulate password update").click();
+ await expect(page.getByText("Use at least 12 characters.",{exact:true})).toBeVisible();
+ await button(page,"Fill sample reset password").click();
+ await button(page,"Simulate password update").click();
+ await expect(page.getByText("Practice password updated",{exact:true})).toBeVisible();
+ await button(page,"Back to sign in").click();
+ await button(page,"Fill practice sign-in details").click();
+ await button(page,"Sign in").click();
  await button(page,"Exit demo").click();
  await expect(button(page,"Try interactive demo")).toBeVisible();
 });
@@ -160,7 +180,7 @@ test("phone-sized activity and fictional moderation workflow",async({page})=>{
  await page.setViewportSize({width:390,height:844});await enter(page);
  await button(page,"Activity and notifications").click();
  await page.getByRole("switch",{name:"Show messaging activity"}).click();
- await expect(page.getByText("0 pending incoming requests · 0 fictional received messages",{exact:true})).toBeVisible();
+ await expect(page.getByText("0 pending incoming requests · 0 unread practice messages",{exact:true})).toBeVisible();
  await page.getByRole("switch",{name:"Show support request activity"}).click();
  await expect(page.getByText("0 active practice support requests (pending or acknowledged)",{exact:true})).toBeVisible();
  await expect(page.locator("body")).toHaveJSProperty("scrollWidth",390);
@@ -218,4 +238,42 @@ test("gentle check-in is voluntary, navigates to reflection and clears on leavin
  await expect(button(page,"Try interactive demo")).toBeVisible();
  await button(page,"Try interactive demo").click();
  await expect(feeling).not.toBeChecked();
+});
+
+test("unread practice messages and message moderation flow across routes",async({page})=>{
+ await enter(page);
+ await button(page,"Member messages").click();
+ await button(page,"Request KindVoice").click();
+ await button(page,"Open KindVoice conversation").click();
+ await button(page,"Simulate member acceptance").click();
+ await button(page,"Back to message inbox").click();
+ await button(page,"Simulate new message from KindVoice").click();
+ await expect(page.getByText("1 unread practice messages",{exact:true})).toBeVisible();
+ await page.goBack();
+ await button(page,"Activity and notifications").click();
+ await page.getByRole("switch",{name:"Show messaging activity"}).click();
+ await expect(page.getByText("0 pending incoming requests · 1 unread practice messages",{exact:true})).toBeVisible();
+ await button(page,"Open message inbox").click();
+ await button(page,"Open KindVoice conversation").click();
+ await button(page,"Report practice message").click();
+ await page.goBack();
+ await expect(page.getByText("0 pending incoming requests · 0 unread practice messages",{exact:true})).toBeVisible();
+ await button(page,"Response notifications and invitations").click();
+ await button(page,"Practice moderation review").click();
+ await expect(page.getByText("Member message report",{exact:true})).toBeVisible();
+ await button(page,"Review practice report").click();
+ await page.getByRole("textbox",{name:"Fictional decision reason"}).fill("Fictional moderation reason");
+ await button(page,"Simulate remove content").click();
+ await page.goBack();
+ await page.goBack();
+ await button(page,"Open message inbox").click();
+ await button(page,"Open KindVoice conversation").click();
+ await expect(page.getByText("This practice message was removed.",{exact:true})).toBeVisible();
+});
+
+test("demo build exposes its revision and never contacts dummy backend",async({page})=>{
+ const requests=[];page.on("request",r=>{if(r.url().includes("demo.invalid"))requests.push(r.url());});
+ await enter(page);await button(page,"Manage your profile").click();await button(page,"Demo help and support").click();
+ await expect(page.getByText("Demo build:",{exact:false})).toBeVisible();
+ expect(requests).toEqual([]);
 });

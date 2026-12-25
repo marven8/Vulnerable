@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {canRead, createDemoState, demoFollowedDiscussions, demoCredentialsValid, demoReducer, emptyDraft, visiblePosts, visibleReplies, type DemoState, type Draft} from "../src/demo/domain";
+import {canRead, createDemoState, demoFollowedDiscussions, demoCredentialsValid, demoUnreadMessages, demoReducer, emptyDraft, visiblePosts, visibleReplies, type DemoState, type Draft} from "../src/demo/domain";
 const base:Draft={...emptyDraft,title:"Practice title",body:"Fictional text",topic:"Personal growth",allowed:["support"]};
 const publish=(s:DemoState,d:Draft=base)=>demoReducer(s,{kind:"post",id:null,draft:d,publish:true});
 const own=(s:DemoState)=>s.posts.find(p=>p.author==="self")!;
@@ -121,4 +121,41 @@ test("followed discussions start read, surface only new visible fictional replie
  assert.equal("sample-1" in s.followed,false);
  s=publish(s);
  assert.equal(demoReducer(s,{kind:"followDiscussion",id:own(s).id,follow:true}),s);
+});
+
+test("practice reset must be requested and opened before finishing; no credentials are stored",()=>{
+ let s=createDemoState();assert.equal(demoReducer(s,{kind:"practiceResetOpen"}),s);
+ assert.equal(demoReducer(s,{kind:"practiceResetRequest",email:"real@example.com"}),s);
+ s=demoReducer(s,{kind:"practiceResetRequest",email:"practice@example.test"});
+ assert.equal(s.practiceReset,"requested");assert.equal(demoReducer(s,{kind:"practiceResetFinish"}),s);
+ s=demoReducer(s,{kind:"practiceResetOpen"});assert.equal(s.practiceReset,"opened");
+ s=demoReducer(s,{kind:"practiceResetFinish"});assert.equal(s.practiceReset,"completed");
+ assert.equal(JSON.stringify(s).includes("practice@example.test"),false);
+ assert.equal(demoReducer(s,{kind:"reset"}).practiceReset,"idle");
+});
+test("fictional provider application review follows pending approval, suspension and rejection",()=>{
+ let s=createDemoState();const application={name:"Fictional provider",category:"peer" as const,focus:"Practice",location:"Online",credential:"Example only",accepting:true};
+ assert.equal(demoReducer(s,{kind:"applicationReview",decision:"approved",note:"Practice"}),s);
+ s=demoReducer(s,{kind:"application",application});assert.equal(s.applicationReview?.status,"pending");
+ assert.equal(demoReducer(s,{kind:"applicationReview",decision:"approved",note:" "}),s);
+ assert.equal(demoReducer(s,{kind:"applicationReview",decision:"suspended",note:"Practice"}),s);
+ s=demoReducer(s,{kind:"applicationReview",decision:"approved",note:"Simulated review"});assert.equal(s.applicationReview?.status,"approved");
+ s=demoReducer(s,{kind:"applicationReview",decision:"suspended",note:"Simulated suspension"});assert.equal(s.applicationReview?.status,"suspended");
+ assert.equal(demoReducer(s,{kind:"application",application}),s);
+ s=demoReducer(s,{kind:"applicationReview",decision:"rejected",note:"Simulated rejection"});assert.equal(s.applicationReview?.status,"rejected");
+ assert.equal(demoReducer(s,{kind:"reset"}).applicationReview,null);
+});
+test("practice messages have unread state and review removes only the reported message",()=>{
+ let s=createDemoState();s=demoReducer(s,{kind:"messageRequest",member:"river",incoming:false});s=demoReducer(s,{kind:"messageDecision",member:"river",decision:"accepted"});
+ s=demoReducer(s,{kind:"messageSend",member:"river",body:"First practice message",fixture:true});
+ s=demoReducer(s,{kind:"messageSend",member:"river",body:"Already viewed practice message",fixture:true,read:true});
+ assert.equal(demoUnreadMessages(s),1);
+ s=demoReducer(s,{kind:"messageRead",member:"river"});assert.equal(demoUnreadMessages(s),0);
+ let target=s.messageThreads[0].messages[0].id;
+ s=demoReducer(s,{kind:"messageReport",member:"river",id:target});assert.equal(s.reports[0].kind,"message");
+ assert.equal(demoReducer(s,{kind:"messageReport",member:"river",id:target}),s);
+ s=demoReducer(s,{kind:"reviewReport",id:s.reports[0].id,decision:"removed",note:"Practice reviewer"});
+ assert.equal(s.messageThreads[0].messages[0].removed,true);assert.equal(s.messageThreads[0].messages[0].body,"");
+ assert.equal(s.messageThreads[0].messages[1].body,"Already viewed practice message");
+ assert.equal(visiblePosts(s).length,3);
 });

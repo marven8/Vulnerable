@@ -5,8 +5,26 @@ import { supabase } from "../src/supabase";
 import { useAuth } from "../src/auth-context";
 import { validateNewPassword } from "../src/account-access";
 import { colors, spacing } from "../src/theme";
+import {useDemo} from "../src/demo/context";
+import {DEMO_RESET_PASSWORD} from "../src/demo/domain";
+import {Button,Message,Screen,s} from "../src/demo/ui";
 
 export default function ResetPasswordScreen() {
+ return supabase?<ConnectedReset/>:<PracticeReset/>;
+}
+function PracticeReset(){
+ const {state,dispatch}=useDemo(),[password,setPassword]=useState(""),[confirmation,setConfirmation]=useState(""),[error,setError]=useState("");
+ if(state.practiceReset==="completed")return <Screen title="Practice password updated" warning="Simulation completed. No account password was changed or retained."><Text style={s.body}>The provided practice sign-in details are still valid. Real recovery requires an authenticated email link.</Text><Button title="Back to sign in" onPress={()=>router.replace("/sign-in")} primary/></Screen>;
+ if(state.practiceReset!=="opened")return <Screen title="Reset link required" warning="No real email or password is sent in demo mode."><Text style={s.body}>Request a fictional reset link before starting this practice session.</Text><Button title="Request a reset link" onPress={()=>router.replace("/forgot-password")}/></Screen>;
+ return <Screen title="Choose a practice password" warning="Fictional practice only. Use the supplied sample password. Never enter a real password.">
+ <Text style={s.body}>Practice the same minimum length and confirmation steps as real account recovery.</Text>
+ <TextInput accessibilityLabel="New practice password" secureTextEntry autoComplete="off" value={password} onChangeText={setPassword} style={s.input}/>
+ <TextInput accessibilityLabel="Confirm practice password" secureTextEntry autoComplete="off" value={confirmation} onChangeText={setConfirmation} style={s.input}/>
+ <Button title="Fill sample reset password" onPress={()=>{setPassword(DEMO_RESET_PASSWORD);setConfirmation(DEMO_RESET_PASSWORD);setError("");}}/>
+ <Button title="Simulate password update" primary onPress={()=>{const validation=validateNewPassword(password,confirmation);if(validation){setError(validation);return;}if(password!==DEMO_RESET_PASSWORD){setError("Use the supplied fictional sample password.");return;}setPassword("");setConfirmation("");setError("");dispatch({kind:"practiceResetFinish"});}}/>
+ <Message text={error}/></Screen>;
+}
+function ConnectedReset() {
   const { recoveryMode, setRecoveryMode } = useAuth();
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
