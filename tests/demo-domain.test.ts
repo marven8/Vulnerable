@@ -79,3 +79,17 @@ test("practice messaging requires consent, honors block and resets",()=>{
  assert.equal(demoReducer(s,{kind:"messageSend",member:"hope",body:"Reopen"}),s);
  assert.equal(demoReducer(s,{kind:"reset"}).messageThreads.length,0);
 });
+test("practice review requires a decision reason and only removes reported fictional content",()=>{
+ let s=createDemoState();
+ s=demoReducer(s,{kind:"report",target:"sample-1",reason:"Practice"});
+ const id=s.reports[0].id;
+ assert.equal(demoReducer(s,{kind:"reviewReport",id,decision:"removed",note:" "}),s);
+ s=demoReducer(s,{kind:"reviewReport",id,decision:"removed",note:"Fictional review"});
+ assert.equal(s.reports[0].status,"removed");
+ assert.equal(visiblePosts(s).some(p=>p.id==="sample-1"),false);
+ assert.equal(visiblePosts(s).some(p=>p.id==="sample-2"),true);
+ assert.equal(demoReducer(s,{kind:"reviewReport",id,decision:"dismissed",note:"Second decision"}),s);
+ s=demoReducer(s,{kind:"activityPref",preference:"messages",value:true});
+ assert.deepEqual(s.activityPrefs,{messages:true,providers:false});
+ assert.deepEqual(demoReducer(s,{kind:"reset"}).activityPrefs,{messages:false,providers:false});
+});

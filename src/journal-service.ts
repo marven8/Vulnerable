@@ -1,7 +1,7 @@
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import {supabase} from "./supabase";
-import {createKeyCheck,verifyKeyCheck,sealJournal,openJournal,parseRecoveryKey,hex,type Envelope,type JournalRecord,JOURNAL_MAX_LENGTH} from "./journal-crypto";
+import {createKeyCheck,verifyKeyCheck,sealJournalPayload,openJournalPayload,parseRecoveryKey,hex,type Envelope,type JournalRecord,type JournalPayload} from "./journal-crypto";
 const storageKey=(user:string)=>"journal.v1."+user;
 const random=(length:number)=>Crypto.getRandomValues(new Uint8Array(length));
 async function clientFor(owner:string){
@@ -39,22 +39,21 @@ export async function recoverJournal(owner:string,code:string,check:Envelope):Pr
  await SecureStore.setItemAsync(storageKey(owner),hex(key));
  return key;
 }
-export type OpenEntry=JournalRecord&{body:string};
+export type OpenEntry=JournalRecord&JournalPayload;
 export async function listJournalEntries(owner:string,key:Uint8Array):Promise<OpenEntry[]>{
  const c=await clientFor(owner);
  const {data,error}=await c.from("encrypted_journal_entries").select("id,user_id,format_version,nonce,ciphertext,created_at,updated_at").eq("user_id",owner).order("updated_at",{ascending:false}).limit(100);
  if(error)throw new Error("Could not load journal entries.");
- return ((data??[]) as JournalRecord[]).map(row=>({...row,body:openJournal(key,owner,row.id,row)}));
+ return ((data??[]) as JournalRecord[]).map(row=>({...row,...openJournalPayload(key,owner,row.id,row)}));
 }
 export function newJournalId():string{return Crypto.randomUUID();}
-export async function saveJournalEntry(owner:string,key:Uint8Array,id:string,body:string,previousVersion:string|null):Promise<OpenEntry>{
- if(!body.trim()||body.length>JOURNAL_MAX_LENGTH)throw new Error("Enter 1–12,000 characters.");
- const c=await clientFor(owner),encrypted=sealJournal(key,owner,id,body,random);
+export async function saveJournalEntry(owner:string,key:Uint8Array,id:string,payload:JournalPayload,previousVersion:string|null):Promise<OpenEntry>{
+ const c=await clientFor(owner),encrypted=sealJournalPayload(key,owner,id,payload,random);
  const result=previousVersion
  ?await c.from("encrypted_journal_entries").update(encrypted).eq("id",id).eq("user_id",owner).eq("updated_at",previousVersion).select("id,user_id,format_version,nonce,ciphertext,created_at,updated_at").maybeSingle()
  :await c.from("encrypted_journal_entries").insert({id,user_id:owner,...encrypted}).select("id,user_id,format_version,nonce,ciphertext,created_at,updated_at").single();
  if(result.error||!result.data)throw new Error("Journal not saved. Check your connection or reopen if it was edited on another device.");
- return {...result.data as JournalRecord,body};
+ return {...result.data as JournalRecord,...payload};
 }
 export async function deleteJournalEntry(owner:string,id:string,previousVersion:string){
  const c=await clientFor(owner);

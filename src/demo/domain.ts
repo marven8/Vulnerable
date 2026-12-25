@@ -19,13 +19,13 @@ export type Post = Draft & {id:string; author:Member; label:string; status:"draf
 export type Journal = {id:string; title:string; body:string; category:string; favorite:boolean; status:"draft"|"saved"; createdAt:string; updatedAt:string};
 export type DemoProfile = {username:string; displayName:string; bio:string; interests:string; topics:string; avatar:string; mode:IdentityMode; visibility:ProfileVisibility};
 type Invite = {id:string; postId:string; member:"river"|"hope"; status:"pending"|"accepted"|"declined"|"revoked"; incoming:boolean};
-type Report = {id:string; target:string; reason:string};
+type Report = {id:string; target:string; reason:string; status:"pending"|"dismissed"|"removed"; note?:string};
 type Notice = {id:string; postId:string; type:ResponseType; read:boolean};
 type Application = {name:string; category:ProviderCategory; focus:string; location:string; credential:string; accepting:boolean};
 export type DemoMessageThread={member:"river"|"hope";incoming:boolean;status:"pending"|"accepted"|"declined"|"closed";messages:{id:string;body:string;isMine:boolean;reported:boolean}[]};
 export type DemoState = {
   next:number; posts:Post[]; journal:Journal[]; profile:DemoProfile; muted:Member[]; blocked:Member[];
-  invites:Invite[]; reports:Report[]; prefs:Record<ResponseType,boolean>; notices:Notice[];
+  invites:Invite[]; reports:Report[]; prefs:Record<ResponseType,boolean>; notices:Notice[]; activityPrefs:{messages:boolean;providers:boolean};
   savedProviders:string[]; inquiries:string[]; inquiryDetails:Record<string,{kind:RequestKind;time:TimePreference;status:RequestStatus}>; application:Application|null; messageOptIn:boolean; messageThreads:DemoMessageThread[];
 };
 const stamp = "2026-01-01T12:00:00.000Z";
@@ -39,7 +39,7 @@ export function createDemoState(): DemoState {
       {...emptyDraft,id:"sample-3",author:"river",label:"KindVoice",title:"A little reflection",body:"I made time for a short walk today. I just wanted to share that small win.",topic:"Emotional support",mode:"pseudonymous",audience:"community",status:"published",createdAt:stamp,updatedAt:stamp,replies:[]},
       {...emptyDraft,id:"sample-invite",author:"hope",label:"HopefulHeart",title:"A limited practice conversation",body:"This fictional post demonstrates an accepted invitation.",topic:"Relationships",mode:"pseudonymous",audience:"limited",allowed:["support"],status:"published",createdAt:stamp,updatedAt:stamp,replies:[]}
     ],
-    journal:[], muted:[],blocked:[],invites:[{id:"incoming-1",postId:"sample-invite",member:"hope",status:"pending",incoming:true}],reports:[],prefs:{support:true,perspective:false,advice:false},notices:[],savedProviders:[],inquiries:[],inquiryDetails:{},application:null,messageOptIn:false,messageThreads:[]
+    journal:[], muted:[],blocked:[],invites:[{id:"incoming-1",postId:"sample-invite",member:"hope",status:"pending",incoming:true}],reports:[],prefs:{support:true,perspective:false,advice:false},notices:[],activityPrefs:{messages:false,providers:false},savedProviders:[],inquiries:[],inquiryDetails:{},application:null,messageOptIn:false,messageThreads:[]
   };
 }
 export function labelFor(profile:DemoProfile,mode:IdentityMode) {
@@ -69,12 +69,14 @@ export function draftError(d:Draft, publish:boolean) {
 }
 export type Action =
  | {kind:"reset"}
+ | {kind:"activityPref";preference:"messages"|"providers";value:boolean}
  | {kind:"post";id:string|null;draft:Draft;publish:boolean}
  | {kind:"removePost";id:string}
  | {kind:"reply";postId:string;type:ResponseType;body:string;parentId:string|null;mode:IdentityMode;fixture?:boolean}
  | {kind:"removeReply";postId:string;id:string}
  | {kind:"safety";member:Member;mode:"mute"|"block"}
  | {kind:"report";target:string;reason:string}
+ | {kind:"reviewReport";id:string;decision:"dismissed"|"removed";note:string}
  | {kind:"invite";postId:string;member:"river"|"hope"}
  | {kind:"decide";id:string;status:"accepted"|"declined"|"revoked"}
  | {kind:"journal";entry:Omit<Journal,"createdAt"|"updatedAt">}
@@ -94,6 +96,7 @@ export type Action =
 export function demoReducer(s:DemoState,a:Action):DemoState {
  const now=new Date().toISOString(), id="demo-"+s.next;
  switch(a.kind){
+  case "activityPref":return {...s,activityPrefs:{...s.activityPrefs,[a.preference]:a.value}};
   case "reset":return createDemoState();
   case "post":{
    const prev=s.posts.find(p=>p.id===a.id);
@@ -122,7 +125,8 @@ export function demoReducer(s:DemoState,a:Action):DemoState {
    const key=a.mode==="mute"?"muted":"blocked", adding=!s[key].includes(a.member);
    return {...s,[key]:adding?[...s[key],a.member]:s[key].filter(x=>x!==a.member),invites:a.mode==="block"&&adding?s.invites.map(i=>i.member===a.member?{...i,status:"revoked"}:i):s.invites,notices:adding&&a.member==="hope"?[]:s.notices,messageThreads:a.mode==="block"&&adding?s.messageThreads.map(t=>t.member===a.member?{...t,status:"closed"}:t):s.messageThreads};
   }
-  case "report":return s.reports.some(r=>r.target===a.target)?s:{...s,next:s.next+1,reports:[...s.reports,{id,target:a.target,reason:a.reason.slice(0,200)}]};
+  case "report":return s.reports.some(r=>r.target===a.target)?s:{...s,next:s.next+1,reports:[...s.reports,{id,target:a.target,reason:a.reason.slice(0,200),status:"pending"}]};
+  case "reviewReport":{const r=s.reports.find(r=>r.id===a.id&&r.status==="pending");if(!r||!a.note.trim())return s;return {...s,reports:s.reports.map(x=>x.id===r.id?{...x,status:a.decision,note:a.note.trim().slice(0,500)}:x),posts:a.decision==="removed"?s.posts.map(p=>p.id===r.target?{...p,status:"removed"}:{...p,replies:p.replies.filter(reply=>reply.id!==r.target&&reply.parentId!==r.target)}):s.posts};}
   case "invite":{
    if(s.blocked.includes(a.member)||!s.posts.some(p=>p.id===a.postId&&p.author==="self"&&p.status==="published"&&p.audience==="limited")||s.invites.some(i=>i.postId===a.postId&&i.member===a.member&&["pending","accepted"].includes(i.status)))return s;
    return {...s,next:s.next+1,invites:[...s.invites,{id,postId:a.postId,member:a.member,status:"pending",incoming:false}]};

@@ -27,6 +27,7 @@ export default function HomeScreen() {
     <Pressable accessibilityRole="button" onPress={() => router.push("/register")} style={styles.button}><Text style={styles.buttonText}>Create your account</Text></Pressable>
     <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} style={styles.link}><Text style={styles.linkText}>Already have an account? Sign in</Text></Pressable></>}
     {(demoActive||user)&&<Pressable accessibilityRole="button" onPress={()=>router.push("/messages")} style={styles.button}><Text style={styles.buttonText}>Member messages</Text></Pressable>}
+    {(demoActive||user)&&<Pressable accessibilityRole="button" onPress={()=>router.push("/activity")} style={styles.button}><Text style={styles.buttonText}>Activity and notifications</Text></Pressable>}
     <HomeShortcuts />
     <Text accessibilityRole="header" style={styles.cardTitle}>A reminder</Text>
     <Text style={styles.description}>{HOME_COPY.reminder}</Text>
@@ -34,7 +35,7 @@ export default function HomeScreen() {
 }
 const styles = StyleSheet.create({
   screen: {flex: 1, backgroundColor: colors.background},
-  content: {padding: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.lg},
+  content: {width:"100%",maxWidth:760,alignSelf:"center",padding: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.lg},
   heading: {color: colors.dark, fontSize: 29, fontWeight: "700", lineHeight: 36},
   description: {color: colors.dark, fontSize: 16, lineHeight: 24},
   card: {borderRadius: radius.large, padding: spacing.xl, gap: spacing.sm},

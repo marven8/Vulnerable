@@ -6,7 +6,7 @@ import {useAuth} from "../../src/auth-context";
 import {JournalPreview} from "../../src/JournalPreview";
 import {JOURNAL_PROMPTS} from "../../src/recovered-screen-content";
 import {createRecoveryCode,fetchKeyCheck,loadJournalKey,setupJournal,recoverJournal,listJournalEntries,newJournalId,saveJournalEntry,deleteJournalEntry,type OpenEntry} from "../../src/journal-service";
-import {JOURNAL_MAX_LENGTH,type Envelope} from "../../src/journal-crypto";
+import {JOURNAL_MAX_LENGTH,JOURNAL_CATEGORIES,blankJournalPayload,type JournalPayload,type Envelope} from "../../src/journal-crypto";
 import {colors,spacing,radius} from "../../src/theme";
 function Button({title,onPress,disabled=false}:{title:string;onPress:()=>void;disabled?:boolean}){return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.button,disabled&&{opacity:0.55}]}><Text style={s.label}>{title}</Text></Pressable>;}
 export default function JournalScreen(){
@@ -23,7 +23,7 @@ function JournalGate({owner}:{owner:string}){
  useFocusEffect(useCallback(()=>{
   activeRef.current=true;const current=++generation.current;
   setLoading(true);setError("");setKey(null);setGenerated("");setRecovery("");setConfirmed(false);
-  void fetchKeyCheck(owner).then(async c=>{if(current!==generation.current)return;setCheck(c);if(c){const k=await loadJournalKey(owner,c);if(current===generation.current)setKey(k);}}).catch(e=>{if(current===generation.current)setError(e instanceof Error?e.message:"Could not open journal.");}).finally(()=>{if(current===generation.current)setLoading(false);});
+  void fetchKeyCheck(owner).then(async c=>{if(current!==generation.current)return;setCheck(c);}).catch(e=>{if(current===generation.current)setError(e instanceof Error?e.message:"Could not open journal.");}).finally(()=>{if(current===generation.current)setLoading(false);});
   return()=>{activeRef.current=false;++generation.current;setKey(null);setGenerated("");setRecovery("");setConfirmed(false);};
  },[owner,reload]));
  useEffect(()=>{const sub=AppState.addEventListener("change",state=>{if(state!=="active"){++generation.current;setKey(null);setGenerated("");setRecovery("");setConfirmed(false);setLoading(false);}});return()=>sub.remove();},[]);
@@ -35,7 +35,7 @@ function JournalGate({owner}:{owner:string}){
  const finish=async()=>{
   if(inFlight.current)return;
   inFlight.current=true;setBusy(true);const current=generation.current;setError("");
-  try{const k=check?await recoverJournal(owner,recovery,check):await setupJournal(owner,generated);if(activeRef.current&&current===generation.current){setKey(k);setGenerated("");setRecovery("");setConfirmed(false);}}
+  try{const k=check?await recoverJournal(owner,recovery,check):await setupJournal(owner,generated);const savedCheck=check??await fetchKeyCheck(owner);if(!savedCheck)throw new Error("Journal setup not confirmed. Reopen to retry.");if(activeRef.current&&current===generation.current){setCheck(savedCheck);setKey(k);setGenerated("");setRecovery("");setConfirmed(false);}}
   catch(e){if(activeRef.current)setError(e instanceof Error?e.message:"Could not finish journal setup.");}finally{inFlight.current=false;if(activeRef.current)setBusy(false);}
  };
  if(loading)return <ActivityIndicator color={colors.purple}/>;
@@ -48,37 +48,48 @@ function JournalGate({owner}:{owner:string}){
   <Text style={s.label}>Save this recovery code privately, offline</Text><Text selectable style={s.code}>{generated}</Text><Text style={s.body}>Do not share it or send it to support. It is the encryption key. You will need it if this device is lost.</Text><Pressable accessibilityRole="checkbox" accessibilityState={{checked:confirmed}} onPress={()=>setConfirmed(v=>!v)}><Text style={s.label}>{confirmed?"☑":"□"} I have stored my recovery code securely.</Text></Pressable><Button title="Initialize encrypted journal" disabled={!confirmed||busy} onPress={()=>void finish()}/><Button title="Cancel setup" disabled={busy} onPress={()=>{setGenerated("");setConfirmed(false);}}/></>}
  </ScrollView>;
 }
-type Draft={id:string;body:string;savedBody:string;version:string|null};
+type Draft={id:string;payload:JournalPayload;saved:JournalPayload;version:string|null};
+function changed(d:Draft){return JSON.stringify(d.payload)!==JSON.stringify(d.saved);}
 function JournalEditor({owner,journalKey,lock}:{owner:string;journalKey:Uint8Array;lock:()=>void}){
- const [entries,setEntries]=useState<OpenEntry[]>([]),[draft,setDraft]=useState<Draft|null>(null),[loading,setLoading]=useState(true),[failed,setFailed]=useState(""),[busy,setBusy]=useState(false);
+ const [entries,setEntries]=useState<OpenEntry[]>([]),[draft,setDraft]=useState<Draft|null>(null),[loading,setLoading]=useState(true),[failed,setFailed]=useState(""),[busy,setBusy]=useState(false),[query,setQuery]=useState(""),[favorites,setFavorites]=useState(false);
  const mounted=useRef(false),inFlight=useRef(false);
  useEffect(()=>{mounted.current=true;let active=true;void listJournalEntries(owner,journalKey).then(rows=>{if(active)setEntries(rows);}).catch(e=>{if(active)setFailed(e instanceof Error?e.message:"Could not open entries.");}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;mounted.current=false;};},[owner,journalKey]);
- const save=useCallback(async()=>{
-  if(!draft||!draft.body.trim()||draft.body===draft.savedBody||inFlight.current)return;
+ function update(changes:Partial<JournalPayload>){setDraft(current=>current?{...current,payload:{...current.payload,...changes}}:current);setFailed("");}
+ const save=useCallback(async(status?:JournalPayload["status"])=>{
+  if(!draft||inFlight.current)return;
+  const payload={...draft.payload,status:status??draft.payload.status};
+  if(!payload.title.trim()&&!payload.body.trim()||payload.status==="saved"&&!payload.body.trim()||JSON.stringify(payload)===JSON.stringify(draft.saved))return;
   const snapshot=draft;inFlight.current=true;setBusy(true);setFailed("");
-  try{const saved=await saveJournalEntry(owner,journalKey,snapshot.id,snapshot.body,snapshot.version);if(mounted.current){setEntries(prev=>[saved,...prev.filter(e=>e.id!==saved.id)]);setDraft(cur=>cur?.id===snapshot.id?{...cur,version:saved.updated_at,savedBody:snapshot.body}:cur);}}
+  try{const saved=await saveJournalEntry(owner,journalKey,snapshot.id,payload,snapshot.version);if(mounted.current){setEntries(prev=>[saved,...prev.filter(e=>e.id!==saved.id)]);setDraft(cur=>cur?.id===snapshot.id?{...cur,version:saved.updated_at,payload:{...cur.payload,status:payload.status},saved:payload}:cur);}}
   catch(e){if(mounted.current)setFailed(e instanceof Error?e.message:"Could not save entry.");}
   finally{inFlight.current=false;if(mounted.current)setBusy(false);}
  },[draft,owner,journalKey]);
- useEffect(()=>{if(!draft||busy||failed||!draft.body.trim()||draft.body===draft.savedBody)return;const timer=setTimeout(()=>void save(),1250);return()=>clearTimeout(timer);},[draft,busy,failed,save]);
+ useEffect(()=>{if(!draft||busy||failed||!changed(draft)||(!draft.payload.title.trim()&&!draft.payload.body.trim()))return;const timer=setTimeout(()=>void save(),1250);return()=>clearTimeout(timer);},[draft,busy,failed,save]);
  const choose=(next:Draft|null)=>{
   if(busy)return;
   const change=()=>{setDraft(next);setFailed("");};
-  if(draft&&draft.body!==draft.savedBody)Alert.alert("Discard unsaved writing?","Only saved encrypted entries persist when you switch or leave this screen.",[{text:"Cancel",style:"cancel"},{text:"Discard",style:"destructive",onPress:change}]);else change();
+  if(draft&&changed(draft))Alert.alert("Discard unsaved writing?","Only saved encrypted entries persist when you switch or leave this screen.",[{text:"Cancel",style:"cancel"},{text:"Discard",style:"destructive",onPress:change}]);else change();
  };
+ const start=(prompt="")=>choose({id:newJournalId(),payload:{...blankJournalPayload,body:prompt?prompt+"\n\n":""},saved:blankJournalPayload,version:null});
  const remove=()=>{
   if(!draft?.version||busy)return;const d=draft;
   Alert.alert("Delete this entry?","This cannot be undone.",[{text:"Cancel",style:"cancel"},{text:"Delete",style:"destructive",onPress:()=>{if(inFlight.current)return;inFlight.current=true;setBusy(true);void deleteJournalEntry(owner,d.id,d.version!).then(()=>{if(mounted.current){setEntries(prev=>prev.filter(e=>e.id!==d.id));setDraft(null);}}).catch(e=>{if(mounted.current)setFailed(e.message??"Could not delete.");}).finally(()=>{inFlight.current=false;if(mounted.current)setBusy(false);});}}]);
  };
+ const visible=entries.filter(e=>(!favorites||e.favorite)&&[e.title,e.body,e.category].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
  if(loading)return <ActivityIndicator color={colors.purple}/>;
  return <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-  <Text accessibilityRole="header" style={s.heading}>Your private journal</Text><Text style={s.small}>Encrypted on this device. Only saved entries persist when you leave the screen. In-app or community notifications never use journal data.</Text>
-  <Button title="Lock journal" disabled={busy} onPress={()=>{if(draft&&draft.body!==draft.savedBody)Alert.alert("Lock and discard unsaved changes?","Saved entries remain encrypted.",[{text:"Cancel",style:"cancel"},{text:"Lock",onPress:lock}]);else lock();}}/>
+  <Text accessibilityRole="header" style={s.heading}>Your private journal</Text><Text style={s.small}>Title, category, favorite, draft status and text are encrypted together on this device. Search is local. Dates and encrypted record sizes remain visible to the service. Journal data never generates community notifications.</Text>
+  <Button title="Lock journal" disabled={busy} onPress={()=>{if(draft&&changed(draft))Alert.alert("Lock and discard unsaved changes?","Saved entries remain encrypted.",[{text:"Cancel",style:"cancel"},{text:"Lock",onPress:lock}]);else lock();}}/>
   {!!failed&&<Text accessibilityRole="alert" style={s.body}>{failed}</Text>}
-  <Button title="New reflection" disabled={busy} onPress={()=>choose({id:newJournalId(),body:"",savedBody:"",version:null})}/>
-  {draft&&<View style={s.card}><Text style={s.label}>Your reflection</Text><TextInput accessibilityLabel="Private journal entry" value={draft.body} onChangeText={v=>{setDraft(cur=>cur?{...cur,body:v}:cur);setFailed("");}} multiline autoCorrect={false} maxLength={JOURNAL_MAX_LENGTH} style={[s.input,{minHeight:220,textAlignVertical:"top"}]}/><Text style={s.small}>{busy?"Saving encrypted entry…":draft.body===draft.savedBody?"Saved or empty":failed?"Not saved":"Unsaved — autosave when you pause"}</Text><Button title="Save now" disabled={busy||!draft.body.trim()||draft.body===draft.savedBody} onPress={()=>void save()}/>{draft.version&&<Button title="Delete entry" disabled={busy} onPress={remove}/>}</View>}
-  <Text accessibilityRole="header" style={s.label}>Reflection prompts</Text>{JOURNAL_PROMPTS.map(prompt=><Button key={prompt} title={prompt} disabled={busy} onPress={()=>choose({id:newJournalId(),body:prompt+"\n\n",savedBody:"",version:null})}/>)}
-  <Text accessibilityRole="header" style={s.label}>Saved entries</Text>{entries.length?entries.map(entry=><Pressable key={entry.id} disabled={busy} accessibilityRole="button" onPress={()=>choose({id:entry.id,body:entry.body,savedBody:entry.body,version:entry.updated_at})} style={s.card}><Text style={s.label}>{new Date(entry.updated_at).toLocaleString()}</Text><Text numberOfLines={2} style={s.body}>{entry.body}</Text></Pressable>):<Text style={s.body}>No saved entries.</Text>}
+  <Button title="New reflection" disabled={busy} onPress={()=>start()}/>
+  {draft&&<View style={s.card}><Text style={s.label}>Your reflection</Text><TextInput accessibilityLabel="Journal title" value={draft.payload.title} onChangeText={title=>update({title})} maxLength={100} placeholder="Optional title" style={s.input}/><TextInput accessibilityLabel="Private journal entry" value={draft.payload.body} onChangeText={body=>update({body})} multiline autoCorrect={false} maxLength={JOURNAL_MAX_LENGTH} style={[s.input,{minHeight:220,textAlignVertical:"top"}]}/>
+  <Text style={s.label}>Category</Text>{JOURNAL_CATEGORIES.map(category=><Pressable key={category} accessibilityRole="radio" accessibilityLabel={category} accessibilityState={{checked:draft.payload.category===category}} style={s.button} onPress={()=>update({category})}><Text style={s.label}>{draft.payload.category===category?"✓ ":""}{category}</Text></Pressable>)}
+  <Pressable accessibilityRole="checkbox" accessibilityState={{checked:draft.payload.favorite}} style={s.button} onPress={()=>update({favorite:!draft.payload.favorite})}><Text style={s.label}>{draft.payload.favorite?"✓ ":""}Favorite entry</Text></Pressable>
+  <Text style={s.small}>{busy?"Saving encrypted entry…":failed?"Not saved":changed(draft)?"Unsaved — autosave when you pause":draft.version?"Encrypted "+draft.payload.status:"Empty reflection"}</Text>
+  <Button title="Save encrypted draft" disabled={busy||(!draft.payload.title.trim()&&!draft.payload.body.trim())} onPress={()=>void save("draft")}/><Button title="Save entry" disabled={busy||!draft.payload.body.trim()} onPress={()=>void save("saved")}/>{draft.version&&<Button title="Delete entry" disabled={busy} onPress={remove}/>}</View>}
+  <Text accessibilityRole="header" style={s.label}>Reflection prompts</Text>{JOURNAL_PROMPTS.map(prompt=><Button key={prompt} title={prompt} disabled={busy} onPress={()=>start(prompt)}/>)}
+  <Text accessibilityRole="header" style={s.label}>Your entries</Text><TextInput accessibilityLabel="Search journal entries" placeholder="Search encrypted entries locally" value={query} onChangeText={setQuery} style={s.input}/><Pressable accessibilityRole="checkbox" accessibilityState={{checked:favorites}} style={s.button} onPress={()=>setFavorites(v=>!v)}><Text style={s.label}>{favorites?"✓ ":""}Favorites only</Text></Pressable>
+  {visible.length?visible.map(entry=>{const payload:JournalPayload={title:entry.title,body:entry.body,category:entry.category,favorite:entry.favorite,status:entry.status};return <Pressable key={entry.id} disabled={busy} accessibilityRole="button" onPress={()=>choose({id:entry.id,payload,saved:payload,version:entry.updated_at})} style={s.card}><Text style={s.label}>{entry.title||new Date(entry.updated_at).toLocaleString()}</Text><Text style={s.small}>{entry.category} · {entry.status} · {new Date(entry.updated_at).toLocaleString()}</Text><Text numberOfLines={2} style={s.body}>{entry.body}</Text></Pressable>;}):<Text style={s.body}>No matching entries.</Text>}
  </ScrollView>;
 }
 const s=StyleSheet.create({screen:{flex:1,backgroundColor:colors.background},content:{padding:spacing.xl,gap:spacing.md,paddingBottom:spacing.xxl},heading:{fontSize:27,fontWeight:"700",color:colors.dark},label:{fontSize:16,fontWeight:"700",color:colors.dark},body:{fontSize:16,lineHeight:24,color:colors.dark},small:{fontSize:12,lineHeight:18,color:colors.dark},card:{padding:spacing.lg,gap:spacing.sm,backgroundColor:colors.white,borderRadius:radius.large,borderColor:colors.border,borderWidth:1},button:{padding:spacing.md,minHeight:44,backgroundColor:colors.lavender,borderRadius:radius.medium},input:{backgroundColor:colors.white,borderRadius:radius.medium,borderColor:colors.border,borderWidth:1,padding:spacing.md,color:colors.dark,fontSize:16},code:{fontSize:17,color:colors.dark,padding:spacing.lg,backgroundColor:colors.lavender,borderRadius:radius.medium}});

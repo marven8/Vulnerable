@@ -26,3 +26,15 @@ test("recovery code verifies correct account and never uses plaintext key as env
  assert.ok(!JSON.stringify(check).includes(code));
  assert.throws(()=>parseRecoveryKey("12345"));
 });
+import {blankJournalPayload,openJournalPayload,sealJournalPayload} from "../src/journal-crypto";
+test("v2 encrypts title, body, favorite, category and draft status and preserves legacy entries",()=>{
+ const payload={...blankJournalPayload,title:"Private title",body:"Private writing 💜",category:"Gratitude" as const,favorite:true};
+ const env=sealJournalPayload(key,"owner","entry",payload,rng);
+ assert.equal(env.format_version,2);
+ assert.deepEqual(openJournalPayload(key,"owner","entry",env),payload);
+ assert.ok(!JSON.stringify(env).includes("Private title"));
+ assert.throws(()=>openJournalPayload(key,"owner","entry",{...env,format_version:1}));
+ const legacy=sealJournal(key,"owner","entry","raw title-like text",rng);
+ assert.deepEqual(openJournalPayload(key,"owner","entry",legacy),{...blankJournalPayload,body:"raw title-like text",status:"saved"});
+ assert.throws(()=>sealJournalPayload(key,"owner","entry",{...payload,title:"",body:""},rng));
+});

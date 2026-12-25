@@ -154,3 +154,25 @@ test("fictional message consent, simulated reply, report and block",async({page}
  await button(page,"Confirm").click();
  await expect(button(page,"Open HopefulHeart conversation")).toHaveCount(0);
 });
+test("phone-sized activity and fictional moderation workflow",async({page})=>{
+ await page.setViewportSize({width:390,height:844});await enter(page);
+ await button(page,"Activity and notifications").click();
+ await page.getByRole("switch",{name:"Show messaging activity"}).click();
+ await expect(page.getByText("0 pending incoming requests · 0 fictional received messages",{exact:true})).toBeVisible();
+ await page.getByRole("switch",{name:"Show support request activity"}).click();
+ await expect(page.getByText("0 active practice support requests (pending or acknowledged)",{exact:true})).toBeVisible();
+ await expect(page.locator("body")).toHaveJSProperty("scrollWidth",390);
+ await page.goBack();
+ await button(page,"Explore conversations").click();
+ await page.getByRole("textbox",{name:"Search conversations",exact:true}).fill("learning");
+ await button(page,"Open conversation").click();await button(page,"Report post").click();
+ await page.goBack();await page.goBack();
+ await button(page,"Activity and notifications").click();await button(page,"Response notifications and invitations").click();
+ await button(page,"Practice moderation review").click();
+ await button(page,"Review practice report").click();
+ await page.getByRole("textbox",{name:"Fictional decision reason"}).fill("Practice review reason");
+ await button(page,"Simulate remove content").click();
+ await expect(page.getByText("Practice decision recorded locally. No real moderation action occurred.",{exact:true})).toBeVisible();
+ await page.getByRole("radio",{name:"resolved",exact:true}).click();
+ await expect(page.getByText("Practice status: removed",{exact:true})).toBeVisible();
+});
