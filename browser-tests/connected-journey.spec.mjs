@@ -104,22 +104,15 @@ test("real disposable auth, email verification, session, profile, publication, p
  await page.getByRole("button",{name:"Support",exact:true}).click();
  await page.getByRole("textbox",{name:"Write response",exact:true}).fill("Synthetic root response");
  // Capture the authenticated local request to create additional synthetic fixtures.
- let responseFixture;
- await page.route("**/rest/v1/rpc/apply_member_mutation",async route=>{
-  const payload=route.request().postDataJSON();
-  if(payload.p_operation==="publish_response"){
-   const url=route.request().url();
-   if(new URL(url).origin!=="http://127.0.0.1:54321")throw new Error("Collection fixture requires local Supabase");
-   const {authorization,apikey}=await route.request().allHeaders();
-   if(!authorization||!apikey)throw new Error("Missing local fixture authorization");
-   responseFixture={url,payload,headers:{authorization,apikey}};
-  }
-  await route.continue();
- });
+ const capture=page.waitForRequest(req=>req.method()==="POST"&&new URL(req.url()).pathname==="/rest/v1/rpc/apply_member_mutation"&&req.postDataJSON()?.p_operation==="publish_response");
  await page.getByRole("button",{name:"Send response",exact:true}).click();
+ const captured=await capture;
+ const url=captured.url();
+ if(new URL(url).origin!=="http://127.0.0.1:54321")throw new Error("Collection fixture requires local Supabase");
+ const {authorization,apikey}=await captured.allHeaders();
+ if(!authorization||!apikey)throw new Error("Missing local fixture authorization");
+ let responseFixture={url,payload:captured.postDataJSON(),headers:{authorization,apikey}};
  await expect(page.getByText("Synthetic root response",{exact:true})).toBeVisible({timeout:15000});
- await page.unroute("**/rest/v1/rpc/apply_member_mutation");
- expect(responseFixture).toBeTruthy();
  await page.getByRole("button",{name:"Reply to response",exact:true}).click();
  await page.getByRole("textbox",{name:"Write response",exact:true}).fill("Synthetic nested response");
  await page.getByRole("button",{name:"Send reply",exact:true}).click();
