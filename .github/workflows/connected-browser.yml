@@ -18,7 +18,7 @@ jobs:
           node-version: 22
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
       - name: Configure isolated signup email and local redirect
         run: |
           supabase init
@@ -44,4 +44,4 @@ jobs:
         run: npx playwright test connected-journey.spec.mjs
       - name: Destroy disposable stack
         if: always()
-        run: supabase stop
+        run: if command -v supabase >/dev/null 2>&1; then supabase stop; fi
