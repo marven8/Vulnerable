@@ -1,6 +1,5 @@
 import { withFocusedWebTab } from "../../src/focused-web-tab";
 import React from "react";
-import { Ionicons } from "@expo/vector-icons";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { HomeShortcuts } from "../../src/HomeShortcuts";
@@ -10,19 +9,47 @@ import { colors, spacing, radius } from "../../src/theme";
 import {supabase} from "../../src/supabase";
 import { useAuth } from "../../src/auth-context";
 
+// These decorative marks use React Native primitives rather than an uninstalled
+// icon/font package, so the same controls work on native and browser builds.
+function HomeIcon({name, size, color}: {name: "notifications" | "person" | "chatbubble" | "book"; size: number; color: string}) {
+  const line = {position: "absolute" as const, borderWidth: 1.8, borderColor: color};
+  return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+    style={{width:size,height:size,alignItems:"center",justifyContent:"center"}}>
+    <View style={{width:24,height:24,transform:[{scale:size/24}]}}>
+      {name==="person" && <>
+        <View style={[line,{top:2,left:8,width:8,height:8,borderRadius:4}]}/>
+        <View style={[line,{top:12,left:4,width:16,height:10,borderTopLeftRadius:8,borderTopRightRadius:8,borderBottomLeftRadius:2,borderBottomRightRadius:2}]}/>
+      </>}
+      {name==="notifications" && <>
+        <View style={[line,{top:3,left:5,width:14,height:15,borderTopLeftRadius:7,borderTopRightRadius:7,borderBottomLeftRadius:2,borderBottomRightRadius:2}]}/>
+        <View style={{position:"absolute",top:17,left:3,width:18,height:2,borderRadius:1,backgroundColor:color}}/>
+        <View style={{position:"absolute",top:21,left:10,width:4,height:2,borderRadius:1,backgroundColor:color}}/>
+      </>}
+      {name==="chatbubble" && <>
+        <View style={[line,{top:3,left:2,width:20,height:16,borderRadius:7}]}/>
+        <View style={{position:"absolute",top:17,left:6,width:6,height:5,borderLeftWidth:1.8,borderBottomWidth:1.8,borderColor:color,transform:[{skewY:"-35deg"}]}}/>
+      </>}
+      {name==="book" && <>
+        <View style={[line,{top:3,left:2,width:10,height:17,borderTopLeftRadius:3,borderBottomLeftRadius:2}]}/>
+        <View style={[line,{top:3,left:12,width:10,height:17,borderTopRightRadius:3,borderBottomRightRadius:2}]}/>
+      </>}
+    </View>
+  </View>;
+}
+
 function HomeScreen() {
   const { user, loading, demoActive, exitDemo, enterDemo } = useAuth();
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   return <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-    <View style={styles.brandRow}><Text style={styles.wordmark}>vulnerable.</Text><View style={styles.brandActions}>{(demoActive||user)&&<Pressable accessibilityRole="button" accessibilityLabel="Open activity" onPress={()=>router.push("/activity")} style={styles.iconButton}><Ionicons name="notifications-outline" size={23} color={colors.dark}/></Pressable>}<Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={()=>router.push("/(tabs)/profile")} style={styles.avatar}><Ionicons name="person-outline" size={22} color={colors.dark}/></Pressable></View></View>
+    <View style={styles.brandRow}><Text style={styles.wordmark}>vulnerable.</Text><View style={styles.brandActions}>{(demoActive||user)&&<Pressable accessibilityRole="button" accessibilityLabel="Open activity" onPress={()=>router.push("/activity")} style={styles.iconButton}><HomeIcon name="notifications" size={23} color={colors.dark}/></Pressable>}<Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={()=>router.push("/(tabs)/profile")} style={styles.avatar}><HomeIcon name="person" size={22} color={colors.dark}/></Pressable></View></View>
     <View style={styles.hero}><Text style={styles.eyebrow}>{greeting}.</Text><Text accessibilityRole="header" style={styles.heading}>Come as you are.</Text><Text style={styles.description}>Whatever today brings, there’s room for you here.</Text></View>
     <View style={[styles.card, {backgroundColor: colors.lavender}]}>
       <Text style={styles.cardTitle}>How’s your heart today?</Text>
       <Text style={styles.description}>A little moment just for you. Private, always optional.</Text>
       {!loading&&(demoActive||user)&&<GentleCheckIn key={demoActive?"practice":user?.id} demo={demoActive}/>}
     </View>
-    <View style={styles.tiles}><Pressable accessibilityRole="button" onPress={()=>router.push("/(tabs)/vent")} style={[styles.tile,{backgroundColor:colors.purple}]}><Ionicons name="chatbubble-outline" size={26} color={colors.white}/><Text style={[styles.cardTitle,{color:colors.white}]}>Let it out</Text><Text style={{color:colors.white,lineHeight:20}}>Your voice matters.</Text></Pressable><Pressable accessibilityRole="button" onPress={()=>router.push("/(tabs)/journal")} style={[styles.tile,{backgroundColor:colors.sage}]}><Ionicons name="book-outline" size={26} color={colors.dark}/><Text style={styles.cardTitle}>My journal</Text><Text style={{color:colors.dark,lineHeight:20}}>Your private space.</Text></Pressable></View>
+    <View style={styles.tiles}><Pressable accessibilityRole="button" accessibilityLabel="Let it out" onPress={()=>router.push("/(tabs)/vent")} style={[styles.tile,{backgroundColor:colors.purple}]}><HomeIcon name="chatbubble" size={26} color={colors.white}/><Text style={[styles.cardTitle,{color:colors.white}]}>Let it out</Text><Text style={{color:colors.white,lineHeight:20}}>Your voice matters.</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="My journal" onPress={()=>router.push("/(tabs)/journal")} style={[styles.tile,{backgroundColor:colors.sage}]}><HomeIcon name="book" size={26} color={colors.dark}/><Text style={styles.cardTitle}>My journal</Text><Text style={{color:colors.dark,lineHeight:20}}>Your private space.</Text></Pressable></View>
     <View style={[styles.card, {backgroundColor: colors.white}]}>
       <Text style={styles.cardTitle}>You are not alone</Text>
       <Text style={styles.description}>{demoActive?"Try fictional community conversations and professional support discovery.":user?"Explore conversations and professional support categories when you are ready. You choose how you appear.":HOME_COPY.support}</Text>
