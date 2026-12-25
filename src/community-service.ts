@@ -2,8 +2,12 @@ import {supabase} from "./supabase";
 import {validateCommunityDraft,validateCommunityResponse,validateSavedDraft,type CommunityPost,type CommunityResponse,type Invitation,type CommunityBlock,type Notice,type PostDraft,type ResponseType,type Preferences,type SavedDraft,type DraftVersion} from "./community-domain";
 import type {MemberMutation} from "./member-mutation";
 import {FEED_PAGE_SIZE,sliceFeedPage,type FeedCursor} from "./feed-pages";
+import {pageArguments,splitCollectionPage,REPLY_PAGE_SIZE,type CollectionCursor,type CollectionPage} from "./collection-pages";
 import type {IdentityMode} from "./profile-identity";
 
+export type ResponseGroup=CommunityResponse & {replyPage:CollectionPage<CommunityResponse>};
+type ResponseProjection=CommunityResponse & {replies:CommunityResponse[]};
+function responseGroup({replies,...root}:ResponseProjection):ResponseGroup{return {...root,replyPage:splitCollectionPage(replies,x=>x.createdAt,REPLY_PAGE_SIZE)};}
 export const communityConfigured = !!supabase;
 async function call<T>(name:string,args:Record<string,unknown>={}):Promise<T> {
   if (!supabase) throw new Error("Connect the development Supabase project to use community features.");
@@ -23,12 +27,13 @@ export async function requireCommunityActor(expected:string){
 export const community = {
   async feed(topic:string|null=null,query:string="",before:FeedCursor|null=null){return sliceFeedPage(await call<CommunityPost[]>("search_community_posts_page",{p_topic:topic,p_query:query.trim().slice(0,100),p_before_at:before?.createdAt??null,p_before_id:before?.id??null,p_limit:FEED_PAGE_SIZE+1}));},
   post:(id:string)=>call<CommunityPost|null>("get_community_post",{p_post:id}),
-  async drafts(actor:string){await requireCommunityActor(actor);return call<SavedDraft[]>("list_community_drafts",{p_expected_actor:actor});},
+  async drafts(actor:string,cursor:CollectionCursor|null=null){await requireCommunityActor(actor);return splitCollectionPage(await call<SavedDraft[]>("list_community_drafts_page",{p_expected_actor:actor,...pageArguments(cursor)}),x=>x.updatedAt);},
   async saveDraft(actor:string,draft:PostDraft,existing:Pick<DraftVersion,"id"|"revision">|null,mutation:MemberMutation){const d=validateSavedDraft(draft);return mutation.run<DraftVersion>(actor,"save_draft",{draft:existing?.id??null,revision:existing?.revision??null,title:d.title??null,body:d.body,topic:d.topic,audience:d.audience,mode:d.identity,allowed:d.allowedResponses});},
   async deleteDraft(actor:string,existing:Pick<DraftVersion,"id"|"revision">){await requireCommunityActor(actor);return call<void>("delete_community_draft",{p_draft:existing.id,p_revision:existing.revision,p_expected_actor:actor});},
   async publish(actor:string,draft:PostDraft,existing:Pick<DraftVersion,"id"|"revision">|null,mutation:MemberMutation){const d=validateCommunityDraft(draft);return mutation.run<string>(actor,"publish_post",{title:d.title??null,body:d.body,topic:d.topic,audience:d.audience,mode:d.identity,allowed:d.allowedResponses,draft:existing?.id??null,revision:existing?.revision??null});},
   async edit(actor:string,post:CommunityPost,draft:Pick<PostDraft,"title"|"body"|"topic">){const d=validateCommunityDraft({...draft,audience:post.audience,identity:post.identityMode,allowedResponses:post.allowedResponses});await requireCommunityActor(actor);return call<number>("edit_community_post",{p_post:post.id,p_revision:post.revision,p_title:d.title??null,p_body:d.body,p_topic:d.topic,p_expected_actor:actor});},
-  responses:(id:string)=>call<CommunityResponse[]>("list_community_responses",{p_post:id}),
+  async responses(id:string,cursor:CollectionCursor|null=null,focus:string|null=null){const rows=await call<ResponseProjection[]>("list_community_response_page",{p_post:id,p_parent:null,...pageArguments(cursor),p_focus:focus});return splitCollectionPage(rows.map(responseGroup),x=>x.createdAt);},
+  async replies(id:string,parent:string,cursor:CollectionCursor|null){const rows=await call<ResponseProjection[]>("list_community_response_page",{p_post:id,p_parent:parent,...pageArguments(cursor,REPLY_PAGE_SIZE),p_focus:null});return splitCollectionPage(rows.map(({replies,...row})=>row),x=>x.createdAt,REPLY_PAGE_SIZE);},
   async reply(actor:string,post:CommunityPost,body:string,type:ResponseType,mode:IdentityMode,parent:string|null,mutation:MemberMutation){const clean=validateCommunityResponse(body,type,post.allowedResponses);return mutation.run<string>(actor,"publish_response",{post:post.id,body:clean,type,mode,parent});},
   removePost:(id:string)=>call<void>("remove_community_post",{p_post:id}),
   removeResponse:(id:string)=>call<void>("remove_community_response",{p_response:id}),
@@ -44,6 +49,6 @@ export const community = {
   report:(post:string,response:string|null,reason:"harassment"|"safety"|"spam"|"other")=>call<void>("report_community_content",{p_post:post,p_response:response,p_reason:reason}),
   preferences:()=>call<Preferences>("get_community_notification_preferences"),
   savePreferences:(p:Preferences)=>call<void>("set_community_notification_preferences",{p_support:p.support,p_perspective:p.perspective,p_advice:p.advice}),
-  notifications:()=>call<Notice[]>("list_community_notifications"),
+  async notifications(actor:string,cursor:CollectionCursor|null=null){await requireCommunityActor(actor);return splitCollectionPage(await call<Notice[]>("list_community_notifications_page",{p_expected_actor:actor,...pageArguments(cursor)}),x=>x.createdAt);},
   markRead:(id:string)=>call<void>("read_community_notification",{p_notification:id}),
 };

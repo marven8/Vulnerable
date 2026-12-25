@@ -1,4 +1,5 @@
 import {test,expect} from "@playwright/test";
+import {randomUUID} from "node:crypto";
 test.skip(process.env.CONNECTED_TEST!=="1","Requires a disposable local Supabase stack and email catcher");
 const inbox="http://127.0.0.1:54324";
 const localVerify="http://127.0.0.1:54321/auth/v1/verify";
@@ -102,12 +103,49 @@ test("real disposable auth, email verification, session, profile, publication, p
  await expect(page.getByText("Updated fixture title",{exact:true})).toBeVisible({timeout:15000});
  await page.getByRole("button",{name:"Support",exact:true}).click();
  await page.getByRole("textbox",{name:"Write response",exact:true}).fill("Synthetic root response");
+ // Capture the authenticated local request to create additional synthetic fixtures.
+ let responseFixture;
+ await page.route("**/rest/v1/rpc/apply_member_mutation",async route=>{
+  const payload=route.request().postDataJSON();
+  if(payload.p_operation==="publish_response"){
+   const url=route.request().url();
+   if(new URL(url).origin!=="http://127.0.0.1:54321")throw new Error("Collection fixture requires local Supabase");
+   const {authorization,apikey}=await route.request().allHeaders();
+   if(!authorization||!apikey)throw new Error("Missing local fixture authorization");
+   responseFixture={url,payload,headers:{authorization,apikey}};
+  }
+  await route.continue();
+ });
  await page.getByRole("button",{name:"Send response",exact:true}).click();
  await expect(page.getByText("Synthetic root response",{exact:true})).toBeVisible({timeout:15000});
+ await page.unroute("**/rest/v1/rpc/apply_member_mutation");
+ expect(responseFixture).toBeTruthy();
  await page.getByRole("button",{name:"Reply to response",exact:true}).click();
  await page.getByRole("textbox",{name:"Write response",exact:true}).fill("Synthetic nested response");
  await page.getByRole("button",{name:"Send reply",exact:true}).click();
  await expect(page.getByText("Synthetic nested response",{exact:true})).toBeVisible({timeout:15000});
+ // Real second page with a one-time network fault. Earlier content stays visible.
+ for(let start=0;start<26;start+=5){
+  const results=await Promise.all(Array.from({length:Math.min(5,26-start)},(_,i)=>request.post(responseFixture.url,{headers:responseFixture.headers,data:{...responseFixture.payload,p_request:randomUUID(),p_payload:{...responseFixture.payload.p_payload,body:"Synthetic page response "+(start+i)}}})));
+  for(const result of results)expect(result.ok()).toBeTruthy();
+ }
+ responseFixture=undefined;
+ await page.getByRole("button",{name:"Refresh conversation",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Load older responses",exact:true})).toBeVisible({timeout:15000});
+ await expect(page.getByText("Synthetic root response",{exact:true})).toHaveCount(0);
+ let olderFailures=0;
+ await page.route("**/rest/v1/rpc/list_community_response_page",async route=>{
+  const payload=route.request().postDataJSON();
+  if(payload.p_before_at&&!payload.p_parent&&olderFailures++===0)await route.fulfill({status:500,contentType:"application/json",body:JSON.stringify({message:"Synthetic collection failure"})});
+  else await route.continue();
+ });
+ await page.getByRole("button",{name:"Load older responses",exact:true}).click();
+ await expect(page.getByText("Previously loaded items are still available.",{exact:false})).toBeVisible();
+ await expect(page.getByText("Synthetic page response 25",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Retry load older responses",exact:true}).click();
+ await expect(page.getByText("Synthetic root response",{exact:true})).toBeVisible({timeout:15000});
+ await expect(page.getByText("Synthetic nested response",{exact:true})).toBeVisible();
+ await page.unroute("**/rest/v1/rpc/list_community_response_page");
  const privateUrl=page.url();
  const guest=await browser.newPage();
  try{await guest.goto(privateUrl);await expect(guest.getByText("This conversation is unavailable.",{exact:true})).toBeVisible({timeout:15000});await expect(guest.getByText(privateBody,{exact:true})).toHaveCount(0);}finally{await guest.close();}

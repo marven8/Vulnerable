@@ -44,3 +44,7 @@ The rehearsal uses stub Auth and storage schemas with real PostgreSQL-compatible
 ## Local verification
 
 64/64 unit tests, TypeScript, web export, 12/12 offline browser journeys, 16 migrations, 12 SQL suites, and fresh snapshot restore passed. Connected browser and independent-session concurrency require the disposable remote stack. The production-readiness estimates are not certification or a performance capacity claim.
+
+## Expanded collections follow-up
+
+See [COLLECTION-VERIFICATION.md](COLLECTION-VERIFICATION.md) for migration 017, seven paged collections, a permission-filtered activity summary, and large synthetic fixtures. All 67 local tests and 13 isolated SQL suites passed; no hosted migration was applied.
