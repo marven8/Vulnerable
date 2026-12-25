@@ -20,6 +20,11 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run build:web
+        env:
+          EXPO_PUBLIC_DEMO_ONLY: '1'
+          EXPO_PUBLIC_SUPABASE_URL: https://demo.invalid
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: not-a-real-key
+          EXPO_PUBLIC_DEMO_REVISION: ci-demo-check
       - run: npx playwright install --with-deps chromium
       - run: npm run test:web
       - uses: actions/upload-artifact@v4

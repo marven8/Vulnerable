@@ -50,3 +50,12 @@ The isolated SDK 58 candidate passed 56 unit tests, eleven offline browser journ
 
 ## Follow-up verification
 The temporary Home check-in, journal privacy and pagination hardening, and checked-state accessibility improvements passed all twelve offline browser journeys, 60 unit tests, TypeScript, web export, iOS bundle export and seven isolated SQL suites locally. Connected-browser acceptance was skipped locally without the disposable services. The prior SDK 58 canonical build passed all four GitHub workflows; new commit checks are separate. Physical device testing remains unverified.
+
+## Demo service workarounds — follow-up
+- Fictional recovery request → simulated reset link → sample-password validation and completion. No credentials are changed or retained; the supplied practice login remains valid.
+- Provider application → fictional reviewer approval/rejection/suspension → application status and approved sample listing. No credential verification, real staff permissions, or provider outreach.
+- Received practice messages carry unread/read state; reports enter the separate fictional review queue and can be removed without affecting real data.
+- The demo help page displays a Vercel source revision when available, allowing the public build to be compared against repository CI.
+- Local practice data stays session-only. No live backend, encryption claim, real notifications, payment, clinical service or production migration is enabled.
+
+The Vercel build is explicitly demo-only; `EXPO_PUBLIC_DEMO_ONLY=1` prevents connecting to Supabase even if public service configuration accidentally exists on that hosting project. Connected development CI uses its existing non-demo build command. A future real web release requires an explicitly reviewed non-demo build/deployment configuration.
