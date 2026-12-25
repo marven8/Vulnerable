@@ -34,7 +34,7 @@ jobs:
           export EXPO_PUBLIC_SUPABASE_URL="$(python3 scripts/local-public-config.py "$RUNNER_TEMP/supabase.env" url)"
           export EXPO_PUBLIC_SUPABASE_ANON_KEY="$(python3 scripts/local-public-config.py "$RUNNER_TEMP/supabase.env" key)"
           test -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY"
-          npm install
+          npm ci
           npm run build:web
           rm -f "$RUNNER_TEMP/supabase.env"
       - run: npx playwright install --with-deps chromium

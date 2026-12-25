@@ -1,3 +1,4 @@
+import { withFocusedWebTab } from "../../src/focused-web-tab";
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
@@ -7,7 +8,7 @@ import { colors, spacing, radius } from "../../src/theme";
 import {supabase} from "../../src/supabase";
 import { useAuth } from "../../src/auth-context";
 
-export default function HomeScreen() {
+function HomeScreen() {
   const { user, loading, demoActive, exitDemo, enterDemo } = useAuth();
   return <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
     <Text accessibilityRole="header" style={styles.heading}>{HOME_COPY.heading}</Text>
@@ -45,3 +46,5 @@ const styles = StyleSheet.create({
   link: {padding: spacing.md, alignItems: "center"},
   linkText: {color: colors.dark, fontWeight: "700"},
 });
+
+export default withFocusedWebTab(HomeScreen);

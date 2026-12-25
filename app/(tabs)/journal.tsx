@@ -1,3 +1,4 @@
+import { withFocusedWebTab } from "../../src/focused-web-tab";
 import React,{useCallback,useEffect,useRef,useState} from "react";
 import {ActivityIndicator,Alert,AppState,Platform,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from "react-native";
 import {router,useFocusEffect} from "expo-router";
@@ -9,7 +10,7 @@ import {createRecoveryCode,fetchKeyCheck,loadJournalKey,setupJournal,recoverJour
 import {JOURNAL_MAX_LENGTH,JOURNAL_CATEGORIES,blankJournalPayload,type JournalPayload,type Envelope} from "../../src/journal-crypto";
 import {colors,spacing,radius} from "../../src/theme";
 function Button({title,onPress,disabled=false}:{title:string;onPress:()=>void;disabled?:boolean}){return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.button,disabled&&{opacity:0.55}]}><Text style={s.label}>{title}</Text></Pressable>;}
-export default function JournalScreen(){
+function JournalScreen(){
  const {user,loading,demoActive}=useAuth();
  if(loading)return <ActivityIndicator color={colors.purple}/>;
  if(demoActive)return <DemoJournal/>;
@@ -93,3 +94,5 @@ function JournalEditor({owner,journalKey,lock}:{owner:string;journalKey:Uint8Arr
  </ScrollView>;
 }
 const s=StyleSheet.create({screen:{flex:1,backgroundColor:colors.background},content:{padding:spacing.xl,gap:spacing.md,paddingBottom:spacing.xxl},heading:{fontSize:27,fontWeight:"700",color:colors.dark},label:{fontSize:16,fontWeight:"700",color:colors.dark},body:{fontSize:16,lineHeight:24,color:colors.dark},small:{fontSize:12,lineHeight:18,color:colors.dark},card:{padding:spacing.lg,gap:spacing.sm,backgroundColor:colors.white,borderRadius:radius.large,borderColor:colors.border,borderWidth:1},button:{padding:spacing.md,minHeight:44,backgroundColor:colors.lavender,borderRadius:radius.medium},input:{backgroundColor:colors.white,borderRadius:radius.medium,borderColor:colors.border,borderWidth:1,padding:spacing.md,color:colors.dark,fontSize:16},code:{fontSize:17,color:colors.dark,padding:spacing.lg,backgroundColor:colors.lavender,borderRadius:radius.medium}});
+
+export default withFocusedWebTab(JournalScreen);

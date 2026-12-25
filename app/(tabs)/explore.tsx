@@ -1,3 +1,4 @@
+import { withFocusedWebTab } from "../../src/focused-web-tab";
 import React,{useCallback,useState} from "react";
 import {ActivityIndicator,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from "react-native";
 import {router,useFocusEffect} from "expo-router";
@@ -7,7 +8,7 @@ import {EXPLORE_TOPICS} from "../../src/recovered-screen-content";
 import {community,communityConfigured} from "../../src/community-service";
 import type {CommunityPost} from "../../src/community-domain";
 import {colors,spacing,radius} from "../../src/theme";
-export default function ExploreScreen(){
+function ExploreScreen(){
  const {user,loading,demoActive}=useAuth();
  if(loading)return <ActivityIndicator color={colors.purple}/>;
  if(demoActive)return <DemoExplore/>;
@@ -34,3 +35,5 @@ function Feed({signedIn}:{signedIn:boolean}){
  </ScrollView>;
 }
 const s=StyleSheet.create({screen:{flex:1,backgroundColor:colors.background},content:{padding:spacing.xl,gap:spacing.md,paddingBottom:spacing.xxl},heading:{color:colors.dark,fontSize:29,fontWeight:"700"},label:{color:colors.dark,fontWeight:"700",fontSize:16},body:{color:colors.dark,fontSize:15,lineHeight:23},small:{color:colors.dark,fontSize:12,lineHeight:18},card:{backgroundColor:colors.white,borderRadius:radius.medium,borderColor:colors.border,borderWidth:1,padding:spacing.md,gap:spacing.sm}});
+
+export default withFocusedWebTab(ExploreScreen);

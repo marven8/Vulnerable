@@ -1,3 +1,4 @@
+import { withFocusedWebTab } from "../../src/focused-web-tab";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
@@ -6,7 +7,7 @@ import { useAuth } from "../../src/auth-context";
 import { ProfileEditor } from "../../src/ProfileEditor";
 import { colors, spacing, radius } from "../../src/theme";
 
-export default function ProfileScreen() {
+function ProfileScreen() {
   const {user, loading, demoActive, exitDemo} = useAuth();
   if (demoActive) return <DemoProfileScreen onExit={()=>{exitDemo();router.replace("/(tabs)");}}/>;
   if (loading) return <View style={{flex: 1, justifyContent: "center"}}><ActivityIndicator color={colors.purple} /></View>;
@@ -18,3 +19,5 @@ export default function ProfileScreen() {
   </View>;
   return <ProfileEditor key={user.id} userId={user.id} accountSecurityAction={() => router.push("/forgot-password")} />;
 }
+
+export default withFocusedWebTab(ProfileScreen);

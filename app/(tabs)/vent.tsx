@@ -1,3 +1,4 @@
+import { withFocusedWebTab } from "../../src/focused-web-tab";
 import React,{useCallback,useEffect,useRef,useState} from "react";
 import {Pressable,ScrollView,StyleSheet,Text,TextInput,View} from "react-native";
 import {router,useFocusEffect} from "expo-router";
@@ -11,7 +12,7 @@ import {community,communityConfigured} from "../../src/community-service";
 import {RESPONSE_TYPES,RESPONSE_LABELS,type ResponseType,type SavedDraft,type DraftVersion} from "../../src/community-domain";
 import {colors,spacing,radius} from "../../src/theme";
 
-export default function VentScreen(){
+function VentScreen(){
  const {user,loading,demoActive}=useAuth();
  if(loading)return <View style={s.content}><Text>Checking your session…</Text></View>;
  if(demoActive)return <DemoVent/>;
@@ -70,3 +71,5 @@ function VentComposer({actor}:{actor:string|null}){
  </ScrollView>;
 }
 const s=StyleSheet.create({screen:{flex:1,backgroundColor:colors.background},content:{padding:spacing.xl,gap:spacing.md,paddingBottom:spacing.xxl},heading:{color:colors.dark,fontSize:29,fontWeight:"700"},body:{color:colors.dark,fontSize:15,lineHeight:23},label:{color:colors.dark,fontWeight:"700",fontSize:16},small:{color:colors.dark,fontSize:12,lineHeight:18},card:{backgroundColor:colors.white,borderWidth:1,borderColor:colors.border,borderRadius:radius.large,padding:spacing.lg,gap:spacing.md},input:{minHeight:190,backgroundColor:colors.background,color:colors.dark,fontSize:16,padding:spacing.md,borderRadius:radius.medium},chips:{flexDirection:"row",flexWrap:"wrap",gap:spacing.sm},chip:{borderWidth:1,borderColor:colors.border,backgroundColor:colors.white,borderRadius:radius.medium,padding:spacing.md},selected:{backgroundColor:colors.lavender,borderColor:colors.purple},button:{backgroundColor:colors.purple,padding:spacing.lg,borderRadius:radius.medium,alignItems:"center"},buttonText:{color:colors.white,fontWeight:"700",fontSize:16}});
+
+export default withFocusedWebTab(VentScreen);

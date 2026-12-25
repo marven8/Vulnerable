@@ -19,3 +19,8 @@ The restored demo passed eleven offline browser journeys and the owner confirmed
 
 ## Release boundary
 All new SQL is development-only. Do not apply it to a hosted or production database or modify main without explicit authorization. No subscription/payment, real professional credentials, emergency monitoring or external messaging is enabled by this change.
+
+## Isolated Expo SDK security candidate
+The SDK upgrade is deliberately not on the working demo branch. Incremental SDK 53–58 candidates passed type checking, unit tests and web exports. SDK 56 additionally passed three key browser smoke tests; SDK 58 initial browser suite exposed inactive web tab content in the accessibility tree. The focused-tab wrapper hides inactive web content without unmounting its state, and the patched SDK 58 passed all eleven offline journeys. SDK 58 iOS bundle export passed (not an installed-device test).
+
+The SDK 58 audit initially reported three moderate findings originating from Expo Fingerprint's minimatch dependency. A narrowly scoped override to minimatch 11.0.23 is applied only within @expo/fingerprint. Its representative path matching, negation, braces, dotfiles, and match-directory behavior were checked against the prior implementation across 154 fixture combinations. Added a direct compatibility regression test. Expo fingerprint generation works, 56 unit tests and TypeScript passed, web exported, and the final dependency audit reported zero findings. No all-package major override or disabled audit. Lockfile included; CI and Vercel install from it with npm ci. The candidate requires its own full GitHub CI, connected backend test, and deployment validation before integration. Real-device testing and live infrastructure remain deferred.
