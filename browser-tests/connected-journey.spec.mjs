@@ -117,7 +117,8 @@ test("real disposable auth, email verification, session, profile, publication, p
  await page.goto("/");
  await page.getByText("Manage your profile",{exact:true}).click();
  await page.getByRole("button",{name:"Sign out",exact:true}).click();
- await expect(page.getByText("You don't have to carry it alone.",{exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Create your account",exact:true})).toBeVisible({timeout:15000});
+ await expect(page).toHaveURL(/\/$/);
  await page.goto("/forgot-password");
  await page.getByPlaceholder("you@example.com").fill(email);
  await page.getByText("Send reset link",{exact:true}).click();
@@ -131,6 +132,8 @@ test("real disposable auth, email verification, session, profile, publication, p
  await page.goto("/");
  await page.getByText("Manage your profile",{exact:true}).click();
  await page.getByRole("button",{name:"Sign out",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Create your account",exact:true})).toBeVisible({timeout:15000});
+ await expect(page).toHaveURL(/\/$/);
  await page.goto("/sign-in");
  await page.getByPlaceholder("you@example.com").fill(email);
  await page.getByPlaceholder("Your password").fill(replacement);

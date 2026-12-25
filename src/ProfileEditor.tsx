@@ -145,7 +145,9 @@ export function ProfileEditor({ userId, accountSecurityAction }: { userId: strin
       if (!mounted.current) return;
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
-      if (mounted.current) router.replace("/(tabs)");
+      // Successful sign-out deliberately navigates home even if the auth event
+      // already unmounted the account-specific editor.
+      router.replace("/");
     } catch { if (mounted.current) setNotice("Could not sign out. Please check your connection and try again."); }
     finally { operation.current = false; if (mounted.current) setSigningOut(false); }
   };
