@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { useAuth } from "../src/auth-context";
 import { supabase } from "../src/supabase";
 import { safeReturnPath } from "../src/account-access";
 import { colors, spacing } from "../src/theme";
@@ -9,6 +10,7 @@ const input = { backgroundColor: colors.white, borderColor: colors.border, borde
 const link = { color: colors.purple, fontWeight: "700" as const };
 
 export default function SignInScreen() {
+  const { enterDemo } = useAuth();
   const params = useLocalSearchParams<{ returnTo?: string }>();
   const returnTo = safeReturnPath(params.returnTo);
   const [email, setEmail] = useState("");
@@ -33,6 +35,10 @@ export default function SignInScreen() {
   return <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, flexGrow: 1, justifyContent: "center" }}>
       <Pressable onPress={() => router.replace("/(tabs)" as never)}><Text style={link}>← Back to The Vulnerable</Text></Pressable>
+      {!supabase && <View style={{ padding: spacing.md, backgroundColor: colors.lavender, borderRadius: 12, gap: 10 }}>
+        <Text style={{ color: colors.dark }}>Demo only. No real account or email verification. Do not enter personal information or real passwords.</Text>
+        <Pressable accessibilityRole="button" onPress={() => { enterDemo(); router.replace("/(tabs)"); }}><Text style={{ color: colors.dark, fontWeight: "800" }}>Enter demo account</Text></Pressable>
+      </View>}
       <View style={{ gap: 7 }}>
         <Text style={{ color: colors.dark, fontSize: 30, fontWeight: "800" }}>Welcome back</Text>
         <Text style={{ color: colors.muted, fontSize: 16, lineHeight: 23 }}>Sign in to continue to your private space.</Text>
