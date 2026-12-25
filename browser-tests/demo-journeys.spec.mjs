@@ -121,9 +121,9 @@ test("profile preview and fictional professional directory without staff access"
  await button(page,"Simulate approve application").click();
  await expect(page.getByText("Application status: approved",{exact:true})).toBeVisible();
  await button(page,"Return to practice application").click();
- await expect(page.getByText("Practice status: approved",{exact:true})).toBeVisible();
+ await expect(page.getByText("Practice status: approved",{exact:true}).filter({visible:true})).toBeVisible();
  await button(page,"View practice directory listing").click();
- await expect(page.getByText("Fictional listing: Example professional",{exact:true})).toBeVisible();
+ await expect(page.getByText("Fictional listing: Example professional",{exact:true}).filter({visible:true})).toBeVisible();
  await page.goto("/staff-review");
  await expect(page.getByText("Staff access required",{exact:true})).toBeVisible();
 });
