@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
+import { useAuth } from "../src/auth-context";
 import { supabase } from "../src/supabase";
 import { colors, spacing } from "../src/theme";
 import { REGISTRATION_POLICY_VERSION, validateRegistration } from "../src/registration";
@@ -12,6 +13,7 @@ const labelStyle = { color: colors.dark, fontWeight: "700" as const, marginBotto
 const linkStyle = { color: colors.purple, fontWeight: "700" as const, textDecorationLine: "underline" as const };
 
 export default function RegisterScreen() {
+  const { enterDemo } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -82,6 +84,10 @@ export default function RegisterScreen() {
   return <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>
       <Pressable onPress={() => router.back()}><Text style={{ color: colors.purple, fontWeight: "700" }}>← Back</Text></Pressable>
+      {!supabase && <View style={{ padding: spacing.md, backgroundColor: colors.lavender, borderRadius: 12, gap: 10 }}>
+        <Text style={{ color: colors.dark }}>Demo only. No real account or email verification. Do not enter personal information or real passwords.</Text>
+        <Pressable accessibilityRole="button" onPress={() => { enterDemo(); router.replace("/(tabs)"); }}><Text style={{ color: colors.dark, fontWeight: "800" }}>Create fictional demo account</Text></Pressable>
+      </View>}
       <View style={{ gap: 7 }}>
         <Text style={{ color: colors.dark, fontSize: 30, fontWeight: "800" }}>Create your account</Text>
         <Text style={{ color: colors.muted, fontSize: 16, lineHeight: 23 }}>Start with an email address. You can choose how you appear to the community later.</Text>
