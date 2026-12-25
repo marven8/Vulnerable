@@ -3,7 +3,7 @@ export const HOME_COPY = {
   heading: "You don't have to carry it alone.",
   description: "Welcome to a space where you can be heard, supported, and understood without judgment.",
   checkIn: "How are you feeling today? You can take your time. There is no pressure to share anything.",
-  support: "Connect with community support or explore professional resources when those services become available. You choose how you appear.",
+  support: "Connect with community support when the service is connected. Professional support discovery is not available yet. You choose how you appear.",
   reminder: "You deserve kindness, including from yourself.",
 } as const;
 export const EXPLORE_TOPICS = ["Life changes", "Relationships", "Family", "Work and goals", "Emotional support", "Personal growth"] as const;

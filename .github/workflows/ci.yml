@@ -7,7 +7,9 @@ on:
       - "milestone-4/**"
       - "milestone-5/**"
   pull_request:
-    branches: ["main", "milestone-3/**"]
+    branches:
+      - "main"
+      - "milestone-3/**"
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -16,7 +18,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
       - name: Report dependency audit details
         run: |
           npm audit --json > /tmp/npm-audit.json || true

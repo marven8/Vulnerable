@@ -23,7 +23,10 @@ export function installNativePkceCrypto() {
           return Promise.reject(new Error("Only SHA-256 is provided by the native PKCE adapter."));
         }
         const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
-        return ExpoCrypto.digest(ExpoCrypto.CryptoDigestAlgorithm.SHA256, bytes);
+        // Copy into an owned ArrayBuffer; Expo 54+ rejects SharedArrayBuffer-backed views.
+        const input = new Uint8Array(bytes.byteLength);
+        input.set(bytes);
+        return ExpoCrypto.digest(ExpoCrypto.CryptoDigestAlgorithm.SHA256, input);
       }
     });
   }

@@ -8,7 +8,7 @@ test("restores original screen content without claiming unavailable services", (
   assert.equal(HOME_COPY.heading, "You don't have to carry it alone.");
   assert.equal(EXPLORE_TOPICS.length, 6);
   assert.ok(JOURNAL_PROMPTS.includes("What is one thing you did well today?"));
-  assert.match(HOME_COPY.support, /when those services become available/);
+  assert.match(HOME_COPY.support, /Professional support discovery is not available yet/);
 });
 test("vent preview rejects empty and oversized writing, never promises publishing", () => {
   for (const body of ["", "   ", "\n"]) assert.equal(getVentPreviewResult(body).title, "Write what is on your mind");
@@ -35,7 +35,7 @@ test("both protected screen routes use the session gate and account-keyed profil
   assert.match(profile, /if \(!user\)/);
   assert.match(journal, /if \(!user\)/);
   const vent = readFileSync("app/(tabs)/vent.tsx", "utf8");
-  assert.ok(vent.includes('<VentPreview key={user?.id ?? "guest"}'));
+  assert.ok(vent.includes('<VentComposer key={user?.id??"guest"}'));
   const app = readFileSync("app/_layout.tsx", "utf8");
   assert.match(app, /<AuthProvider>/);
 });
