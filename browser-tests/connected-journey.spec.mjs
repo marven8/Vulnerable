@@ -31,6 +31,25 @@ async function verificationLink(request,email,pattern){
  }
  throw new Error("Expected local verification email/link not found.");
 }
+
+async function assertLoadFailureAndRetry(page,{rpc,error,empty,retry,open}){
+ const pattern="**/rest/v1/rpc/"+rpc;
+ let attempts=0;
+ await page.route(pattern,async route=>{
+  if(++attempts===1)await route.fulfill({status:500,contentType:"application/json",body:JSON.stringify({message:"Synthetic list failure"})});
+  else await route.continue();
+ });
+ try{
+  await open();
+  await expect(page.getByText(error,{exact:true})).toBeVisible({timeout:15000});
+  await expect(page.getByText(empty,{exact:true})).toHaveCount(0);
+  await page.getByRole("button",{name:retry,exact:true}).click();
+  await expect(page.getByText(empty,{exact:true})).toBeVisible({timeout:15000});
+  await expect(page.getByText(error,{exact:true})).toHaveCount(0);
+  expect(attempts).toBeGreaterThanOrEqual(2);
+ }finally{await page.unroute(pattern);}
+}
+
 test("real disposable auth, email verification, session, profile, publication, provider submission and password recovery",async({page,request,browser})=>{
  test.setTimeout(180000);
  const prefix="vuln"+Date.now(),email=prefix+"@example.com",password="Fixture-only passphrase 123",replacement="New fixture-only passphrase 456";
@@ -43,7 +62,7 @@ test("real disposable auth, email verification, session, profile, publication, p
  await page.getByRole("button",{name:"Submit registration"}).click();
  await expect(page.getByText("Check your email",{exact:true})).toBeVisible({timeout:20000});
  await page.goto(await verificationLink(request,email,/confirm|verify/i));
- await expect(page.getByText("You don't have to carry it alone.",{exact:true})).toBeVisible({timeout:20000});
+ await expect(page.getByText("Come as you are.",{exact:true})).toBeVisible({timeout:20000});
  await page.getByText("Manage your profile",{exact:true}).click();
  await expect(page.getByRole("button",{name:"Sign out",exact:true})).toBeVisible();
  await page.getByPlaceholder("e.g. river_1").fill(prefix);
@@ -163,8 +182,7 @@ test("real disposable auth, email verification, session, profile, publication, p
  await page.getByLabel("Private credential reference").fill("Synthetic review reference");
  await page.getByRole("button",{name:"Submit for review"}).click();
  await expect(page.getByText("Status: pending",{exact:true})).toBeVisible({timeout:15000});
- await page.goto("/providers");
- await expect(page.getByText("No currently verified providers match these filters.",{exact:true})).toBeVisible();
+ await assertLoadFailureAndRetry(page,{rpc:"list_verified_providers",error:"Could not load providers. Check your connection and try again.",empty:"No currently verified providers match these filters.",retry:"Retry provider search",open:()=>page.goto("/providers")});
  await page.goto("/activity");
  const messageActivity=page.getByRole("switch",{name:"Show messaging activity"});
  await expect(messageActivity).toBeVisible({timeout:15000});
@@ -176,10 +194,9 @@ test("real disposable auth, email verification, session, profile, publication, p
  await page.reload();
  await expect(page.getByRole("switch",{name:"Show messaging activity"})).toBeChecked({timeout:15000});
  await expect(page.getByRole("switch",{name:"Show support request activity"})).toBeChecked({timeout:15000});
- await page.getByRole("button",{name:"Open support requests",exact:true}).click();
- await expect(page.getByText("No visible requests.",{exact:true})).toBeVisible({timeout:15000});
- await page.goto("/followed-discussions");
- await expect(page.getByText("No visible followed discussions.",{exact:true})).toBeVisible({timeout:15000});
+ await assertLoadFailureAndRetry(page,{rpc:"list_provider_support_requests_page",error:"The support request could not be completed. Try again.",empty:"No visible requests.",retry:"Try again",open:()=>page.getByRole("button",{name:"Open support requests",exact:true}).click()});
+ await assertLoadFailureAndRetry(page,{rpc:"list_followed_discussions",error:"Could not load followed discussions. Check your connection and try again.",empty:"No visible followed discussions.",retry:"Refresh discussions",open:()=>page.goto("/followed-discussions")});
+ await assertLoadFailureAndRetry(page,{rpc:"list_member_message_threads_page",error:"Message request could not be completed. Try again.",empty:"No visible conversations.",retry:"Try again",open:()=>page.goto("/messages")});
  await page.goto("/staff-review");
  await expect(page.getByText("Only authorized staff accounts may access review queues.",{exact:true})).toBeVisible();
  await page.goto("/");
@@ -206,6 +223,6 @@ test("real disposable auth, email verification, session, profile, publication, p
  await page.getByPlaceholder("you@example.com").fill(email);
  await page.getByPlaceholder("Your password").fill(replacement);
  await page.getByText("Sign in",{exact:true}).last().click();
- await expect(page.getByText("You don't have to carry it alone.",{exact:true})).toBeVisible({timeout:15000});
+ await expect(page.getByText("Come as you are.",{exact:true})).toBeVisible({timeout:15000});
  expect(crashes).toEqual([]);
 });

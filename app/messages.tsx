@@ -18,16 +18,16 @@ function ConnectedMessages({actor}:{actor:string}){
  return <Screen title="Member messages" warning={warning}>{selected?<Conversation key={selected} actor={actor} id={selected} back={()=>setSelected(null)}/>:<Inbox actor={actor} open={setSelected}/>}</Screen>;
 }
 function Inbox({actor,open}:{actor:string;open:(id:string)=>void}){
- const [prefs,setPrefs]=useState<MessagePreferences|null>(null),[username,setUsername]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0),[prefsLoading,setPrefsLoading]=useState(true);
+ const [prefs,setPrefs]=useState<MessagePreferences|null>(null),[username,setUsername]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0),[prefsLoading,setPrefsLoading]=useState(true), [prefsError,setPrefsError]=useState("");
  const lock=useRef(false),mounted=useRef(false);useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
  const fetchThreads=useCallback((cursor:CollectionCursor|null)=>memberMessages.threads(actor,cursor),[actor,refresh]);
  const page=usePagedCollection(fetchThreads);
- useFocusEffect(useCallback(()=>{let alive=true;setPrefs(null);setPrefsLoading(true);void memberMessages.prefs(actor).then(p=>{if(alive)setPrefs(p);}).catch(e=>{if(alive)setNotice(e instanceof Error?e.message:"Could not load message settings.");}).finally(()=>{if(alive)setPrefsLoading(false);});return()=>{alive=false;};},[actor,refresh]));
+ useFocusEffect(useCallback(()=>{let alive=true;setPrefs(null);setPrefsLoading(true);setPrefsError("");void memberMessages.prefs(actor).then(p=>{if(alive)setPrefs(p);}).catch(e=>{if(alive)setPrefsError(e instanceof Error?e.message:"Could not load message settings.");}).finally(()=>{if(alive)setPrefsLoading(false);});return()=>{alive=false;};},[actor,refresh]));
  async function action(work:()=>Promise<unknown>,after?:()=>void){if(lock.current)return;lock.current=true;setBusy(true);setNotice("");try{await work();if(mounted.current){after?.();setRefresh(x=>x+1);}}catch(e){if(mounted.current)setNotice(e instanceof Error?e.message:"Request not completed.");}finally{lock.current=false;if(mounted.current)setBusy(false);}}
  return <>
  <Button title="Refresh messages" disabled={busy||page.loading||prefsLoading} onPress={()=>setRefresh(x=>x+1)}/>
  <Text style={s.sub}>Message requests</Text><Text style={s.body}>Only members using a visible pseudonymous profile can solicit requests; no anonymous post identity or email is searchable.</Text>
- {prefsLoading&&<ActivityIndicator accessibilityLabel="Loading message settings"/>}
+ {prefsLoading&&<ActivityIndicator accessibilityLabel="Loading message settings"/>}<Message text={prefsError}/>
  {prefs&&<View style={s.card}><Text style={s.body}>Allow new requests</Text><Switch accessibilityLabel="Allow new message requests" value={prefs.allowRequests&&prefs.eligible} disabled={busy||!prefs.eligible} onValueChange={allow=>void action(()=>memberMessages.setPrefs(actor,allow))}/>{!prefs.eligible&&<><Text style={s.body}>Choose a visible username in Profile first.</Text><Button title="Manage profile" onPress={()=>router.push("/(tabs)/profile")}/></>}</View>}
  {prefs?.eligible&&<View style={s.card}><Field label="Exact member username" value={username} onChange={setUsername} disabled={busy} max={24}/><Button title="Request conversation" disabled={busy||!username.trim()} primary onPress={()=>void action(()=>memberMessages.request(actor,username),()=>{setUsername("");setNotice("Request sent. Wait for consent before messaging.");})}/></View>}
  <Text style={s.sub}>Inbox</Text>{!page.loading&&!page.error&&!page.items.length&&<Text style={s.body}>No visible conversations.</Text>}
