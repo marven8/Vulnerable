@@ -1,6 +1,11 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { Platform } from "react-native";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+
+const DEMO_KEY = "vulnerable.demo.session.v1";
+function readDemo() { try { return Platform.OS === "web" && typeof window !== "undefined" && window.localStorage.getItem(DEMO_KEY) === "1"; } catch { return false; } }
+function writeDemo(active: boolean) { try { if (Platform.OS === "web" && typeof window !== "undefined") { if (active) window.localStorage.setItem(DEMO_KEY, "1"); else window.localStorage.removeItem(DEMO_KEY); } } catch { /* Temporary session remains usable. */ } }
 
 type AuthState = {
   demoActive: boolean;
@@ -32,6 +37,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!supabase) {
+      setDemoActive(readDemo());
       setLoading(false);
       return;
     }
@@ -63,7 +69,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ demoActive: !supabase && demoActive, enterDemo: () => { if (!supabase) setDemoActive(true); }, exitDemo: () => setDemoActive(false), session, user: session?.user ?? null, loading, recoveryMode, setRecoveryMode }),
+    () => ({ demoActive: !supabase && demoActive, enterDemo: () => { if (!supabase) { writeDemo(true); setDemoActive(true); } }, exitDemo: () => { writeDemo(false); setDemoActive(false); }, session, user: session?.user ?? null, loading, recoveryMode, setRecoveryMode }),
     [session, loading, recoveryMode, demoActive]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
