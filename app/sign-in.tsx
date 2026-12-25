@@ -38,7 +38,10 @@ export default function SignInScreen() {
       <Pressable onPress={() => router.replace("/(tabs)" as never)}><Text style={link}>← Back to The Vulnerable</Text></Pressable>
       {!supabase && <View style={{ padding: spacing.md, backgroundColor: colors.lavender, borderRadius: 12, gap: 10 }}>
         <Text style={{ color: colors.dark }}>Demo sign-in. Use fictional practice details. No real credentials are checked or stored.</Text>
-        <Pressable accessibilityRole="button" onPress={()=>{setEmail(DEMO_EMAIL);setPassword(DEMO_PASSWORD);setError("");}}><Text style={{color:colors.dark,fontWeight:"800"}}>Fill practice sign-in details</Text></Pressable>
+        <Text style={{color:colors.dark,fontWeight:"700"}}>Practice email: {DEMO_EMAIL}</Text>
+        <Text style={{color:colors.dark,fontWeight:"700"}}>Practice password: {DEMO_PASSWORD}</Text>
+        <Text style={{color:colors.dark}}>Tap the button below to fill every field. Do not use your real password.</Text>
+        <Pressable accessibilityRole="button" onPress={()=>{setEmail(DEMO_EMAIL);setPassword(DEMO_PASSWORD);setError("");}}><Text style={{color:colors.white,fontWeight:"800",backgroundColor:colors.purple,padding:14,borderRadius:12,textAlign:"center"}}>Fill practice sign-in details</Text></Pressable>
         <Pressable accessibilityRole="button" onPress={() => { enterDemo(); router.replace(returnTo as never); }}><Text style={{ color: colors.dark, fontWeight: "800" }}>Enter demo account</Text></Pressable>
       </View>}
       <View style={{ gap: 7 }}>
@@ -47,11 +50,11 @@ export default function SignInScreen() {
       </View>
       <View style={{ gap: 7 }}>
         <Text style={{ color: colors.dark, fontWeight: "700" }}>Email address</Text>
-        <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType={supabase?"emailAddress":"none"} autoComplete={supabase?"email":"off"} accessibilityLabel="Email address" placeholder={supabase?"you@example.com":"member@example.test"} style={input} />
+        <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType={supabase?"emailAddress":"none"} autoComplete={supabase?"email":"off"} accessibilityLabel="Email address" placeholder={supabase?"you@example.com":DEMO_EMAIL} style={input} />
       </View>
       <View style={{ gap: 7 }}>
         <Text style={{ color: colors.dark, fontWeight: "700" }}>Password</Text>
-        <TextInput value={password} onChangeText={setPassword} secureTextEntry={!showPassword} textContentType={supabase?"password":"none"} autoComplete={supabase?"current-password":"off"} accessibilityLabel="Password" placeholder={supabase?"Your password":"Practice password"} style={input} />
+        <TextInput value={password} onChangeText={setPassword} secureTextEntry={!showPassword} textContentType={supabase?"password":"none"} autoComplete={supabase?"current-password":"off"} accessibilityLabel="Password" placeholder={supabase?"Your password":DEMO_PASSWORD} style={input} />
         <Pressable onPress={() => setShowPassword(v => !v)}><Text style={link}>{showPassword ? "Hide password" : "Show password"}</Text></Pressable>
       </View>
       {error ? <View accessibilityRole="alert" style={{ backgroundColor: "#F8E8E8", padding: spacing.md, borderRadius: 12 }}><Text style={{ color: colors.danger }}>{error}</Text></View> : null}
