@@ -22,6 +22,6 @@ export const memberMessages={
  read:(actor:string,thread:string,through:string)=>rpc<void>(actor,"read_member_message_through",{p_thread:thread,p_message:through}),
  block:(actor:string,thread:string)=>rpc<void>(actor,"block_member_message_thread",{p_thread:thread}),
  report:(actor:string,id:string,reason:MessageReason)=>rpc<void>(actor,"report_member_message",{p_message:id,p_reason:reason}),
- reports:(actor:string)=>rpc<MessageReport[]>(actor,"list_member_message_reports"),
+ async reports(actor:string,cursor:CollectionCursor|null=null){return splitCollectionPage(await rpc<(MessageReport&{createdAt:string})[]>(actor,"list_member_message_reports_page",{p_after_at:cursor?.at??null,p_after_id:cursor?.id??null,p_limit:pageArguments(null).p_limit}),x=>x.createdAt);},
  review:(actor:string,id:string,decision:"dismissed"|"removed",note:string)=>rpc<void>(actor,"review_member_message_report",{p_report:id,p_decision:decision,p_note:reviewNote(note)}),
 };

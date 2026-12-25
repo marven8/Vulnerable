@@ -182,7 +182,29 @@ test("real disposable auth, email verification, session, profile, publication, p
  await page.getByLabel("Private credential reference").fill("Synthetic review reference");
  await page.getByRole("button",{name:"Submit for review"}).click();
  await expect(page.getByText("Status: pending",{exact:true})).toBeVisible({timeout:15000});
- await assertLoadFailureAndRetry(page,{rpc:"list_verified_providers",error:"Could not load providers. Check your connection and try again.",empty:"No currently verified providers match these filters.",retry:"Retry provider search",open:()=>page.goto("/providers")});
+ await assertLoadFailureAndRetry(page,{rpc:"list_verified_providers_page",error:"Could not load providers. Check your connection and try again.",empty:"No currently verified providers match these filters.",retry:"Retry provider search",open:()=>page.goto("/providers")});
+ // Network-isolated browser fixture: the SQL acceptance suite independently asserts real database traversal/permissions.
+ const directoryRows=Array.from({length:28},(_,i)=>({id:randomUUID(),category:"peer",displayName:"Synthetic listing "+String(i).padStart(2,"0"),focus:"Test focus",location:"Online",acceptingNew:true,allowsRequests:false,contactUrl:null,verifiedUntil:"2027-12-01T00:00:00Z",saved:i===0}));
+ let directoryFaults=0;
+ await page.route("**/rest/v1/rpc/list_verified_providers_page",async route=>{
+  const args=route.request().postDataJSON();
+  expect(args.p_expected_actor).toBeTruthy();
+  if(args.p_after_id&&directoryFaults++===0)return route.fulfill({status:500,contentType:"application/json",body:JSON.stringify({message:"Synthetic page error"})});
+  const rows=args.p_saved_only?directoryRows.slice(0,1):args.p_after_id?directoryRows.slice(25):directoryRows.slice(0,26);
+  return route.fulfill({json:rows});
+ });
+ await page.reload();
+ await expect(page.getByText("Synthetic listing 00",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Load more providers",exact:true}).click();
+ await expect(page.getByText("Previously loaded items are still available.",{exact:false})).toBeVisible();
+ await expect(page.getByText("Synthetic listing 00",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Retry load more providers",exact:true}).click();
+ await expect(page.getByText("Synthetic listing 27",{exact:true})).toBeVisible();
+ await page.getByRole("switch",{name:"Saved providers only"}).click();
+ await expect(page.getByText("Synthetic listing 27",{exact:true})).toHaveCount(0);
+ await expect(page.getByText("Synthetic listing 00",{exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Load more providers",exact:true})).toHaveCount(0);
+ await page.unroute("**/rest/v1/rpc/list_verified_providers_page");
  await page.goto("/activity");
  const messageActivity=page.getByRole("switch",{name:"Show messaging activity"});
  await expect(messageActivity).toBeVisible({timeout:15000});
@@ -199,6 +221,29 @@ test("real disposable auth, email verification, session, profile, publication, p
  await assertLoadFailureAndRetry(page,{rpc:"list_member_message_threads_page",error:"Message request could not be completed. Try again.",empty:"No visible conversations.",retry:"Try again",open:()=>page.goto("/messages")});
  await page.goto("/staff-review");
  await expect(page.getByText("Only authorized staff accounts may access review queues.",{exact:true})).toBeVisible();
+ // Synthetic staff network responses test the connected UI independently of the SQL role checks.
+ const staffFixture=Array.from({length:28},(_,i)=>({id:randomUUID(),reason:"other",createdAt:"2026-12-01T00:00:00Z",updatedAt:"2026-12-01T00:00:00Z",kind:"post",body:"Synthetic report "+i,publicLabel:"Fixture label",displayName:"Synthetic applicant "+i,category:"peer",focus:"Fixture focus",location:"Online",credentialReference:"Test reference",status:"pending",verifiedUntil:null,acceptingNew:true,contactUrl:null}));
+ const staffPatterns=["get_platform_capabilities","list_provider_review_queue_page","list_moderation_queue_page","list_member_message_reports_page"];
+ let communityFault=0;
+ await page.route("**/rest/v1/rpc/get_platform_capabilities",route=>route.fulfill({json:{moderator:true,providerReviewer:true}}));
+ for(const rpc of staffPatterns.slice(1))await page.route("**/rest/v1/rpc/"+rpc,async route=>{
+  const args=route.request().postDataJSON();expect(args.p_expected_actor).toBeTruthy();
+  if(args.p_after_id&&rpc==="list_moderation_queue_page"&&communityFault++===0)return route.fulfill({status:500,contentType:"application/json",body:JSON.stringify({message:"Synthetic queue error"})});
+  if(args.p_after_id&&rpc==="list_member_message_reports_page")return route.fulfill({status:400,contentType:"application/json",body:JSON.stringify({message:"Staff access required"})});
+  return route.fulfill({json:args.p_after_id?staffFixture.slice(25):staffFixture.slice(0,26)});
+ });
+ await page.reload();
+ await page.getByRole("button",{name:"Load more applications",exact:true}).click();
+ await expect(page.getByText("Synthetic applicant 27 · pending",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Load more community reports",exact:true}).click();
+ await expect(page.getByText("Previously loaded items are still available.",{exact:false})).toBeVisible();
+ await page.getByRole("button",{name:"Retry load more community reports",exact:true}).click();
+ await expect(page.getByText("Synthetic report 27",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Load more message reports",exact:true}).click();
+ await expect(page.getByText("Staff access changed. Refresh your permissions before continuing.",{exact:true})).toBeVisible();
+ await expect(page.getByText("Synthetic applicant 27 · pending",{exact:true})).toHaveCount(0);
+ for(const rpc of staffPatterns)await page.unroute("**/rest/v1/rpc/"+rpc);
+
  await page.goto("/");
  await page.getByText("Manage your profile",{exact:true}).click();
  await page.getByRole("button",{name:"Sign out",exact:true}).click();
