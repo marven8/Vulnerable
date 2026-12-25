@@ -7,7 +7,11 @@ const DEMO_KEY = "vulnerable.demo.session.v1";
 function readDemo() { try { return Platform.OS === "web" && typeof window !== "undefined" && window.localStorage.getItem(DEMO_KEY) === "1"; } catch { return false; } }
 function writeDemo(active: boolean) { try { if (Platform.OS === "web" && typeof window !== "undefined") { if (active) window.localStorage.setItem(DEMO_KEY, "1"); else window.localStorage.removeItem(DEMO_KEY); } } catch { /* Temporary session remains usable. */ } }
 
+export type DemoPost = { id: number; body: string; topic: string | null; label: string; responses: string[] };
 type AuthState = {
+  demoPosts: DemoPost[];
+  addDemoPost: (body: string, topic: string | null, label: string) => void;
+  addDemoResponse: (id: number, body: string) => void;
   demoActive: boolean;
   enterDemo: () => void;
   exitDemo: () => void;
@@ -19,6 +23,7 @@ type AuthState = {
 };
 
 const AuthContext = createContext<AuthState>({
+  demoPosts: [], addDemoPost: () => undefined, addDemoResponse: () => undefined,
   demoActive: false,
   enterDemo: () => undefined,
   exitDemo: () => undefined,
@@ -30,6 +35,7 @@ const AuthContext = createContext<AuthState>({
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [demoPosts, setDemoPosts] = useState<DemoPost[]>([]);
   const [demoActive, setDemoActive] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
@@ -69,8 +75,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ demoActive: !supabase && demoActive, enterDemo: () => { if (!supabase) { writeDemo(true); setDemoActive(true); } }, exitDemo: () => { writeDemo(false); setDemoActive(false); }, session, user: session?.user ?? null, loading, recoveryMode, setRecoveryMode }),
-    [session, loading, recoveryMode, demoActive]
+    () => ({ demoPosts, addDemoPost: (body: string, topic: string | null, label: string) => { if (!supabase && demoActive && body.trim()) setDemoPosts(prev => [{id: (prev[0]?.id ?? 0)+1, body: body.trim(), topic, label, responses: []}, ...prev]); }, addDemoResponse: (id: number, body: string) => { if (!supabase && demoActive && body.trim()) setDemoPosts(prev => prev.map(p => p.id === id ? {...p, responses:[...p.responses,body.trim()]} : p)); }, demoActive: !supabase && demoActive, enterDemo: () => { if (!supabase) { writeDemo(true); setDemoActive(true); } }, exitDemo: () => { writeDemo(false); setDemoActive(false); setDemoPosts([]); }, session, user: session?.user ?? null, loading, recoveryMode, setRecoveryMode }),
+    [session, loading, recoveryMode, demoActive, demoPosts]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
