@@ -13,5 +13,5 @@ export function appendCollectionPage<T extends {id:string}>(existing:T[],incomin
 export function pageArguments(cursor:CollectionCursor|null,size=COLLECTION_PAGE_SIZE){return {p_before_at:cursor?.at??null,p_before_id:cursor?.id??null,p_limit:size+1};}
 
 export function collectionAccessLost(message:string){
- return ["Post unavailable","Response unavailable","Conversation unavailable","Account changed","Your account changed. Open the screen again.","Sign in required"].includes(message);
+ return ["Post unavailable","Response unavailable","Conversation unavailable","Account changed","Your account changed. Open the screen again.","Sign in required","Staff access required"].includes(message);
 }

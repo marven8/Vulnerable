@@ -16,5 +16,11 @@ test("collection merge does not duplicate focused or overlapping rows",()=>{
 test("only explicit loss of access invalidates cached rows",()=>{
  assert.equal(collectionAccessLost("Conversation unavailable"),true);
  assert.equal(collectionAccessLost("Account changed"),true);
+ assert.equal(collectionAccessLost("Staff access required"),true);
  assert.equal(collectionAccessLost("Network timeout"),false);
+});
+
+test("directory continuation retains a tied display name and unique id",()=>{
+ const directory=rows.map(x=>({id:x.id,displayName:"Same name"}));
+ assert.deepEqual(splitCollectionPage(directory,x=>x.displayName).next,{at:"Same name",id:"24"});
 });
