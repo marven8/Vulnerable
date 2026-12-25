@@ -26,7 +26,7 @@ function VentComposer({actor}:{actor:string|null}){
  const inFlight=useRef(false),mounted=useRef(false);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
  const submit=async()=>{
-  if(demoActive){addDemoPost(body,topic,mode==="anonymous"?"Anonymous":"Demo member");setBody("");setConfirmation(null);router.push("/(tabs)/explore");return;}
+  if(demoActive){addDemoPost(body,topic,mode==="anonymous"?"Anonymous":"Demo member",audience,allowed);setBody("");setConfirmation(null);router.push("/(tabs)/explore");return;}
   if(inFlight.current||!actor)return;
   inFlight.current=true;setBusy(true);
   try{
