@@ -9,11 +9,16 @@ import {JOURNAL_MAX_LENGTH,type Envelope} from "../../src/journal-crypto";
 import {colors,spacing,radius} from "../../src/theme";
 function Button({title,onPress,disabled=false}:{title:string;onPress:()=>void;disabled?:boolean}){return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.button,disabled&&{opacity:0.55}]}><Text style={s.label}>{title}</Text></Pressable>;}
 export default function JournalScreen(){
- const {user,loading}=useAuth();
+ const {user,loading,demoActive}=useAuth();
  if(loading)return <ActivityIndicator color={colors.purple}/>;
+ if(demoActive)return <DemoJournal/>;
  if (!user) return <View style={s.content}><Text accessibilityRole="header" style={s.heading}>Your journal is private</Text><Text style={s.body}>Sign in to open your journal space. Your reflections are not part of your public profile.</Text><Button title="Sign in" onPress={()=>router.push("/sign-in?returnTo=/(tabs)/journal" as never)}/><Button title="Create an account" onPress={()=>router.push("/register")}/></View>;
  if(Platform.OS==="web")return <JournalPreview/>;
  return <JournalGate key={user.id} owner={user.id}/>;
+}
+function DemoJournal(){
+ const [draft,setDraft]=useState(""),[entries,setEntries]=useState<string[]>([]);
+ return <ScrollView style={s.screen} contentContainerStyle={s.content}><Text accessibilityRole="header" style={s.heading}>Demo journal</Text><Text style={s.body}>Fictional practice only. Entries are temporary, not encrypted or uploaded. Do not enter private information.</Text><TextInput accessibilityLabel="Fictional journal entry" value={draft} onChangeText={setDraft} multiline maxLength={JOURNAL_MAX_LENGTH} style={[s.input,{minHeight:160}]}/><Button title="Save practice entry" disabled={!draft.trim()} onPress={()=>{setEntries(prev=>[draft.trim(),...prev]);setDraft("");}}/>{entries.map((entry,i)=><View key={i} style={s.card}><Text style={s.body}>{entry}</Text><Button title="Delete practice entry" onPress={()=>setEntries(prev=>prev.filter((_,j)=>j!==i))}/></View>)}</ScrollView>;
 }
 function JournalGate({owner}:{owner:string}){
  const [key,setKey]=useState<Uint8Array|null>(null),[check,setCheck]=useState<Envelope|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[generated,setGenerated]=useState(""),[recovery,setRecovery]=useState(""),[confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false),[reload,setReload]=useState(0);
