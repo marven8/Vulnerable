@@ -1,62 +1,64 @@
 # The Vulnerable
 
-Expo Router / React Native application scaffold with a Supabase-backed Milestone 5 profile and identity foundation.
+An Expo Router / React Native community-support and private-reflection application. This development branch preserves the original five-tab navigation (Home, Explore, Vent, Journal, Profile) and includes a fictional interactive demo that does not require a hosted backend.
 
-## Active application implementation
+## Try the interactive demo
 
-- Anonymous, pseudonymous, and personal identity modes.
-- Optional username, display name, private profile photo storage, bio, interests and support topics.
-- Public, members-only and private profile visibility.
-- Authenticated-user-scoped profile service and Supabase Row Level Security.
-- Server-side public-profile projection that excludes registration email, internal user ID and journal content.
-- Profile editor, public-preview route and per-post identity selection in the Vent composer.
-- Separate immutable post identity snapshots.
-- Automated domain/service tests, database contract checks and GitHub Actions verification.
+On a demo build with no Supabase public URL/key configured, choose **Try interactive demo** from Home. You can also practice registration, sign-in and password recovery using the supplied fictional details: `member@example.test` / `Practice-only-123`. No actual account, email, administrator approval or payment is required.
 
-The root-level app and Supabase migrations are the active implementation for this branch.
+- Optional, transient Home check-in and navigation to reflection/support.
+- Fictional community browsing and search, posts/drafts, chosen identity, limited invitations, three response types and nested replies.
+- Reports, mute/block, followed discussions, local notification preferences and fictional moderation exercises.
+- Consent-based practice member messaging, professional categories, fictional directory, saved listings, applications and structured requests.
+- Practice journal prompts, categories, favorites, dates, search, drafts, editing and deletion.
+- Profile settings, protected identity visibility preview, practice account recovery and help.
 
-## Earlier backend-neutral prototype
+Only the demo activation flag can persist across a browser reload. The fictional writing, personal choices and activity reset on exit or reload. The optional check-in is never stored or sent and clears when leaving Home. **Use fictional data only.** The demo journal is not encrypted, nothing is submitted to staff or real professionals, and the demo is not a monitored or emergency service.
 
-The milestone-5/ folder retains an isolated PostgreSQL/domain/API prototype with field-level visibility controls and its own tests. It is a reference implementation only; it is not mounted into the Expo app and its PostgreSQL schema is not used by the Supabase migrations. Do not apply both database schemas or wire both profile services into one runtime. The active app implementation is the root-level src/ and supabase/ code.
+## Connected development mode
 
-## Interactive demo (no backend required)
+The root Expo app and ordered root Supabase migrations are authoritative. A build configured with a development Supabase URL and public/anonymous key uses the connected paths instead of the fictional demo.
 
-On a build without configured Supabase public URL/key, choose **Try interactive demo** on Home, or practice registration/sign-in with **Fill practice account details** or **Fill practice sign-in details**. The fictional example is `member@example.test` and `Practice-only-123`. No approval, email delivery, real account, or paid service is required.
+- Account registration with versioned consent, PKCE email confirmation, sign-in, sign-out and password recovery.
+- Anonymous, pseudonymous and personal identity selection; optional profile fields, owner-only profile storage and safe public projections; immutable published post identity.
+- Community drafts, publication/edit/removal, audience invitations, server-enforced reply permissions, one-level nested responses, block/mute, reporting, followed discussions and opt-in activity.
+- Member-message consent and scoped access. Messages are account-restricted, not end-to-end encrypted.
+- Distinct support-provider categories, reviewed listings, applications, saved providers, structured requests and role-gated review queues. No real appointment scheduling, billing or clinical records.
+- Native journal encryption of title, body, category, favorite and status; the server receives ciphertext and limited envelope metadata only. Device-local search and paginated older entries. Foreground/focus locking invalidates stale unlock requests; actual physical-device and recovery testing remain required.
 
-The demo includes fictional Explore conversations, complete post/draft/response flows, simulated audience invitations and safety controls, private-in-session journal editing, profile previews, fictional provider discovery and applications, and response notification preferences. All demo writing and changes are in memory and reset on exit or reload. This is a demonstration: not encrypted journal storage, actual messaging, verified professional care, or a monitored community. Use fictional information only.
-
-To run the demo locally, install dependencies and use `npm run web` without Supabase environment variables. The static web export is `npm run build:web`. See [demo restoration and acceptance](docs/DEMO-RESTORATION.md).
+Web connected journal access remains deliberately guarded until secure browser key storage is reviewed. The private photo bucket does not expose paths in public-profile projections; scoped other-viewer image delivery and server-side metadata handling remain release work. Anonymous identity is not technically untraceable. Member/staff roles are not granted by the demo.
 
 ## Run locally
 
-1. Install Node.js 20 or newer.
-2. Run npm install.
-3. Copy .env.example to .env and set a Supabase project URL and anon key.
-4. Apply the root-level SQL migrations to a disposable development Supabase project using the Supabase CLI.
-5. Run npm start.
+1. Install a supported Node.js version (CI uses Node 22).
+2. Run `npm ci` to install the committed, audited SDK 58 dependency lockfile.
+3. For a fictional demo, leave Supabase environment variables unset. Run `npm run web` or `npm start`.
+4. For **isolated development only**, set the development project public URL/anon key from `.env.example` if present. Apply the reviewed root SQL migrations to a disposable development Supabase project using the Supabase CLI. Never add a service-role key to the app.
+5. Build static web output with `npm run build:web` (output: `dist-web`).
 
-Do not put a Supabase service-role key in the app. The app uses the authenticated user's Supabase session and database RLS.
+Development Auth redirect allowlists must use the exact web preview origin with `/auth/callback` (and `/auth/callback?type=recovery`) and native `thevulnerable://auth/callback` (and the recovery variant). Web PKCE links must open in the browser that initiated the request. CI uses a disposable local Supabase instance and local mail catcher, not real inboxes or hosted credentials.
 
-## Development browser and native authentication
+## Verification
 
-Use an isolated development project, never production. Configure its Auth redirect allowlist with the exact web preview origin followed by /auth/callback (and /auth/callback?type=recovery), and the native thevulnerable://auth/callback (and thevulnerable://auth/callback?type=recovery). Web authentication uses PKCE and the current HTTPS or localhost browser origin; verification links must be opened in the same browser or device where signup/recovery began. Native authentication retains the app scheme. Browser connected acceptance uses an isolated local Supabase instance and local mail catcher, without real inboxes or hosted credentials.
+```sh
+npm ci
+npm test
+npm run typecheck
+npm audit
+npm run build:web
+npx playwright install chromium
+npm run test:web
+npx expo export --platform ios
+```
 
-## Verify
+The four GitHub workflows cover application checks, guest/demo browser acceptance, disposable database privacy policies, and connected browser acceptance. A JavaScript/Hermes bundle export does not establish that a signed native app installs or works on a physical phone.
 
-- npm test
-- npm run typecheck
-- Run supabase/tests/profile_identity_contract.sql in a disposable database after applying migrations.
+- [Demo walkthrough and boundaries](docs/DEMO-RESTORATION.md)
+- [Development and release ledger](docs/OUTSTANDING-WORK.md)
+- [Readiness plan](docs/NINETY-PERCENT-PLAN.md)
 
-GitHub Actions runs the root application checks and the isolated prototype checks separately.
+## Source recovery and release boundaries
 
-## Remaining integration boundaries
+Earlier recovered prototypes and supplied SQL are reference designs, not additional active schema or runtime. The isolated `milestone-5/` prototype, if present, must not be mounted or applied alongside the root app. The exact original 35-file source set was not fully recovered; the active root reconciles available sources and newer verified functionality.
 
-This repository previously contained only a README. The current root app is a clean scaffold, a partial reconciliation of the original screen fragments and starter manifests, not an exact recovery of the older 35-file source collection. The active root includes registration with versioned consent and a native PKCE callback, persisted-session adapter, protected profile/journal routes, sign-in, sign-out and password recovery. Real email/inbox and device verification remain outstanding. Community posts, permitted responses, limited invitations, blocks, reports and opt-in in-app response notifications are connected to development RPCs. Native encrypted journal storage, recovery-code setup, entry creation/edit/deletion and autosave are connected in the development branch. Browser journal key storage, physical device/recovery verification, provider and moderator operational verification, push delivery and emergency support remain unfinished. The current review branch includes a provider directory, application form and role-gated staff queues.
-
-The community publication RPC atomically creates the post and its immutable identity snapshot. The trusted feed/read RPCs return only safe projected fields. Direct table access to community records is denied; access to limited posts requires accepted invitations and block checks. See docs/COMMUNITY-IMPLEMENTATION.md.
-
-Profile photos are uploaded to a private storage bucket. A trusted public-profile delivery endpoint must mint scoped signed URLs for other viewers before public profile photos are enabled; the current public projection does not expose a raw private path. The image picker disables EXIF capture, but server-side image re-encoding/metadata stripping still needs to be added before production use.
-
-The public-preview screen calls the server-side get_public_profile RPC. The raw profiles table remains owner-only under RLS. Members-only currently means any authenticated account; a separate membership/verification model is not present in this scaffold.
-
-Do not describe anonymous posts as technically untraceable. Server-side account association may remain necessary for moderation and abuse prevention. Do not deploy or apply migrations to production until reviewed and explicitly approved.
+Do not apply migrations to hosted/production databases, enable real professional or emergency operations, change main, activate paid infrastructure or submit an app-store release without explicit authorization. The demo is intended for presentation and evaluation; see the release ledger for the remaining real-device, operational, privacy and security gates.

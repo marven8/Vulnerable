@@ -3,6 +3,7 @@ import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { HomeShortcuts } from "../../src/HomeShortcuts";
+import { GentleCheckIn } from "../../src/GentleCheckIn";
 import { HOME_COPY } from "../../src/recovered-screen-content";
 import { colors, spacing, radius } from "../../src/theme";
 import {supabase} from "../../src/supabase";
@@ -16,10 +17,11 @@ function HomeScreen() {
     <View style={[styles.card, {backgroundColor: colors.lavender}]}>
       <Text style={styles.cardTitle}>A gentle check-in</Text>
       <Text style={styles.description}>{HOME_COPY.checkIn}</Text>
+      {!loading&&(demoActive||user)&&<GentleCheckIn key={demoActive?"practice":user?.id} demo={demoActive}/>}
     </View>
     <View style={[styles.card, {backgroundColor: colors.sage}]}>
       <Text style={styles.cardTitle}>You are not alone</Text>
-      <Text style={styles.description}>{demoActive?"Try fictional community conversations and professional support discovery.":HOME_COPY.support}</Text>
+      <Text style={styles.description}>{demoActive?"Try fictional community conversations and professional support discovery.":user?"Explore conversations and professional support categories when you are ready. You choose how you appear.":HOME_COPY.support}</Text>
       <Text style={styles.description}>You can participate anonymously or using a chosen identity.</Text>
     </View>
     {demoActive && <View style={styles.card}><Text style={styles.cardTitle}>Demo mode</Text><Text style={styles.description}>Use fictional information only. No live account is connected. Demo content resets on exit or reload.</Text><Pressable accessibilityRole="button" onPress={exitDemo}><Text style={styles.linkText}>Exit demo</Text></Pressable></View>}

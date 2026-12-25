@@ -68,7 +68,9 @@ test("journal create, favorite, edit, search, delete and session reset",async({p
  await page.getByLabel("Entry title (optional)").fill("Practice reflection");
  await page.getByLabel("Fictional journal entry").fill("This entry is fictional.");
  await page.getByRole("checkbox",{name:"Favorite entry",exact:true}).click();
+ await expect(page.getByRole("checkbox",{name:"Favorite entry",exact:true})).toBeChecked();
  await page.getByRole("radio",{name:"Gratitude",exact:true}).click();
+ await expect(page.getByRole("radio",{name:"Gratitude",exact:true})).toBeChecked();
  await page.getByRole("switch",{name:"Autosave practice draft",exact:true}).click();
  await expect(page.getByText("Practice writing autosaved in session memory.",{exact:true})).toBeVisible();
  await button(page,"Save practice entry").click();
@@ -195,4 +197,25 @@ test("follow a fictional conversation, see only new updates, mark read and unfol
  await expect(page.getByText("0 new fictional responses",{exact:true}).filter({visible:true})).toBeVisible();
  await button(page,"Unfollow discussion").click();
  await expect(page.getByText("No visible followed discussions.",{exact:true}).filter({visible:true})).toBeVisible();
+});
+
+test("gentle check-in is voluntary, navigates to reflection and clears on leaving or exiting demo",async({page})=>{
+ await enter(page);
+ const feeling=page.getByRole("radio",{name:"A little overwhelmed",exact:true});
+ await expect(feeling).not.toBeChecked();
+ await feeling.click();
+ await expect(feeling).toBeChecked();
+ await expect(page.getByText("Check-in selected: A little overwhelmed",{exact:true})).toBeVisible();
+ await button(page,"Clear check-in").click();
+ await expect(feeling).not.toBeChecked();
+ await feeling.click();
+ await button(page,"Reflect in your journal").click();
+ await expect(page.getByText("Your demo journal",{exact:true})).toBeVisible();
+ await page.goBack();
+ await expect(feeling).not.toBeChecked();
+ await feeling.click();
+ await button(page,"Exit demo").click();
+ await expect(button(page,"Try interactive demo")).toBeVisible();
+ await button(page,"Try interactive demo").click();
+ await expect(feeling).not.toBeChecked();
 });

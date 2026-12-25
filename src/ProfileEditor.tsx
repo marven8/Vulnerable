@@ -202,7 +202,7 @@ export function ProfileEditor({ userId, accountSecurityAction }: { userId: strin
     </View>
     <View style={{ gap: spacing.sm }}>
       <Text style={label}>Profile visibility</Text>
-      {(["public", "members", "private"] as const).map(v => <Pressable key={v} accessibilityRole="radio" accessibilityState={{checked: visibility === v}} onPress={() => setVisibility(v)} style={{ padding: spacing.md, borderRadius: 12, borderWidth: 1, borderColor: visibility === v ? colors.purple : colors.border, backgroundColor: colors.white }}>
+      {(["public", "members", "private"] as const).map(v => <Pressable key={v} accessibilityRole="radio" accessibilityState={{checked: visibility === v}} aria-checked={visibility === v} onPress={() => setVisibility(v)} style={{ padding: spacing.md, borderRadius: 12, borderWidth: 1, borderColor: visibility === v ? colors.purple : colors.border, backgroundColor: colors.white }}>
         <Text style={{ color: colors.dark, fontWeight: "700" }}>{visibility === v ? "● " : "○ "}{v === "public" ? "Public" : v === "members" ? "Members only" : "Private"}</Text>
       </Pressable>)}
     </View>

@@ -11,6 +11,7 @@ The original Batch 2 and Batch 3 interaction designs, early TypeScript and SQL r
 ## Restored interaction checklist
 | Phase | Source behavior | Acceptance |
 | --- | --- | --- |
+| 0 Home | Optional temporary check-in, journal and support shortcuts; no storage or sharing | Browser |
 | 1 Account | Direct entry, fictional validation/sign-in, consent preview, recovery, exit | Domain + browser |
 | 2 Explore | Seeded fictional posts, topic/text search, counts, detail, simulated viewer | Domain + browser |
 | 3 Vent | Title/body, topic, identity, limited default, response preferences, preview | Domain + browser |
@@ -25,7 +26,7 @@ The original Batch 2 and Batch 3 interaction designs, early TypeScript and SQL r
 
 ## Test commands
 ```sh
-npm install
+npm ci
 npm run typecheck
 npm test
 npm run build:web
@@ -43,3 +44,9 @@ Supabase migration and real authentication, email verification and recovery, dat
 - The eight offline guest/demo browser journeys passed across the final suite and focused rerun using a mobile viewport. The connected real-auth journey was skipped because it requires its isolated service configuration.
 - The browser initially lacked Chromium, so a temporary separately installed Chromium binary was used; no test runtime dependency or lock file was added to the repository.
 - Hosted deployment and connected acceptance must be confirmed against the new commit. These results apply to the isolated fictional demo, not production readiness.
+
+## SDK 58 verified baseline, December 25
+The isolated SDK 58 candidate passed 56 unit tests, eleven offline browser journeys, connected browser and disposable database acceptance; dependency audit reported zero findings and the iOS bundle exported. It was promoted unchanged to the working demo branch and Vercel reported a successful deployment. These results supersede the earlier local-only counts above. Physical-device acceptance and production infrastructure are still deferred.
+
+## Follow-up verification
+The temporary Home check-in, journal privacy and pagination hardening, and checked-state accessibility improvements passed all twelve offline browser journeys, 60 unit tests, TypeScript, web export, iOS bundle export and seven isolated SQL suites locally. Connected-browser acceptance was skipped locally without the disposable services. The prior SDK 58 canonical build passed all four GitHub workflows; new commit checks are separate. Physical device testing remains unverified.

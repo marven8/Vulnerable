@@ -1,31 +1,50 @@
-# 18-step recovery and verification ledger — 2026-12-24
-The numbering follows the current audit work packages, not milestone numbers. Green means passed in a disposable/local verification environment, not an app-store release or hosted acceptance.
+# 18-step recovery and verification ledger — December 25, 2026
 
-| Step | Scope | State / evidence |
+Canonical development branch: `milestone-4/account-access`. The previous verified SDK 58 baseline is commit `b1ce35a6f2f3f262761ec60ffac6d06b8d066337`. All four workflows passed on both the isolated candidate and canonical branch after promotion, and Vercel reported a successful deployment. The follow-up revision passed local tests as recorded below; its fresh remote checks are separate. Green means the named development/disposable test passed; it does not mean a hosted database, signed app or live safety operation was verified.
+
+| Step | Scope | Current state / remaining work |
 |---|---|---|
-| 1 | Repository inspection | Local verification passed; root Expo Router is authoritative. |
-| 2 | Original source reconciliation | Partial: recovered Files 4–8, manifests, screen previews and theme; original App.batch2.tsx, App.batch3.tsx and exact older source collection unavailable. Keep active implementation. |
-| 3 | Dependency security | Partial: install still reports 19 advisories (18 moderate, 1 high), primarily Expo transitive dependencies; do not force incompatible changes. |
-| 4 | Application integration | Partial: provider directory, application and staff queues added; connected browser and device testing pending. |
-| 5 | Backend functionality | Partial: community, journal, provider and moderation migrations present; local database passed at a9ca55e; additional role assertions retesting. |
-| 6 | Community privacy and publishing | Local pass: run 51647956648; hosted two-account checks remain. |
-| 7 | Notifications and moderation | In-app response preferences and moderation staff UI exist; push, private messages/inquiries, followed-discussion notifications and operating procedures remain. |
-| 8 | Encrypted private journal | Native crypto and owner-only envelope tested; recovery on another physical device, biometric lock/recovery, key rotation and secure web storage remain. |
-| 9 | Database migrations | Nine migrations passed clean disposable startup on a9ca55e; added account-guard tests retesting. |
-| 10 | Hosted development database configuration | Blocked on authorized development project connection and application of reviewed migrations. |
-| 11 | Database acceptance | All nine migrations and five suites passed on a9ca55e; new account-guard assertions had a test delimiter error, repaired at 38812fd, retesting. |
-| 12 | App-to-server connection | Local connected browser workflow added; first runner hit CLI format incompatibility, corrective retry. Hosted URL/key and redirect configuration outstanding. |
-| 13 | Navigation/routing | Five-tab and provider guest browser journeys pass; web PKCE redirect and in-app Vent confirmation corrections added; connected journey pending. |
-| 14 | Account access/recovery | Screens and domain tests pass; actual mail and recovery flow planned in local CI; hosted inbox and physical iPhone pending. |
-| 15 | TypeScript/application compilation | Pass: run 51649894777; 41/41 tests, config and iOS JS export. |
-| 16 | Automated integration | 41/41 application tests, three guest browser journeys; connected browser and new SQL role assertions pending. |
-| 17 | Test environment preparation | Disposable database and browser workflows present; new CLI supports config.jsonc, corrective conversion added; hosted preview outstanding. |
-| 18 | Live preview/iPhone | Web export/browser passed. No hosted preview update, signing or physical installation yet. |
+| 1 | Repository inspection | Root Expo Router and root migrations authoritative; preserve canonical branch and main. |
+| 2 | Original source reconciliation | Available files/archives cross-referenced and interactions restored; exact 35-file collection remains incomplete. |
+| 3 | Dependency security | Expo SDK 58, reproducible lockfile, zero npm audit findings at verified baseline; scoped fingerprint override tested. Continue monitoring. |
+| 4 | Application integration | Community, profile, activity, followed discussions, member messages, provider directory, applications, structured requests, journal, and staff review integrated; local/CI acceptance. |
+| 5 | Backend functionality | Fifteen development migrations; disposable full SQL and connected browser passed. Hosted configuration remains deferred. |
+| 6 | Community privacy/publishing | Audience invitations, immutable identity, owner edits, typed/nested responses, mute/block visibility and reporting covered by disposable SQL tests. Hosted multi-account verification remains. |
+| 7 | Notifications/moderation | Response preferences, private followed discussions, message/provider activity, role-gated queues and audit actions. External delivery and real moderation operations deferred. |
+| 8 | Encrypted journal | Native client-side authenticated encryption, owner-only envelopes, recovery, foreground-lock hardening and paginated local search. Secure web key storage and physical-device/recovery verification remain. |
+| 9 | Database migrations | Fifteen ordered development migrations passed disposable full startup; do not apply to hosted systems without authorization. |
+| 10 | Hosted database configuration | Deferred pending explicit authorization and reviewed configuration, backup/restore rehearsal. |
+| 11 | Database acceptance | Full disposable Supabase permission/contract suite passed SDK 58 baseline. Added pagination regression with equal timestamps and cross-owner checks; Seven isolated SQL suites passed locally; confirm in fresh full Supabase CI. |
+| 12 | App-to-server connection | Connected disposable browser passed real local signup, verification, profile, community and password recovery. Hosted credentials/redirects and real mail remain. |
+| 13 | Navigation/routing | Five-tab and provider navigation, focused web scene accessibility, corrected sign-out, optional check-in and mobile browser tests; physical-device and manual demo review remain. |
+| 14 | Account access/recovery | Fictional registration/sign-in/recovery and real disposable auth checked; physical phone and real inbox remain. |
+| 15 | TypeScript/bundling | SDK 58 CI: 56/56 tests, TypeScript and iOS export passed at baseline. Follow-up local: 60/60 unit tests, TypeScript and iOS export passed. |
+| 16 | Automated integration | SDK 58: 11 offline journeys + connected disposable workflow passed. Follow-up local: all 12 offline journeys passed, including check-in and checked-state regression; connected browser skipped without isolated service configuration. |
+| 17 | Test environment | Disposable database/mail catcher and browser CI. Reproducible npm ci; avoid repeated external rate-limit retries. |
+| 18 | Preview/iPhone | Canonical Vercel demo deployed successfully. Native JS/Hermes bundle exported; signed installation or physical iPhone test remains unverified. |
 
-## Evidence
-- Baseline database: https://github.com/marven8/Vulnerable/actions/runs/51647956648 (pass)
-- Provider app: https://github.com/marven8/Vulnerable/actions/runs/51649413898 (39 tests passed)
-- Updated app: https://github.com/marven8/Vulnerable/actions/runs/51649894777 (41 tests passed)
-- Updated guest browser: https://github.com/marven8/Vulnerable/actions/runs/51649894806 (pass)
-- First connected workflow: https://github.com/marven8/Vulnerable/actions/runs/51649894735 (setup error before any authenticated tests; corrected, not counted as a pass)
-- PR 2 is registration; PR 3 is the stacked integration branch. Both require reviewer/user merge. No deployment, production migration or signed build performed.
+## Baseline evidence
+
+- Application CI (56 unit tests, TypeScript, zero audit findings, iOS bundle): https://github.com/marven8/Vulnerable/actions/runs/51794783870
+- Offline browser: https://github.com/marven8/Vulnerable/actions/runs/51794783836
+- Database privacy: https://github.com/marven8/Vulnerable/actions/runs/51794783838
+- Connected browser: https://github.com/marven8/Vulnerable/actions/runs/51794783869
+- Canonical Vercel deployment: https://vercel.com/vulner/vulnerable/HASW6zxDxno4ZeAW27LgBCv6VEY8
+
+## Follow-up local verification
+
+- 60 unit/regression tests, TypeScript, web export, iOS bundle export, 12 offline browser journeys and seven isolated SQL suites passed. The connected browser journey requires the disposable service configuration and was skipped locally.
+- Initial Home check-in test detected a missing browser checked state; explicit aria-checked across radio and checkbox controls corrected it, and the full suite passed.
+- No signed iPhone installation, hosted service, or real email was tested in this pass.
+
+## Deferred release gates
+
+- Hosted Supabase configuration and approved migration plan, verified backups, isolated restore rehearsal, monitoring and rollback instructions.
+- Real email delivery and redirect verification; real authenticated multi-device and physical iOS/Android acceptance.
+- Native journal device recovery, key lifecycle/recovery, screen exposure and biometric/passcode evaluation; reviewed secure browser key storage before enabling web journal.
+- Scoped delivery and server-side metadata stripping of private profile photos.
+- Operational provider verification, scheduling if approved, support and moderation staffing, incident response, retention/privacy and legal reviews.
+- External notifications and any actual professional/messaging service delivery beyond the connected development simulation.
+- Native signing, app-store approval and release authorization; payment/subscriptions only if needed and explicitly approved.
+
+No production data or live services were changed. Readiness percentages are planning estimates, not certified test scores.

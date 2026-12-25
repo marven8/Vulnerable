@@ -10,7 +10,7 @@ const choices: { value: IdentityMode; title: string; detail: string }[] = [
 ];
 export function IdentityModePicker({ value, onChange }: { value: IdentityMode; onChange: (v: IdentityMode) => void }) {
   return <View style={{ gap: spacing.sm }}>
-    {choices.map(choice => <Pressable key={choice.value} accessibilityRole="radio" accessibilityState={{ checked: value === choice.value }} onPress={() => onChange(choice.value)}
+    {choices.map(choice => <Pressable key={choice.value} accessibilityRole="radio" accessibilityState={{ checked: value === choice.value }} aria-checked={value === choice.value} onPress={() => onChange(choice.value)}
       style={{ padding: spacing.md, borderRadius: 14, borderWidth: 1, borderColor: value === choice.value ? colors.purple : colors.border, backgroundColor: value === choice.value ? colors.lavender : colors.white }}>
       <Text style={{ color: colors.dark, fontWeight: "700" }}>{value === choice.value ? "● " : "○ "}{choice.title}</Text>
       <Text style={{ color: colors.muted, marginTop: 4 }}>{choice.detail}</Text>

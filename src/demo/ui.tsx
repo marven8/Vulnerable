@@ -9,7 +9,7 @@ export function Button({title,onPress,primary=false,disabled=false}:{title:strin
  return <Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={onPress} style={[s.button,primary&&s.primary,disabled&&{opacity:.5}]}><Text style={[s.buttonText,primary&&s.primaryText]}>{title}</Text></Pressable>;
 }
 export function Choice({title,selected,onPress,checkbox=false}:{title:string;selected:boolean;onPress:()=>void;checkbox?:boolean}){
- return <Pressable accessibilityRole={checkbox?"checkbox":"radio"} accessibilityLabel={title} accessibilityState={{checked:selected}} onPress={onPress} style={[s.button,selected&&s.selected]}><Text style={s.buttonText}>{selected?"✓ ":""}{title}</Text></Pressable>;
+ return <Pressable accessibilityRole={checkbox?"checkbox":"radio"} accessibilityLabel={title} accessibilityState={{checked:selected}} aria-checked={selected} onPress={onPress} style={[s.button,selected&&s.selected]}><Text style={s.buttonText}>{selected?"✓ ":""}{title}</Text></Pressable>;
 }
 export function Field({label,value,onChange,max=100,multiline=false}:{label:string;value:string;onChange:(v:string)=>void;max?:number;multiline?:boolean}){
  return <View style={{gap:4}}><Text style={s.buttonText}>{label}</Text><TextInput accessibilityLabel={label} value={value} onChangeText={onChange} maxLength={max} multiline={multiline} style={[s.input,multiline&&s.multiline]} autoCorrect={false}/></View>;

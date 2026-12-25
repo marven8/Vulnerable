@@ -111,7 +111,7 @@ export default function RegisterScreen() {
         {errors.confirmPassword ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{errors.confirmPassword}</Text> : null}
         <Pressable onPress={() => setShowPassword(v => !v)} accessibilityRole="button"><Text style={linkStyle}>{showPassword ? "Hide passwords" : "Show passwords"}</Text></Pressable>
       </View>
-      <Pressable onPress={() => setAcceptedTerms(v => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: acceptedTerms }} style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, padding: spacing.md, backgroundColor: colors.white, borderRadius: 12, borderWidth: 1, borderColor: acceptedTerms ? colors.purple : colors.border }}>
+      <Pressable onPress={() => setAcceptedTerms(v => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: acceptedTerms }} aria-checked={acceptedTerms} style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, padding: spacing.md, backgroundColor: colors.white, borderRadius: 12, borderWidth: 1, borderColor: acceptedTerms ? colors.purple : colors.border }}>
         <Text style={{ color: colors.purple, fontSize: 20, fontWeight: "800" }}>{acceptedTerms ? "☑" : "□"}</Text>
         <Text style={{ color: colors.dark, flex: 1, lineHeight: 22 }}>I agree to the Terms of Service and acknowledge the Privacy Notice.</Text>
       </Pressable>
