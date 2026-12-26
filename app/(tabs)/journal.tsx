@@ -13,9 +13,9 @@ import {createJournalSessionFence} from "../../src/journal-session";
 import {mergeJournalPage,type JournalCursor} from "../../src/journal-pages";
 function Button({title,onPress,disabled=false}:{title:string;onPress:()=>void;disabled?:boolean}){return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.button,disabled&&{opacity:0.55}]}><Text style={s.label}>{title}</Text></Pressable>;}
 function JournalScreen(){
- const {user,loading,demoActive}=useAuth();
+ const {user,loading,demoActive,demoAccountId}=useAuth();
  if(loading)return <ActivityIndicator color={colors.purple}/>;
- if(demoActive)return <DemoJournal/>;
+ if(demoActive)return <DemoJournal key={demoAccountId??"practice"}/>;
  if (!user) return <View style={s.content}><Text accessibilityRole="header" style={s.heading}>Your journal is private</Text><Text style={s.body}>Sign in to open your journal space. Your reflections are not part of your public profile.</Text><Button title="Sign in" onPress={()=>router.push("/sign-in?returnTo=/(tabs)/journal" as never)}/><Button title="Create an account" onPress={()=>router.push("/register")}/></View>;
  if(Platform.OS==="web")return <JournalPreview/>;
  return <JournalGate key={user.id} owner={user.id}/>;

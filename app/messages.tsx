@@ -11,7 +11,7 @@ import {CollectionControls} from "../src/CollectionControls";
 import {usePagedCollection} from "../src/use-paged-collection";
 import {collectionAccessLost,type CollectionCursor} from "../src/collection-pages";
 
-export default function Messages(){const {user,loading,demoActive}=useAuth();if(loading)return <ActivityIndicator/>;if(demoActive)return <DemoMessages/>;if(!user)return <Screen title="Member messages" warning="Sign in to manage your message requests."><Button title="Sign in" onPress={()=>router.push("/sign-in")}/></Screen>;return <ConnectedMessages key={user.id} actor={user.id}/>;}
+export default function Messages(){const {user,loading,demoActive,demoAccountId}=useAuth();if(loading)return <ActivityIndicator/>;if(demoActive)return <DemoMessages key={demoAccountId??"practice"}/>;if(!user)return <Screen title="Member messages" warning="Sign in to manage your message requests."><Button title="Sign in" onPress={()=>router.push("/sign-in")}/></Screen>;return <ConnectedMessages key={user.id} actor={user.id}/>;}
 const warning="Account-restricted messages are not end-to-end encrypted. Do not share confidential health information, passwords, or identifying documents. This is not monitored emergency support. A reported message may be reviewed by an authorized moderator.";
 function ConnectedMessages({actor}:{actor:string}){
  const [selected,setSelected]=useState<string|null>(null);

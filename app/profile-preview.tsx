@@ -7,7 +7,7 @@ import type { PublicProfile } from "../src/profile-identity";
 import { colors, spacing } from "../src/theme";
 
 export default function ProfilePreviewScreen() {
-  const { user, loading: authLoading, demoActive } = useAuth();
+  const { user, loading: authLoading, demoActive ,demoAccountId}=useAuth();
   const userId = user?.id;
   const [preview, setPreview] = useState<{ userId: string; profile: PublicProfile | null; failed: boolean } | null>(null);
   useEffect(() => {
@@ -28,7 +28,7 @@ export default function ProfilePreviewScreen() {
     })();
     return () => { active = false; };
   }, [userId]);
-  if(demoActive)return <DemoProfilePreview/>;
+  if(demoActive)return <DemoProfilePreview key={demoAccountId??"practice"}/>;
   if (authLoading || (supabase && userId && preview?.userId !== userId)) return <ActivityIndicator color={colors.purple} />;
   if (!userId || !supabase) return <View style={{ padding: spacing.lg }}><Text style={{ color: colors.dark }}>Sign in to preview your public profile.</Text></View>;
   if (preview?.failed) return <View style={{ padding: spacing.lg }}><Text style={{ color: colors.dark }}>Could not load your preview. Check your connection and reopen this screen.</Text></View>;

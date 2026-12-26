@@ -17,9 +17,9 @@ import {RESPONSE_TYPES,RESPONSE_LABELS,type ResponseType,type SavedDraft,type Dr
 import {colors,spacing,radius} from "../../src/theme";
 
 function VentScreen(){
- const {user,loading,demoActive}=useAuth();
+ const {user,loading,demoActive,demoAccountId}=useAuth();
  if(loading)return <View style={s.content}><Text>Checking your session…</Text></View>;
- if(demoActive)return <DemoVent/>;
+ if(demoActive)return <DemoVent key={demoAccountId??"practice"}/>;
  return <VentComposer key={user?.id??"guest"} actor={user?.id??null}/>;
 }
 function VentComposer({actor}:{actor:string|null}){

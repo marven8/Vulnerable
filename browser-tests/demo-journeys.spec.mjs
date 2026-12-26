@@ -62,7 +62,7 @@ test("draft and limited post, simulated invitation, visibility and removal",asyn
  await expect(page.getByText("No matching conversations.",{exact:true}).filter({visible:true})).toBeVisible();
  await expect(page.getByText("Fictional practice story",{exact:true}).filter({visible:true})).toHaveCount(0);
 });
-test("journal create, favorite, edit, search, delete and session reset",async({page})=>{
+test("journal create, favorite, edit, search, delete and reload",async({page})=>{
  await enter(page);await button(page,"Open your journal").click();
  await button(page,"Write a journal entry").click();
  await page.getByLabel("Entry title (optional)").fill("Practice reflection");
@@ -72,7 +72,7 @@ test("journal create, favorite, edit, search, delete and session reset",async({p
  await page.getByRole("radio",{name:"Gratitude",exact:true}).click();
  await expect(page.getByRole("radio",{name:"Gratitude",exact:true})).toBeChecked();
  await page.getByRole("switch",{name:"Autosave practice draft",exact:true}).click();
- await expect(page.getByText("Practice writing autosaved in session memory.",{exact:true})).toBeVisible();
+ await expect(page.getByText("Practice writing autosaved.",{exact:true})).toBeVisible();
  await button(page,"Save practice entry").click();
  await page.getByLabel("Search journal entries").fill("Practice reflection");
  await expect(page.getByText("Practice reflection",{exact:true})).toBeVisible();
@@ -90,7 +90,7 @@ test("journal create, favorite, edit, search, delete and session reset",async({p
 test("profile preview and fictional professional directory without staff access",async({page})=>{
  await enter(page);await button(page,"Manage your profile").click();
  await button(page,"Save demo profile").click();
- await expect(page.getByText("Demo profile saved in session memory.",{exact:true})).toBeVisible();
+ await expect(page.getByText("Demo profile saved.",{exact:true})).toBeVisible();
  await button(page,"Preview saved profile").click();
  await expect(page.getByText("This profile is hidden by its visibility setting.",{exact:true})).toBeVisible();
  await page.goBack();
@@ -276,4 +276,32 @@ test("demo build exposes its revision and never contacts dummy backend",async({p
  await enter(page);await button(page,"Manage your profile").click();await button(page,"Demo help and support").click();
  await expect(page.getByText("Demo build:",{exact:false})).toBeVisible();
  expect(requests).toEqual([]);
+});
+
+test("saved practice accounts retain independent profiles and journals and share community posts",async({page})=>{
+ await page.setViewportSize({width:390,height:844});await enter(page);
+ await button(page,"Manage your profile").click();
+ await page.getByLabel("Fictional display name",{exact:true}).fill("Fictional Alice");
+ await button(page,"Save demo profile").click();
+ await page.goto("/journal");await button(page,"Write a journal entry").click();
+ await page.getByLabel("Entry title (optional)").fill("Alice practice journal");
+ await page.getByLabel("Fictional journal entry").fill("Fictional private reflection");
+ await button(page,"Save practice entry").click();
+ await page.goto("/vent");await page.getByLabel("Post title (optional)").fill("Shared fictional post");
+ await page.getByLabel("Write your thoughts").fill("A sample community post.");
+ await page.getByRole("radio",{name:"Community",exact:true}).click();
+ await page.getByRole("checkbox",{name:"Support",exact:true}).click();
+ await button(page,"Preview my post").click();await button(page,"Publish practice post").click();
+ await page.goto("/");await button(page,"Create another practice account").click();
+ await button(page,"Fill practice account details").click();await page.getByRole("checkbox").click();await button(page,"Submit registration").click();
+ await expect(button(page,"Exit demo")).toBeVisible();
+ await page.goto("/journal");await expect(page.getByText("Your entries (0)",{exact:true})).toBeVisible();
+ await page.goto("/explore");await page.getByLabel("Search conversations").fill("Shared fictional post");
+ await button(page,"Open conversation").click();await page.getByRole("radio",{name:"Support",exact:true}).click();
+ await page.getByLabel("Write response").fill("Second account response");await button(page,"Send practice response").click();
+ await page.goto("/");await button(page,"Switch practice account").click();await button(page,"Use member@example.test").click();
+ await expect(button(page,"Exit demo")).toBeVisible();await page.reload();
+ await page.goto("/profile");await expect(page.getByLabel("Fictional display name",{exact:true})).toHaveValue("Fictional Alice");
+ await page.goto("/journal");await expect(page.getByText("Alice practice journal",{exact:true})).toBeVisible();
+ await page.goto("/explore");await page.getByLabel("Search conversations").fill("Shared fictional post");await button(page,"Open conversation").click();await expect(page.getByText("Second account response",{exact:true})).toBeVisible();
 });

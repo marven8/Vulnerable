@@ -3,6 +3,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { router, useLocalSearchParams } from "expo-router";
 import {DEMO_EMAIL,DEMO_PASSWORD,demoCredentialsValid} from "../src/demo/domain";
 import { useAuth } from "../src/auth-context";
+import {useDemo} from "../src/demo/context";
 import { supabase } from "../src/supabase";
 import { safeReturnPath } from "../src/account-access";
 import { colors, spacing } from "../src/theme";
@@ -12,6 +13,7 @@ const link = { color: colors.purple, fontWeight: "700" as const };
 
 export default function SignInScreen() {
   const { enterDemo } = useAuth();
+  const {open,workspace,lastEmail,storageNotice}=useDemo();
   const params = useLocalSearchParams<{ returnTo?: string }>();
   const returnTo = safeReturnPath(params.returnTo);
   const [email, setEmail] = useState("");
@@ -22,7 +24,7 @@ export default function SignInScreen() {
 
   const submit = async () => {
     if (!email.trim() || !password) { setError("Enter your email address and password."); return; }
-    if (!supabase) { if(!demoCredentialsValid(email,password)){setError("Use the supplied fictional practice details, not real credentials.");return;} setPassword("");enterDemo();router.replace(returnTo as never);return; }
+    if (!supabase) { if(!demoCredentialsValid(email,password)){setError("Use the supplied fictional practice details, not real credentials.");return;} const issue=open(email,"sign-in");if(issue){setError(issue);return;}setPassword("");router.replace(returnTo as never);return; }
     setBusy(true); setError("");
     try {
       const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
@@ -37,11 +39,13 @@ export default function SignInScreen() {
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, flexGrow: 1, justifyContent: "center" }}>
       <Pressable onPress={() => router.replace("/(tabs)" as never)}><Text style={link}>← Back to The Vulnerable</Text></Pressable>
       {!supabase && <View style={{ padding: spacing.md, backgroundColor: colors.lavender, borderRadius: 12, gap: 10 }}>
-        <Text style={{ color: colors.dark }}>Demo sign-in. Use fictional practice details. No real credentials are checked or stored.</Text>
-        <Text style={{color:colors.dark,fontWeight:"700"}}>Practice email: {DEMO_EMAIL}</Text>
+        <Text style={{ color: colors.dark }}>Demo sign-in. Return to a saved fictional account. All accounts use the supplied practice password. No real credentials are checked or stored.</Text>
+        <Text style={{color:colors.dark,fontWeight:"700"}}>Practice email: {lastEmail}</Text>
         <Text style={{color:colors.dark,fontWeight:"700"}}>Practice password: {DEMO_PASSWORD}</Text>
-        <Text style={{color:colors.dark}}>Tap the button below to fill every field. Do not use your real password.</Text>
-        <Pressable accessibilityRole="button" onPress={()=>{setEmail(DEMO_EMAIL);setPassword(DEMO_PASSWORD);setError("");}}><Text style={{color:colors.white,fontWeight:"800",backgroundColor:colors.purple,padding:14,borderRadius:12,textAlign:"center"}}>Fill practice sign-in details</Text></Pressable>
+        <Text style={{color:colors.dark}}>Select a saved account or fill the suggested details. Do not use your real password.</Text>
+        <Pressable accessibilityRole="button" onPress={()=>{setEmail(lastEmail);setPassword(DEMO_PASSWORD);setError("");}}><Text style={{color:colors.white,fontWeight:"800",backgroundColor:colors.purple,padding:14,borderRadius:12,textAlign:"center"}}>Fill practice sign-in details</Text></Pressable>
+        {workspace.accounts.length>0&&<View style={{gap:8}}><Text style={{color:colors.dark,fontWeight:"800"}}>Saved practice accounts on this browser</Text>{workspace.accounts.map(account=><Pressable key={account.id} accessibilityRole="button" onPress={()=>{const issue=open(account.email,"sign-in");if(issue){setError(issue);return;}router.replace(returnTo as never);}}><Text style={{color:colors.dark,fontWeight:"700",padding:10,borderRadius:8,backgroundColor:colors.white}}>Use {account.email}</Text></Pressable>)}</View>}
+        {!!storageNotice&&<Text accessibilityRole="alert" style={{color:colors.danger}}>{storageNotice}</Text>}
         <Pressable accessibilityRole="button" onPress={() => { enterDemo(); router.replace(returnTo as never); }}><Text style={{ color: colors.dark, fontWeight: "800" }}>Enter demo account</Text></Pressable>
       </View>}
       <View style={{ gap: 7 }}>
@@ -50,7 +54,7 @@ export default function SignInScreen() {
       </View>
       <View style={{ gap: 7 }}>
         <Text style={{ color: colors.dark, fontWeight: "700" }}>Email address</Text>
-        <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType={supabase?"emailAddress":"none"} autoComplete={supabase?"email":"off"} accessibilityLabel="Email address" placeholder={supabase?"you@example.com":DEMO_EMAIL} style={input} />
+        <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType={supabase?"emailAddress":"none"} autoComplete={supabase?"email":"off"} accessibilityLabel="Email address" placeholder={supabase?"you@example.com":lastEmail} style={input} />
       </View>
       <View style={{ gap: 7 }}>
         <Text style={{ color: colors.dark, fontWeight: "700" }}>Password</Text>

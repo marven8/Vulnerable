@@ -13,7 +13,7 @@ import {colors} from "../src/theme";
 import {usePagedCollection} from "../src/use-paged-collection";
 import {CollectionControls} from "../src/CollectionControls";
 import type {CollectionCursor} from "../src/collection-pages";
-export default function ProviderDirectory(){const {user,loading,demoActive}=useAuth();if(loading)return <ActivityIndicator color={colors.purple}/>;if(demoActive)return <DemoDirectory/>;return <Directory key={user?.id??"guest"} actor={user?.id??null}/>;}
+export default function ProviderDirectory(){const {user,loading,demoActive,demoAccountId}=useAuth();if(loading)return <ActivityIndicator color={colors.purple}/>;if(demoActive)return <DemoDirectory key={demoAccountId??"practice"}/>;return <Directory key={user?.id??"guest"} actor={user?.id??null}/>;}
 function Directory({actor}:{actor:string|null}){
  const [category,setCategory]=useState<ProviderCategory|null>(null),[query,setQuery]=useState(""),[search,setSearch]=useState(""),[accepting,setAccepting]=useState(false),[saved,setSaved]=useState(false) ,[error,setError]=useState(""),[refresh,setRefresh]=useState(0),[busy,setBusy]=useState(false);
  const [request,setRequest]=useState<string|null>(null),[kind,setKind]=useState<RequestKind>("availability"),[time,setTime]=useState<TimePreference>("flexible");

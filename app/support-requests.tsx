@@ -9,7 +9,7 @@ import {CollectionControls} from "../src/CollectionControls";
 import type {CollectionCursor} from "../src/collection-pages";
 import {supportRequests} from "../src/provider-request-service";
 import {REQUEST_KINDS,TIME_PREFERENCES,canTransition,type ProviderRequest,type RequestSettings,type RequestStatus} from "../src/provider-request-domain";
-export default function SupportRequests(){const {user,loading,demoActive}=useAuth();if(loading)return <ActivityIndicator/>;if(demoActive)return <DemoSupportRequests/>;if(!user)return <Screen title="Support requests" warning="Sign in to view your own requests."><Button title="Sign in" onPress={()=>router.push("/sign-in")}/></Screen>;return <Connected key={user.id} actor={user.id}/>;}
+export default function SupportRequests(){const {user,loading,demoActive,demoAccountId}=useAuth();if(loading)return <ActivityIndicator/>;if(demoActive)return <DemoSupportRequests key={demoAccountId??"practice"}/>;if(!user)return <Screen title="Support requests" warning="Sign in to view your own requests."><Button title="Sign in" onPress={()=>router.push("/sign-in")}/></Screen>;return <Connected key={user.id} actor={user.id}/>;}
 function Connected({actor}:{actor:string}){
  const [prefs,setPrefs]=useState<RequestSettings|null>(null),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0),[confirm,setConfirm]=useState<string|null>(null),[loading,setLoading]=useState(true), [prefsError,setPrefsError]=useState("");
  const lock=useRef(false),mounted=useRef(false);useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);

@@ -11,9 +11,9 @@ import {RESPONSE_TYPES,RESPONSE_LABELS,type Invitation,type CommunityBlock,type 
 import {colors,spacing,radius} from "../src/theme";
 
 export default function CommunitySettings(){
- const {user,loading,demoActive}=useAuth();
+ const {user,loading,demoActive,demoAccountId}=useAuth();
  if(loading)return <ActivityIndicator color={colors.purple}/>;
- if(demoActive)return <DemoSettings/>;
+ if(demoActive)return <DemoSettings key={demoAccountId??"practice"}/>;
  if(!user)return <View style={s.content}><Text style={s.label}>Sign in to manage community access and notifications.</Text><Pressable onPress={()=>router.push("/sign-in")}><Text style={s.label}>Sign in</Text></Pressable></View>;
  return <Settings key={user.id} actor={user.id}/>;
 }

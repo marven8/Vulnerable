@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, Sc
 import { router } from "expo-router";
 import {DEMO_EMAIL,DEMO_PASSWORD,demoCredentialsValid} from "../src/demo/domain";
 import { useAuth } from "../src/auth-context";
+import {useDemo} from "../src/demo/context";
 import { supabase } from "../src/supabase";
 import { colors, spacing } from "../src/theme";
 import { REGISTRATION_POLICY_VERSION, validateRegistration } from "../src/registration";
@@ -15,6 +16,7 @@ const linkStyle = { color: colors.purple, fontWeight: "700" as const, textDecora
 
 export default function RegisterScreen() {
   const { enterDemo } = useAuth();
+  const {open,nextEmail,storageNotice}=useDemo();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -32,7 +34,8 @@ export default function RegisterScreen() {
     setErrors({});
     if (!supabase) {
       if (!demoCredentialsValid(email,password)) { setErrors({form:"For practice, use a fictional @example.test email and the supplied practice password. No real credentials."}); return; }
-      setPassword("");setConfirmPassword("");enterDemo();router.replace("/(tabs)");return;
+      const issue=open(email,"register");if(issue){setErrors({form:issue});return;}
+      setPassword("");setConfirmPassword("");router.replace("/(tabs)");return;
     }
     submittingRef.current = true;
     setSubmitting(true);
@@ -86,11 +89,12 @@ export default function RegisterScreen() {
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>
       <Pressable onPress={() => router.back()}><Text style={{ color: colors.purple, fontWeight: "700" }}>← Back</Text></Pressable>
       {!supabase && <View style={{ padding: spacing.md, backgroundColor: colors.lavender, borderRadius: 12, gap: 10 }}>
-        <Text style={{ color: colors.dark }}>Demo registration: use a fictional @example.test address and the supplied practice password. Nothing is sent; no account or password is stored.</Text>
-        <Text style={{color:colors.dark,fontWeight:"700"}}>Practice email: {DEMO_EMAIL}</Text>
+        <Text style={{ color: colors.dark }}>Create a fictional account saved in this browser. Use an unused @example.test address and the supplied practice password. No real password is stored or checked.</Text>
+        <Text style={{color:colors.dark,fontWeight:"700"}}>Suggested new email: {nextEmail}</Text>
         <Text style={{color:colors.dark,fontWeight:"700"}}>Practice password: {DEMO_PASSWORD}</Text>
-        <Text style={{color:colors.dark}}>Tap the button below to fill every field. Do not use your real password.</Text>
-        <Pressable accessibilityRole="button" onPress={()=>{setEmail(DEMO_EMAIL);setPassword(DEMO_PASSWORD);setConfirmPassword(DEMO_PASSWORD);setErrors({});}}><Text style={{color:colors.white,fontWeight:"800",backgroundColor:colors.purple,padding:14,borderRadius:12,textAlign:"center"}}>Fill practice account details</Text></Pressable>
+        <Text style={{color:colors.dark}}>Create one account for each fictional member you want to test. Sign out and return to any saved account.</Text>
+        <Pressable accessibilityRole="button" onPress={()=>{setEmail(nextEmail);setPassword(DEMO_PASSWORD);setConfirmPassword(DEMO_PASSWORD);setErrors({});}}><Text style={{color:colors.white,fontWeight:"800",backgroundColor:colors.purple,padding:14,borderRadius:12,textAlign:"center"}}>Fill practice account details</Text></Pressable>
+        {!!storageNotice&&<Text accessibilityRole="alert" style={{color:colors.danger}}>{storageNotice}</Text>}
         <Pressable accessibilityRole="button" onPress={() => { enterDemo(); router.replace("/(tabs)"); }}><Text style={{ color: colors.dark, fontWeight: "800" }}>Skip to interactive demo</Text></Pressable>
       </View>}
       <View style={{ gap: 7 }}>
@@ -99,7 +103,7 @@ export default function RegisterScreen() {
       </View>
       <View style={{ gap: 7 }}>
         <Text style={labelStyle}>Email address</Text>
-        <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType={supabase?"emailAddress":"none"} autoComplete={supabase?"email":"off"} accessibilityLabel="Email address" placeholder={supabase?"you@example.com":DEMO_EMAIL} style={inputStyle} />
+        <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType={supabase?"emailAddress":"none"} autoComplete={supabase?"email":"off"} accessibilityLabel="Email address" placeholder={supabase?"you@example.com":nextEmail} style={inputStyle} />
         {errors.email ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{errors.email}</Text> : null}
       </View>
       <View style={{ gap: 7 }}>

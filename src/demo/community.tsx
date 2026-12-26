@@ -6,7 +6,7 @@ import {RESPONSE_LABELS} from "../community-domain";
 import type {ResponseType} from "../community-domain";
 import type {IdentityMode} from "../profile-identity";
 import {EXPLORE_TOPICS} from "../recovered-screen-content";
-import {canRead,DEMO_TYPES,DEMO_MEMBERS,draftError,emptyDraft,labelFor,visiblePosts,visibleReplies,type Draft,type Post,type Viewer,type Reply} from "./domain";
+import {canRead,DEMO_TYPES,demoPeers,demoMemberLabel,demoPeerBlocked,draftError,emptyDraft,labelFor,visiblePosts,visibleReplies,type Draft,type Post,type Viewer,type Reply} from "./domain";
 import {useDemo} from "./context";
 import {Button,Choice,Field,Message,Screen,dateLabel,s} from "./ui";
 const TOPICS=[...EXPLORE_TOPICS,"Stress","Grief","Mental wellness"];
@@ -31,7 +31,7 @@ export function DemoExplore(){
  <Text style={s.sub}>Community conversations</Text><Field label="Search conversations" value={query} onChange={setQuery}/>
  <View style={s.row}>{[null,...TOPICS].map(t=><Choice key={t??"all"} title={t??"All topics"} selected={topic===t} onPress={()=>setTopic(t)}/>)}</View>
  <Text style={s.body}>Preview audience (read-only for other viewers)</Text>
- <View style={s.row}>{(["self","guest","river","hope"] as Viewer[]).map(v=><Choice key={v} title={v==="guest"?"Guest view":v==="self"?"My view":DEMO_MEMBERS[v]+" view"} selected={viewer===v} onPress={()=>setViewer(v)}/>)}</View>
+ <View style={s.row}>{(["self","guest","river","hope"] as Viewer[]).map(v=><Choice key={v} title={v==="guest"?"Guest view":v==="self"?"My view":demoMemberLabel(state,v)+" view"} selected={viewer===v} onPress={()=>setViewer(v)}/>)}</View>
  {rows.length===0&&<Text style={s.body}>No matching conversations.</Text>}
  {rows.map(p=><PostCard key={p.id} post={p}>{viewer==="self"&&<Button title="Open conversation" onPress={()=>openDemoPost(p.id)}/>}</PostCard>)}
  </Screen>;
@@ -76,7 +76,7 @@ export function DemoConversation({id}:{id:string}){
  const safety=(r:{author:Reply["author"]})=><View style={s.row}><Button title={state.muted.includes(r.author)?"Unmute member":"Mute member"} onPress={()=>{dispatch({kind:"safety",member:r.author,mode:"mute"});setNotice("Practice mute updated.");}}/><Button title={state.blocked.includes(r.author)?"Unblock member":"Block member"} onPress={()=>{dispatch({kind:"safety",member:r.author,mode:"block"});setNotice("Practice block updated.");}}/></View>;
  return <Screen title="Conversation">
  <Button title="Return to Explore" onPress={()=>router.replace("/(tabs)/explore")}/><PostCard post={p}>
- {p.author==="self"?<><Button title="Edit post" onPress={()=>editDemoPost(p.id)}/><Button title="Delete post" onPress={()=>setConfirm("post")}/>{p.audience==="limited"&&<><Text style={s.sub}>Invite a fictional member</Text>{(["river","hope"] as const).map(member=><Button key={member} title={"Invite "+DEMO_MEMBERS[member]} disabled={state.blocked.includes(member)||state.invites.some(i=>i.postId===p.id&&i.member===member&&["pending","accepted"].includes(i.status))} onPress={()=>dispatch({kind:"invite",postId:p.id,member})}/>)}<Button title="Manage practice invitations" onPress={()=>router.push("/community-settings")}/></>}</>:<><Button title={p.id in state.followed?"Unfollow discussion":"Follow discussion"} onPress={()=>{dispatch({kind:"followDiscussion",id:p.id,follow:!(p.id in state.followed)});setNotice(p.id in state.followed?"Discussion unfollowed.":"Following this fictional discussion.");}}/>{p.id in state.followed&&<Button title="Manage followed discussions" onPress={()=>router.navigate("/followed-discussions")}/>}<Button title="Report post" onPress={()=>report(p.id)}/>{safety(p)}</>}
+ {p.author==="self"?<><Button title="Edit post" onPress={()=>editDemoPost(p.id)}/><Button title="Delete post" onPress={()=>setConfirm("post")}/>{p.audience==="limited"&&<><Text style={s.sub}>Invite a fictional member</Text>{demoPeers(state).map(member=><Button key={member} title={"Invite "+demoMemberLabel(state,member)} disabled={demoPeerBlocked(state,member)||state.invites.some(i=>i.postId===p.id&&i.member===member&&["pending","accepted"].includes(i.status))} onPress={()=>dispatch({kind:"invite",postId:p.id,member})}/>)}<Button title="Manage practice invitations" onPress={()=>router.push("/community-settings")}/></>}</>:<><Button title={p.id in state.followed?"Unfollow discussion":"Follow discussion"} onPress={()=>{dispatch({kind:"followDiscussion",id:p.id,follow:!(p.id in state.followed)});setNotice(p.id in state.followed?"Discussion unfollowed.":"Following this fictional discussion.");}}/>{p.id in state.followed&&<Button title="Manage followed discussions" onPress={()=>router.navigate("/followed-discussions")}/>}<Button title="Report post" onPress={()=>report(p.id)}/>{safety(p)}</>}
  </PostCard>
  <Text style={s.sub}>Community responses</Text>
  {!rows.length&&<Text style={s.body}>No responses yet.</Text>}
