@@ -1,3 +1,4 @@
+import {useDemo} from "../../src/demo/context";
 import { withFocusedWebTab } from "../../src/focused-web-tab";
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -38,7 +39,8 @@ function HomeIcon({name, size, color}: {name: "notifications" | "person" | "chat
 }
 
 function HomeScreen() {
-  const { user, loading, demoActive, exitDemo, enterDemo } = useAuth();
+  const { user, loading, demoActive, demoAccountId, exitDemo, enterDemo } = useAuth();
+  const {workspace,storageNotice}=useDemo();
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   return <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -47,7 +49,7 @@ function HomeScreen() {
     <View style={[styles.card, {backgroundColor: colors.lavender}]}>
       <Text style={styles.cardTitle}>How’s your heart today?</Text>
       <Text style={styles.description}>A little moment just for you. Private, always optional.</Text>
-      {!loading&&(demoActive||user)&&<GentleCheckIn key={demoActive?"practice":user?.id} demo={demoActive}/>}
+      {!loading&&(demoActive||user)&&<GentleCheckIn key={demoActive?demoAccountId??"practice":user?.id} demo={demoActive}/>}
     </View>
     <View style={styles.tiles}><Pressable accessibilityRole="button" accessibilityLabel="Let it out" onPress={()=>router.push("/(tabs)/vent")} style={[styles.tile,{backgroundColor:colors.purple}]}><HomeIcon name="chatbubble" size={26} color={colors.white}/><Text style={[styles.cardTitle,{color:colors.white}]}>Let it out</Text><Text style={{color:colors.white,lineHeight:20}}>Your voice matters.</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="My journal" onPress={()=>router.push("/(tabs)/journal")} style={[styles.tile,{backgroundColor:colors.sage}]}><HomeIcon name="book" size={26} color={colors.dark}/><Text style={styles.cardTitle}>My journal</Text><Text style={{color:colors.dark,lineHeight:20}}>Your private space.</Text></Pressable></View>
     <View style={[styles.card, {backgroundColor: colors.white}]}>
@@ -55,7 +57,7 @@ function HomeScreen() {
       <Text style={styles.description}>{demoActive?"Try fictional community conversations and professional support discovery.":user?"Explore conversations and professional support categories when you are ready. You choose how you appear.":HOME_COPY.support}</Text>
       <Text style={styles.description}>You can participate anonymously or using a chosen identity.</Text>
     </View>
-    {demoActive && <View style={styles.card}><Text style={styles.cardTitle}>Demo mode</Text><Text style={styles.description}>Use fictional information only. No live account is connected. Demo content resets on exit or reload.</Text><Pressable accessibilityRole="button" onPress={exitDemo}><Text style={styles.linkText}>Exit demo</Text></Pressable></View>}
+    {demoActive && <View style={styles.card}><Text style={styles.cardTitle}>Demo mode</Text><Text style={styles.description}>Use fictional information only. Your saved practice account and activity stay in this browser.</Text><Text style={styles.description}>{workspace.accounts.find(a=>a.id===workspace.active)?.email}</Text>{!!storageNotice&&<Text accessibilityRole="alert" style={styles.description}>{storageNotice}</Text>}<Pressable accessibilityRole="button" onPress={()=>{exitDemo();router.push("/sign-in");}}><Text style={styles.linkText}>Switch practice account</Text></Pressable><Pressable accessibilityRole="button" onPress={()=>{exitDemo();router.push("/register");}}><Text style={styles.linkText}>Create another practice account</Text></Pressable><Pressable accessibilityRole="button" onPress={exitDemo}><Text style={styles.linkText}>Exit demo</Text></Pressable></View>}
     {!loading && !user && !demoActive && <>
     {!supabase&&<Pressable accessibilityRole="button" onPress={enterDemo} style={styles.button}><Text style={styles.buttonText}>Try interactive demo</Text></Pressable>}
     <Pressable accessibilityRole="button" onPress={() => router.push("/register")} style={styles.button}><Text style={styles.buttonText}>Create your account</Text></Pressable>

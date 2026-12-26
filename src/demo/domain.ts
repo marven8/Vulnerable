@@ -13,21 +13,31 @@ export function demoCredentialsValid(email: string, password: string) {
 }
 export const DEMO_TYPES: ResponseType[] = ["support", "perspective", "advice"];
 export const DEMO_MEMBERS = {self: "You (fictional)", river: "KindVoice", hope: "HopefulHeart"} as const;
-export type Member = keyof typeof DEMO_MEMBERS;
+export type AccountMember = `account-${number}`;
+export type Member = keyof typeof DEMO_MEMBERS | AccountMember;
+export type Peer = Exclude<Member,"self">;
+export type DemoProviderListing={id:string;name:string;category:ProviderCategory;focus:string;location:string;accepting:boolean};
+export type DemoProviderInboxItem={member:AccountMember;label:string;kind:RequestKind;time:TimePreference;status:RequestStatus};
+export type DemoMemberInfo={id:AccountMember;label:string;acceptsMessages:boolean};
+export const isAccountMember=(m:Member):m is AccountMember=>m.startsWith("account-");
+export function demoPeers(s:DemoState):Peer[]{return ["river","hope",...s.members.map(m=>m.id)];}
+export function demoMemberLabel(s:DemoState,m:Member){return isAccountMember(m)?s.members.find(x=>x.id===m)?.label??"Fictional member":DEMO_MEMBERS[m];}
+export function demoPeerBlocked(s:DemoState,m:Member){return s.blocked.includes(m)||s.blockedBy.includes(m);}
+export function demoCanRequest(s:DemoState,m:Peer){return !demoPeerBlocked(s,m)&&(!isAccountMember(m)||!!s.members.find(x=>x.id===m)?.acceptsMessages);}
 export type Viewer = Member | "guest";
 export type Draft = {title:string; body:string; topic:string|null; mode:IdentityMode; audience:PostAudience; allowed:ResponseType[]};
 export type Reply = {id:string; author:Member; label:string; body:string; type:ResponseType; parentId:string|null; createdAt:string};
 export type Post = Draft & {id:string; author:Member; label:string; status:"draft"|"published"|"removed"; createdAt:string; updatedAt:string; replies:Reply[]};
 export type Journal = {id:string; title:string; body:string; category:string; favorite:boolean; status:"draft"|"saved"; createdAt:string; updatedAt:string};
 export type DemoProfile = {username:string; displayName:string; bio:string; interests:string; topics:string; avatar:string; mode:IdentityMode; visibility:ProfileVisibility};
-type Invite = {id:string; postId:string; member:"river"|"hope"; status:"pending"|"accepted"|"declined"|"revoked"; incoming:boolean};
+type Invite = {id:string; postId:string; member:Peer; status:"pending"|"accepted"|"declined"|"revoked"; incoming:boolean};
 type Report = {id:string; target:string; kind:"community"|"message"; reason:string; status:"pending"|"dismissed"|"removed"; note?:string};
 type Notice = {id:string; postId:string; type:ResponseType; read:boolean};
 type Application = {name:string; category:ProviderCategory; focus:string; location:string; credential:string; accepting:boolean};
 type PracticeApplicationReview={status:"pending"|"approved"|"rejected"|"suspended";note:string};
-export type DemoMessageThread={member:"river"|"hope";incoming:boolean;status:"pending"|"accepted"|"declined"|"closed";messages:{id:string;body:string;isMine:boolean;reported:boolean;read:boolean;removed:boolean}[]};
+export type DemoMessageThread={member:Peer;incoming:boolean;status:"pending"|"accepted"|"declined"|"closed";messages:{id:string;body:string;isMine:boolean;reported:boolean;read:boolean;removed:boolean}[]};
 export type DemoState = {
-  next:number; posts:Post[]; journal:Journal[]; profile:DemoProfile; muted:Member[]; blocked:Member[];
+  next:number; members:DemoMemberInfo[]; blockedBy:Member[]; peerProviders:DemoProviderListing[]; providerInbox:DemoProviderInboxItem[]; posts:Post[]; journal:Journal[]; profile:DemoProfile; muted:Member[]; blocked:Member[];
   invites:Invite[]; reports:Report[]; prefs:Record<ResponseType,boolean>; notices:Notice[]; activityPrefs:{messages:boolean;providers:boolean}; followed:Record<string,string[]>;
   savedProviders:string[]; inquiries:string[]; inquiryDetails:Record<string,{kind:RequestKind;time:TimePreference;status:RequestStatus}>; application:Application|null; applicationReview:PracticeApplicationReview|null; practiceReset:"idle"|"requested"|"opened"|"completed"; messageOptIn:boolean; messageThreads:DemoMessageThread[];
 };
@@ -35,7 +45,7 @@ const stamp = "2026-01-01T12:00:00.000Z";
 export const emptyDraft: Draft = {title:"",body:"",topic:null,mode:"anonymous",audience:"limited",allowed:[]};
 export function createDemoState(): DemoState {
   return {
-    next:1, profile:{username:"demo_member",displayName:"Demo member",bio:"",interests:"",topics:"",avatar:"♡",mode:"anonymous",visibility:"private"},
+    next:1, members:[],blockedBy:[],peerProviders:[],providerInbox:[], profile:{username:"demo_member",displayName:"Demo member",bio:"",interests:"",topics:"",avatar:"♡",mode:"anonymous",visibility:"private"},
     posts:[
       {...emptyDraft,id:"sample-1",author:"river",label:"Anonymous",title:"Learning to take things one day at a time",body:"Some days are harder than others. I am learning that I do not have to figure everything out at once.",topic:"Personal growth",audience:"community",allowed:["support","perspective"],status:"published",createdAt:stamp,updatedAt:stamp,replies:[{id:"sample-reply",author:"hope",label:"HopefulHeart",body:"One day at a time is enough. You deserve patience with yourself.",type:"support",parentId:null,createdAt:stamp}]},
       {...emptyDraft,id:"sample-2",author:"hope",label:"HopefulHeart",title:"A reminder to be gentle with yourself",body:"We give other people so much understanding. Sometimes we need to give ourselves that same kindness.",topic:"Life changes",mode:"pseudonymous",audience:"community",allowed:[...DEMO_TYPES],status:"published",createdAt:stamp,updatedAt:stamp,replies:[]},
@@ -50,8 +60,8 @@ export function labelFor(profile:DemoProfile,mode:IdentityMode) {
 }
 export function canRead(s:DemoState,p:Post,viewer:Viewer="self") {
   if(p.status!=="published")return false;
-  if(viewer==="self" && s.blocked.includes(p.author))return false;
-  if(viewer!=="guest" && viewer!=="self" && p.author==="self" && s.blocked.includes(viewer))return false;
+  if(viewer==="self" && demoPeerBlocked(s,p.author))return false;
+  if(viewer!=="guest" && viewer!=="self" && p.author==="self" && demoPeerBlocked(s,viewer))return false;
   if(p.audience==="community"||p.author===viewer)return true;
   return s.invites.some(i=>i.postId===p.id&&i.status==="accepted"&&((viewer==="self"&&i.incoming)||(viewer===i.member&&!i.incoming)));
 }
@@ -60,7 +70,7 @@ export function visiblePosts(s:DemoState,viewer:Viewer="self",topic:string|null=
   return s.posts.filter(p=>canRead(s,p,viewer)&&(viewer!=="self"||!s.muted.includes(p.author))&&(!topic||p.topic===topic)&&(!q||[p.title,p.body,p.topic,p.label].join(" ").toLowerCase().includes(q)));
 }
 export function visibleReplies(s:DemoState,p:Post) {
-  const rows=p.replies.filter(r=>!s.blocked.includes(r.author)&&!s.muted.includes(r.author));
+  const rows=p.replies.filter(r=>!demoPeerBlocked(s,r.author)&&!s.muted.includes(r.author));
   return rows.filter(r=>!r.parentId||rows.some(parent=>parent.id===r.parentId&&parent.parentId===null));
 }
 export function draftError(d:Draft, publish:boolean) {
@@ -82,7 +92,7 @@ export type Action =
  | {kind:"safety";member:Member;mode:"mute"|"block"}
  | {kind:"report";target:string;reason:string}
  | {kind:"reviewReport";id:string;decision:"dismissed"|"removed";note:string}
- | {kind:"invite";postId:string;member:"river"|"hope"}
+ | {kind:"invite";postId:string;member:Peer}
  | {kind:"decide";id:string;status:"accepted"|"declined"|"revoked"}
  | {kind:"journal";entry:Omit<Journal,"createdAt"|"updatedAt">}
  | {kind:"deleteJournal";id:string}
@@ -91,6 +101,7 @@ export type Action =
  | {kind:"read";id:string}
  | {kind:"saveProvider";id:string}
  | {kind:"inquiry";id:string;requestKind?:RequestKind;time?:TimePreference}
+ | {kind:"providerReply";member:AccountMember;decision:"accepted"|"declined"}
  | {kind:"inquiryDecision";id:string;decision:Exclude<RequestStatus,"pending">}
  | {kind:"application";application:Application}
  | {kind:"applicationReview";decision:"approved"|"rejected"|"suspended";note:string}
@@ -98,11 +109,11 @@ export type Action =
  | {kind:"practiceResetOpen"}
  | {kind:"practiceResetFinish"}
  | {kind:"messageOpt";value:boolean}
- | {kind:"messageRequest";member:"river"|"hope";incoming:boolean}
- | {kind:"messageDecision";member:"river"|"hope";decision:"accepted"|"declined"|"closed"}
- | {kind:"messageSend";member:"river"|"hope";body:string;fixture?:boolean;read?:boolean}
- | {kind:"messageRead";member:"river"|"hope"}
- | {kind:"messageReport";member:"river"|"hope";id:string};
+ | {kind:"messageRequest";member:Peer;incoming:boolean}
+ | {kind:"messageDecision";member:Peer;decision:"accepted"|"declined"|"closed"}
+ | {kind:"messageSend";member:Peer;body:string;fixture?:boolean;read?:boolean}
+ | {kind:"messageRead";member:Peer}
+ | {kind:"messageReport";member:Peer;id:string};
 export function demoReducer(s:DemoState,a:Action):DemoState {
  const now=new Date().toISOString(), id="demo-"+s.next;
  switch(a.kind){
@@ -126,7 +137,7 @@ export function demoReducer(s:DemoState,a:Action):DemoState {
    const p=s.posts.find(p=>p.id===a.postId);
    const parent=p?.replies.find(r=>r.id===a.parentId);
    const author:Member=a.fixture?"hope":"self";
-   if(!p||!canRead(s,p,author)||!a.body.trim()||a.body.length>1000||!p.allowed.includes(a.type)||(a.parentId&&(!parent||parent.parentId!==null||s.blocked.includes(parent.author)||s.muted.includes(parent.author))))return s;
+   if(!p||!canRead(s,p,author)||!a.body.trim()||a.body.length>1000||!p.allowed.includes(a.type)||(a.parentId&&(!parent||parent.parentId!==null||demoPeerBlocked(s,parent.author)||s.muted.includes(parent.author))))return s;
    if(a.fixture&&((p.author!=="self"&&!(p.id in s.followed))||s.blocked.includes("hope")||s.muted.includes("hope")))return s;
    const reply:Reply={id,author,label:a.fixture?"HopefulHeart":labelFor(s.profile,a.mode),body:a.body.trim(),type:a.type,parentId:a.parentId,createdAt:now};
    const notice=a.fixture&&p.author==="self"&&s.prefs[a.type]?{id:id+"-notice",postId:p.id,type:a.type,read:false}:null;
@@ -146,10 +157,10 @@ export function demoReducer(s:DemoState,a:Action):DemoState {
    return {...s,reports,followed:a.decision==="removed"?Object.fromEntries(Object.entries(s.followed).filter(([id])=>id!==r.target)):s.followed,posts:a.decision==="removed"?s.posts.map(p=>p.id===r.target?{...p,status:"removed"}:{...p,replies:p.replies.filter(reply=>reply.id!==r.target&&reply.parentId!==r.target)}):s.posts};
   }
   case "invite":{
-   if(s.blocked.includes(a.member)||!s.posts.some(p=>p.id===a.postId&&p.author==="self"&&p.status==="published"&&p.audience==="limited")||s.invites.some(i=>i.postId===a.postId&&i.member===a.member&&["pending","accepted"].includes(i.status)))return s;
+   if(demoPeerBlocked(s,a.member)||!s.posts.some(p=>p.id===a.postId&&p.author==="self"&&p.status==="published"&&p.audience==="limited")||s.invites.some(i=>i.postId===a.postId&&i.member===a.member&&["pending","accepted"].includes(i.status)))return s;
    return {...s,next:s.next+1,invites:[...s.invites,{id,postId:a.postId,member:a.member,status:"pending",incoming:false}]};
   }
-  case "decide":return {...s,invites:s.invites.map(i=>i.id===a.id&&!s.blocked.includes(i.member)&&((i.status==="pending"&&a.status!=="revoked")||(!i.incoming&&["pending","accepted"].includes(i.status)&&a.status==="revoked"))?{...i,status:a.status}:i)};
+  case "decide":return {...s,invites:s.invites.map(i=>i.id===a.id&&!demoPeerBlocked(s,i.member)&&((i.status==="pending"&&a.status!=="revoked")||(!i.incoming&&["pending","accepted"].includes(i.status)&&a.status==="revoked"))?{...i,status:a.status}:i)};
   case "journal":{
    if(!a.entry.body.trim()&&!a.entry.title.trim())return s;
    const prev=s.journal.find(j=>j.id===a.entry.id);
@@ -162,6 +173,7 @@ export function demoReducer(s:DemoState,a:Action):DemoState {
   case "read":return {...s,notices:s.notices.map(n=>n.id===a.id?{...n,read:true}:n)};
   case "saveProvider":return {...s,savedProviders:s.savedProviders.includes(a.id)?s.savedProviders.filter(x=>x!==a.id):[...s.savedProviders,a.id]};
   case "inquiry":return s.inquiries.includes(a.id)?s:{...s,inquiries:[...s.inquiries,a.id],inquiryDetails:{...s.inquiryDetails,[a.id]:{kind:a.requestKind??"availability",time:a.time??"flexible",status:"pending"}}};
+  case "providerReply":return s;
   case "inquiryDecision":{const current=s.inquiryDetails[a.id];if(!current||!(current.status==="pending"||(current.status==="accepted"&&a.decision==="cancelled")))return s;return {...s,inquiryDetails:{...s.inquiryDetails,[a.id]:{...current,status:a.decision}}};}
   case "application":{
    if(s.applicationReview?.status==="suspended"||![a.application.name,a.application.focus,a.application.location,a.application.credential].every(x=>x.trim()))return s;
@@ -177,17 +189,17 @@ export function demoReducer(s:DemoState,a:Action):DemoState {
   case "practiceResetFinish":return s.practiceReset==="opened"?{...s,practiceReset:"completed"}:s;
   case "messageOpt":return {...s,messageOptIn:a.value};
   case "messageRequest":{
-   if(s.blocked.includes(a.member)||s.messageThreads.some(t=>t.member===a.member)||(a.incoming&&!s.messageOptIn))return s;
+   if(demoPeerBlocked(s,a.member)||(!a.incoming&&!demoCanRequest(s,a.member))||s.messageThreads.some(t=>t.member===a.member)||(a.incoming&&!s.messageOptIn))return s;
    return {...s,messageThreads:[...s.messageThreads,{member:a.member,incoming:a.incoming,status:"pending",messages:[]}]};
   }
-  case "messageDecision":return {...s,messageThreads:s.messageThreads.map(t=>t.member===a.member&&!s.blocked.includes(t.member)&&((t.status==="pending"&&["accepted","declined","closed"].includes(a.decision))||(t.status==="accepted"&&a.decision==="closed"))?{...t,status:a.decision}:t)};
+  case "messageDecision":return {...s,messageThreads:s.messageThreads.map(t=>t.member===a.member&&!demoPeerBlocked(s,t.member)&&((t.status==="pending"&&["accepted","declined","closed"].includes(a.decision))||(t.status==="accepted"&&a.decision==="closed"))?{...t,status:a.decision}:t)};
   case "messageSend":{
-   if(!a.body.trim()||a.body.length>1000||s.blocked.includes(a.member)||!s.messageThreads.some(t=>t.member===a.member&&t.status==="accepted"))return s;
+   if(!a.body.trim()||a.body.length>1000||demoPeerBlocked(s,a.member)||!s.messageThreads.some(t=>t.member===a.member&&t.status==="accepted"))return s;
    return {...s,next:s.next+1,messageThreads:s.messageThreads.map(t=>t.member===a.member?{...t,messages:[...t.messages,{id,body:a.body.trim(),isMine:!a.fixture,reported:false,read:!a.fixture||!!a.read,removed:false}]}:t)};
   }
-  case "messageRead":return s.blocked.includes(a.member)?s:{...s,messageThreads:s.messageThreads.map(t=>t.member===a.member?{...t,messages:t.messages.map(m=>m.read?m:{...m,read:true})}:t)};
+  case "messageRead":return demoPeerBlocked(s,a.member)?s:{...s,messageThreads:s.messageThreads.map(t=>t.member===a.member?{...t,messages:t.messages.map(m=>m.read?m:{...m,read:true})}:t)};
   case "messageReport":{
-   const m=s.messageThreads.find(t=>t.member===a.member&&!s.blocked.includes(a.member))?.messages.find(m=>m.id===a.id&&!m.isMine&&!m.reported&&!m.removed);
+   const m=s.messageThreads.find(t=>t.member===a.member&&!demoPeerBlocked(s,a.member))?.messages.find(m=>m.id===a.id&&!m.isMine&&!m.reported&&!m.removed);
    if(!m)return s;
    return {...s,next:s.next+1,reports:[...s.reports,{id,target:m.id,kind:"message",reason:"Reported practice message",status:"pending"}],messageThreads:s.messageThreads.map(t=>t.member===a.member?{...t,messages:t.messages.map(x=>x.id===m.id?{...x,reported:true}:x)}:t)};
   }
@@ -196,4 +208,4 @@ export function demoReducer(s:DemoState,a:Action):DemoState {
 
 export function demoFollowedDiscussions(s:DemoState){return s.posts.filter(p=>p.id in s.followed&&canRead(s,p)&&!s.muted.includes(p.author)).map(p=>({post:p,unread:visibleReplies(s,p).filter(r=>r.author!=="self"&&!s.followed[p.id].includes(r.id)).length}));}
 
-export function demoUnreadMessages(s:DemoState){return s.messageThreads.filter(t=>!s.blocked.includes(t.member)).reduce((sum,t)=>sum+t.messages.filter(m=>!m.isMine&&!m.read&&!m.removed).length,0);}
+export function demoUnreadMessages(s:DemoState){return s.messageThreads.filter(t=>!demoPeerBlocked(s,t.member)).reduce((sum,t)=>sum+t.messages.filter(m=>!m.isMine&&!m.read&&!m.removed).length,0);}

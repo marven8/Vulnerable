@@ -4,7 +4,7 @@ import {router} from "expo-router";
 import {useAuth} from "../src/auth-context";
 import {useDemo} from "../src/demo/context";
 import {Button,Choice,Field,Message,Screen,s} from "../src/demo/ui";
-export default function PracticeReview(){const {demoActive}=useAuth();return demoActive?<Practice/>:<Screen title="Practice review" warning="This training screen is only available in fictional demo mode; it does not grant staff access."><Button title="Go home" onPress={()=>router.replace("/")}/></Screen>;}
+export default function PracticeReview(){const {demoActive,demoAccountId}=useAuth();return demoActive?<Practice key={demoAccountId??"practice"}/>:<Screen title="Practice review" warning="This training screen is only available in fictional demo mode; it does not grant staff access."><Button title="Go home" onPress={()=>router.replace("/")}/></Screen>;}
 function Practice(){
  const {state,dispatch}=useDemo();const [filter,setFilter]=useState<"all"|"pending"|"resolved">("pending"),[selected,setSelected]=useState<string|null>(null),[note,setNote]=useState(""),[notice,setNotice]=useState(""),[appNote,setAppNote]=useState("");
  function decide(id:string,decision:"dismissed"|"removed"){if(!note.trim()){setNotice("Add a fictional review reason.");return;}dispatch({kind:"reviewReport",id,decision,note});setSelected(null);setNote("");setNotice("Practice decision recorded locally. No real moderation action occurred.");}

@@ -8,8 +8,8 @@ import { ProfileEditor } from "../../src/ProfileEditor";
 import { colors, spacing, radius } from "../../src/theme";
 
 function ProfileScreen() {
-  const {user, loading, demoActive, exitDemo} = useAuth();
-  if (demoActive) return <DemoProfileScreen onExit={()=>{exitDemo();router.replace("/(tabs)");}}/>;
+  const {user, loading, demoActive, exitDemo,demoAccountId}=useAuth();
+  if (demoActive) return <DemoProfileScreen key={demoAccountId??"practice"} onExit={()=>{exitDemo();router.replace("/(tabs)");}}/>;
   if (loading) return <View style={{flex: 1, justifyContent: "center"}}><ActivityIndicator color={colors.purple} /></View>;
   if (!user) return <View style={{flex: 1, backgroundColor: colors.background, padding: spacing.xl, justifyContent: "center", gap: spacing.lg}}>
     <Text accessibilityRole="header" style={{color: colors.dark, fontSize: 29, fontWeight: "700"}}>Your profile</Text>

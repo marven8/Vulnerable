@@ -7,7 +7,7 @@ import {demoFollowedDiscussions} from "../src/demo/domain";
 import {Button,Screen,Message,s} from "../src/demo/ui";
 import {followedDiscussions,type FollowedDiscussion} from "../src/followed-discussions";
 function open(id:string){router.navigate({pathname:"/community-post",params:{id}});}
-export default function Followed(){const {user,demoActive,loading}=useAuth();if(loading)return <ActivityIndicator/>;if(demoActive)return <Demo/>;if(!user)return <Screen title="Followed discussions" warning="Sign in to see your own followed discussions."><Button title="Sign in" onPress={()=>router.push("/sign-in")}/></Screen>;return <Connected key={user.id} actor={user.id}/>;}
+export default function Followed(){const {user,demoActive,loading,demoAccountId}=useAuth();if(loading)return <ActivityIndicator/>;if(demoActive)return <Demo key={demoAccountId??"practice"}/>;if(!user)return <Screen title="Followed discussions" warning="Sign in to see your own followed discussions."><Button title="Sign in" onPress={()=>router.push("/sign-in")}/></Screen>;return <Connected key={user.id} actor={user.id}/>;}
 function Connected({actor}:{actor:string}){
  const [rows,setRows]=useState<FollowedDiscussion[]>([]),[loading,setLoading]=useState(true),[loadError,setLoadError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0);
  const lock=useRef(false),mounted=useRef(false);useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);

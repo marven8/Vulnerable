@@ -10,9 +10,9 @@ import {mergeFeedPage,type FeedCursor} from "../../src/feed-pages";
 import type {CommunityPost} from "../../src/community-domain";
 import {colors,spacing,radius} from "../../src/theme";
 function ExploreScreen(){
- const {user,loading,demoActive}=useAuth();
+ const {user,loading,demoActive,demoAccountId}=useAuth();
  if(loading)return <ActivityIndicator color={colors.purple}/>;
- if(demoActive)return <DemoExplore/>;
+ if(demoActive)return <DemoExplore key={demoAccountId??"practice"}/>;
  return <Feed key={user?.id??"guest"} signedIn={!!user}/>;
 }
 function Feed({signedIn}:{signedIn:boolean}){

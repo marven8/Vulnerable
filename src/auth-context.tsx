@@ -1,16 +1,12 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { Platform } from "react-native";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { DemoProvider,useDemo } from "./demo/context";
 
-const DEMO_KEY = "vulnerable.demo.session.v1";
-function readDemo() { try { return Platform.OS === "web" && typeof window !== "undefined" && window.localStorage.getItem(DEMO_KEY) === "1"; } catch { return false; } }
-function writeDemo(active: boolean) { try { if (Platform.OS === "web" && typeof window !== "undefined") { if (active) window.localStorage.setItem(DEMO_KEY, "1"); else window.localStorage.removeItem(DEMO_KEY); } } catch { /* Temporary session remains usable. */ } }
-
 type AuthState = {
   demoActive: boolean;
   enterDemo: () => void;
+  demoAccountId: string | null;
   exitDemo: () => void;
   session: Session | null;
   user: User | null;
@@ -21,6 +17,7 @@ type AuthState = {
 
 const AuthContext = createContext<AuthState>({
   demoActive: false,
+  demoAccountId: null,
   enterDemo: () => undefined,
   exitDemo: () => undefined,
   session: null,
@@ -31,18 +28,16 @@ const AuthContext = createContext<AuthState>({
 });
 
 export function AuthProvider({children}:{children:React.ReactNode}) {
-  return <DemoProvider><AuthProviderInner>{children}</AuthProviderInner></DemoProvider>;
+  return <DemoProvider enabled={!supabase}><AuthProviderInner>{children}</AuthProviderInner></DemoProvider>;
 }
 function AuthProviderInner({ children }: { children: React.ReactNode }) {
-  const {dispatch}=useDemo();
-  const [demoActive, setDemoActive] = useState(false);
+  const {workspace,ready,open,exit,lastEmail}=useDemo();
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [recoveryMode, setRecoveryMode] = useState(false);
 
   useEffect(() => {
     if (!supabase) {
-      setDemoActive(readDemo());
       setLoading(false);
       return;
     }
@@ -74,8 +69,8 @@ function AuthProviderInner({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ demoActive: !supabase && demoActive, enterDemo: () => { if (!supabase) { if (!demoActive) dispatch({kind:"reset"}); writeDemo(true); setDemoActive(true); } }, exitDemo: () => { writeDemo(false); setDemoActive(false); dispatch({kind:"reset"}); }, session, user: session?.user ?? null, loading, recoveryMode, setRecoveryMode }),
-    [session, loading, recoveryMode, demoActive, dispatch]
+    () => ({ demoActive: !supabase && !!workspace.active, demoAccountId: !supabase?workspace.active:null, enterDemo: () => { if (!supabase) open(lastEmail,"quick"); }, exitDemo: exit, session, user: session?.user ?? null, loading: loading||(!supabase&&!ready), recoveryMode, setRecoveryMode }),
+    [session, loading, recoveryMode, workspace.active, ready, open, exit, lastEmail]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
