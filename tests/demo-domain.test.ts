@@ -40,7 +40,9 @@ test("response permissions, nested replies, notifications, reports and mute",()=
  assert.equal(demoReducer(s,{...a,body:" "}),s);
  s=demoReducer(s,{...a,fixture:true});p=own(s);assert.equal(p.replies.length,1);assert.equal(s.notices.length,1);
  s=demoReducer(s,{...a,parentId:p.replies[0].id});p=own(s);assert.equal(visibleReplies(s,p).length,2);
- assert.equal(demoReducer(s,{...a,parentId:p.replies[1].id}),s);
+ s=demoReducer(s,{...a,parentId:p.replies[1].id});p=own(s);assert.equal(visibleReplies(s,p).length,3);
+ assert.equal(demoReducer(s,{...a,parentId:p.replies[2].id,type:"advice"}),s);
+ assert.equal(demoReducer(s,{...a,parentId:"missing"}),s);
  s=demoReducer(s,{kind:"pref",type:"support",value:false});s=demoReducer(s,{...a,fixture:true});assert.equal(s.notices.length,1);
  s=demoReducer(s,{kind:"report",target:p.id,reason:"practice"});s=demoReducer(s,{kind:"report",target:p.id,reason:"duplicate"});assert.equal(s.reports.length,1);
  s=demoReducer(s,{kind:"safety",member:"hope",mode:"mute"});assert.equal(visibleReplies(s,own(s)).length,0);
@@ -158,4 +160,24 @@ test("practice messages have unread state and review removes only the reported m
  assert.equal(s.messageThreads[0].messages[0].removed,true);assert.equal(s.messageThreads[0].messages[0].body,"");
  assert.equal(s.messageThreads[0].messages[1].body,"Already viewed practice message");
  assert.equal(visiblePosts(s).length,3);
+});
+
+test("thread ancestors must stay visible; removal and moderation cascade through descendants",()=>{
+ let s=publish(createDemoState(),{...base,audience:"community"});const postId=own(s).id;
+ const send={kind:"reply",postId,type:"support",body:"Fictional reply",parentId:null,mode:"anonymous"} as const;
+ s=demoReducer(s,send);const root=own(s).replies[0].id;
+ s=demoReducer(s,{...send,parentId:root,fixture:true});const child=own(s).replies[1].id;
+ s=demoReducer(s,{...send,parentId:child});const grandchild=own(s).replies[2].id;
+ s=demoReducer(s,{...send,parentId:grandchild});
+ assert.equal(visibleReplies(s,own(s)).length,4);
+ const muted=demoReducer(s,{kind:"safety",member:"hope",mode:"mute"});
+ assert.deepEqual(visibleReplies(muted,own(muted)).map(r=>r.id),[root]);
+ assert.equal(demoReducer(muted,{...send,parentId:grandchild}),muted);
+ const blocked=demoReducer(s,{kind:"safety",member:"hope",mode:"block"});
+ assert.deepEqual(visibleReplies(blocked,own(blocked)).map(r=>r.id),[root]);
+ assert.equal(demoReducer(blocked,{...send,parentId:grandchild}),blocked);
+ assert.equal(own(demoReducer(s,{kind:"removeReply",postId,id:root})).replies.length,0);
+ s=demoReducer(s,{kind:"report",target:child,reason:"Fictional concern"});
+ s=demoReducer(s,{kind:"reviewReport",id:s.reports[0].id,decision:"removed",note:"Fictional removal"});
+ assert.deepEqual(own(s).replies.map(r=>r.id),[root]);
 });

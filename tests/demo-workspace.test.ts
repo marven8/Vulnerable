@@ -44,3 +44,17 @@ test("approved fictional provider appears to another account and receives its in
  w=sign(w,alice);const provider=projectWorkspace(w).peerProviders[0];assert.ok(provider);w=act(w,{kind:"inquiry",id:provider.id});assert.equal(act(w,{kind:"inquiryDecision",id:provider.id,decision:"accepted"}),w);
  w=sign(w,bob);assert.equal(projectWorkspace(w).providerInbox[0].status,"pending");w=act(w,{kind:"providerReply",member:"account-1",decision:"accepted"});w=sign(w,alice);assert.equal(projectWorkspace(w).inquiryDetails[provider.id].status,"accepted");
 });
+
+test("nested practice conversations persist across accounts and notify the directly replied-to account",()=>{
+ let w=register(createWorkspace(),alice);w=act(w,post("Alice opens conversation"));const postId=projectWorkspace(w).posts.find(p=>p.title==="Alice opens conversation")!.id;
+ const send={kind:"reply",postId,type:"support",body:"Fictional reply",mode:"anonymous",parentId:null} as const;
+ w=register(w,bob);w=act(w,send);const root=projectWorkspace(w).posts.find(p=>p.id===postId)!.replies[0].id;
+ w=sign(w,alice);assert.equal(projectWorkspace(w).notices.length,1);
+ w=act(w,{...send,parentId:root,body:"Alice responds"});
+ const child=projectWorkspace(w).posts.find(p=>p.id===postId)!.replies[1].id;
+ w=sign(w,bob);assert.equal(projectWorkspace(w).notices.length,1);
+ w=act(w,{...send,parentId:child,body:"Bob continues"});
+ w=parseWorkspace(JSON.stringify(w))!;
+ w=sign(w,alice);const state=projectWorkspace(w),replies=state.posts.find(p=>p.id===postId)!.replies;
+ assert.equal(replies.length,3);assert.equal(replies[2].body,"Bob continues");assert.equal(replies[2].parentId,child);assert.equal(state.notices.length,2);
+});

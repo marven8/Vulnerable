@@ -10,15 +10,40 @@ import {canRead,DEMO_TYPES,demoPeers,demoMemberLabel,demoPeerBlocked,draftError,
 import {useDemo} from "./context";
 import {Button,Choice,Field,Message,Screen,dateLabel,s} from "./ui";
 const TOPICS=[...EXPLORE_TOPICS,"Stress","Grief","Mental wellness"];
-export function openDemoPost(id:string){router.push({pathname:"/community-post",params:{id}} as never);}
+const responseColors:Record<ResponseType,{ink:string;bg:string;hint:string}>={
+ support:{ink:"#285F49",bg:"#E1F3E8",hint:"Offer encouragement or a listening ear."},
+ perspective:{ink:"#185C71",bg:"#E1F1F6",hint:"Agree, respectfully disagree, or offer a different viewpoint."},
+ advice:{ink:"#79335D",bg:"#F7E4F0",hint:"Offer honest, direct feedback or constructive suggestions."},
+};
+function ResponseTypes({allowed,onSelect}:{allowed:ResponseType[];onSelect?:(type:ResponseType)=>void}){
+ return allowed.length?<View style={s.row}>{allowed.map(t=>{
+  const style={backgroundColor:responseColors[t].bg,borderRadius:20,paddingHorizontal:10,paddingVertical:6},label=<Text style={{color:responseColors[t].ink,fontWeight:"700",fontSize:13}}>{RESPONSE_LABELS[t]}</Text>;
+  return onSelect?<Pressable key={t} accessibilityRole="button" accessibilityLabel={"Comment with "+RESPONSE_LABELS[t]} onPress={()=>onSelect(t)} style={[style,{borderWidth:1,borderColor:responseColors[t].ink,minHeight:44,justifyContent:"center"}]}>{label}</Pressable>:<View key={t} style={style}>{label}</View>;
+ })}</View>:null;
+}
+function ResponseChoice({type,selected,onPress}:{type:ResponseType;selected:boolean;onPress:()=>void}){
+ const c=responseColors[type];
+ return <Pressable accessibilityRole="radio" accessibilityLabel={RESPONSE_LABELS[type]} accessibilityState={{checked:selected}} aria-checked={selected} onPress={onPress} style={{borderWidth:2,borderColor:selected?c.ink:"#D3D1D6",borderRadius:12,backgroundColor:selected?c.ink:c.bg,padding:12,minHeight:48,gap:3}}>
+ <Text style={{fontSize:15,fontWeight:"700",color:selected?"#FFFFFF":c.ink}}>{selected?"✓ ":""}{RESPONSE_LABELS[type]}</Text>
+ <Text style={{fontSize:13,color:selected?"#FFFFFF":c.ink}}>{c.hint}</Text></Pressable>;
+}
+// Keep a depth-first reading order without creating an unbounded recursive UI.
+function threadRows(rows:Reply[]){
+ const children=new Map<string|null,Reply[]>();
+ for(const row of rows){const list=children.get(row.parentId)??[];list.push(row);children.set(row.parentId,list);}
+ const result:{reply:Reply;depth:number}[]=[],stack=(children.get(null)??[]).map(reply=>({reply,depth:0})).reverse(),seen=new Set<string>();
+ while(stack.length){const item=stack.pop()!;if(seen.has(item.reply.id))continue;seen.add(item.reply.id);result.push(item);const list=children.get(item.reply.id)??[];for(let i=list.length-1;i>=0;i--)stack.push({reply:list[i],depth:item.depth+1});}
+ return result;
+}
+export function openDemoPost(id:string,responseType?:ResponseType){router.push({pathname:"/community-post",params:{id,...(responseType?{responseType}:{})}} as never);}
 function editDemoPost(id:string){router.push({pathname:"/(tabs)/vent",params:{demoEdit:id}} as never);}
-function PostCard({post,children}:{post:Post;children?:React.ReactNode}){
+function PostCard({post,children,chooseType}:{post:Post;children?:React.ReactNode;chooseType?:(type:ResponseType)=>void}){
  const {state}=useDemo();
  return <View style={s.card}>
  <Text style={s.muted}>{post.label}{post.author==="self"?" · You":""} · {post.topic??"Conversation"} · {dateLabel(post.createdAt)}</Text>
  {!!post.title&&<Text style={s.sub}>{post.title}</Text>}<Text style={s.body}>{post.body}</Text>
  <Text style={s.muted}>{post.audience==="limited"?"Limited audience (simulation)":"Community (simulation)"} · {visibleReplies(state,post).length} responses and replies</Text>
- <Text style={s.muted}>{post.allowed.length?"Welcomes: "+post.allowed.map(t=>RESPONSE_LABELS[t]).join(", "):"No responses requested"}</Text>{children}
+ <Text style={[s.buttonText,!post.allowed.length&&s.muted]}>{post.allowed.length?"Welcomes:":"No responses requested"}</Text><ResponseTypes allowed={post.allowed} onSelect={chooseType}/>{children}
  </View>;
 }
 export function DemoExplore(){
@@ -33,7 +58,7 @@ export function DemoExplore(){
  <Text style={s.body}>Preview audience (read-only for other viewers)</Text>
  <View style={s.row}>{(["self","guest","river","hope"] as Viewer[]).map(v=><Choice key={v} title={v==="guest"?"Guest view":v==="self"?"My view":demoMemberLabel(state,v)+" view"} selected={viewer===v} onPress={()=>setViewer(v)}/>)}</View>
  {rows.length===0&&<Text style={s.body}>No matching conversations.</Text>}
- {rows.map(p=><PostCard key={p.id} post={p}>{viewer==="self"&&<Button title="Open conversation" onPress={()=>openDemoPost(p.id)}/>}</PostCard>)}
+ {rows.map(p=><PostCard key={p.id} post={p} chooseType={viewer==="self"?t=>openDemoPost(p.id,t):undefined}>{viewer==="self"&&<View style={s.row}>{p.allowed.length>0&&<Button title="Comment" primary onPress={()=>openDemoPost(p.id)}/>}<Button title="Open conversation" onPress={()=>openDemoPost(p.id)}/></View>}{p.allowed.length===0&&<Text style={s.muted}>Comments are closed by the author.</Text>}</PostCard>)}
  </Screen>;
 }
 export function DemoVent(){
@@ -67,31 +92,50 @@ export function DemoVent(){
  </>}<Message text={notice}/>
  </Screen>;
 }
-export function DemoConversation({id}:{id:string}){
- const {state,dispatch}=useDemo();const [type,setType]=useState<ResponseType|null>(null),[body,setBody]=useState(""),[mode,setMode]=useState<IdentityMode>(state.profile.mode),[parent,setParent]=useState<string|null>(null),[notice,setNotice]=useState(""),[confirm,setConfirm]=useState<string|null>(null);
- const p=state.posts.find(x=>x.id===id);
+export function DemoConversation({id,initialType}:{id:string;initialType?:string}){
+ const {state,dispatch}=useDemo();const [type,setType]=useState<ResponseType|null>(()=>state.posts.find(p=>p.id===id)?.allowed.find(t=>t===initialType)??null),[body,setBody]=useState(""),[mode,setMode]=useState<IdentityMode>(state.profile.mode),[parent,setParent]=useState<string|null>(null),[notice,setNotice]=useState(""),[confirm,setConfirm]=useState<string|null>(null);
+ const p=state.posts.find(x=>x.id===id),rows=p?visibleReplies(state,p):[],activeParent=rows.find(r=>r.id===parent);
+ useEffect(()=>{if(parent&&!activeParent){setParent(null);setType(null);setBody("");}},[parent,activeParent?.id]);
  if(!p||!canRead(state,p)||state.muted.includes(p.author))return <Screen title="Conversation unavailable"><Button title="Return to Explore" onPress={()=>router.replace("/(tabs)/explore")}/></Screen>;
- const rows=visibleReplies(state,p);
+ const canComment=p.allowed.length>0;
  const report=(target:string)=>{dispatch({kind:"report",target,reason:"Fictional safety concern"});setNotice("Practice report recorded locally. Nothing has been sent.");};
  const safety=(r:{author:Reply["author"]})=><View style={s.row}><Button title={state.muted.includes(r.author)?"Unmute member":"Mute member"} onPress={()=>{dispatch({kind:"safety",member:r.author,mode:"mute"});setNotice("Practice mute updated.");}}/><Button title={state.blocked.includes(r.author)?"Unblock member":"Block member"} onPress={()=>{dispatch({kind:"safety",member:r.author,mode:"block"});setNotice("Practice block updated.");}}/></View>;
+ function resetComposer(){setParent(null);setType(null);setBody("");}
+ function startReply(reply:Reply){if(parent===reply.id)return;setParent(reply.id);setType(p!.allowed.includes(reply.type)?reply.type:null);setBody("");setNotice("");}
+ function composer(target:Reply|null){
+  const selected=type!==null&&p!.allowed.includes(type);
+  return <View testID={target?"inline-reply-composer":"comment-composer"} style={[s.card,{borderColor:"#49326C",borderWidth:2}]}>
+  <Text style={s.sub}>{target?"Reply to "+target.label:"Add a comment"}</Text>
+  <Text style={s.body}>Choose how you want to respond. Only the types welcomed by this author are available.</Text>
+  {(p!.allowed.includes("perspective")||p!.allowed.includes("advice"))&&<Text style={s.muted}>You don't have to agree. Be candid and challenge ideas respectfully, without attacking the person.</Text>}
+  {p!.allowed.map(t=><ResponseChoice key={t} type={t} selected={type===t} onPress={()=>setType(t)}/>)}
+  <IdentityModePicker value={mode} onChange={setMode}/><Field label={target?"Write a respectful reply":"Write response"} value={body} onChange={setBody} multiline max={1000}/>
+  {!selected&&<Text style={s.muted}>Select a response type above to send your comment.</Text>}
+  <Button title={target?"Add reply":"Send practice response"} primary disabled={!selected||!body.trim()} onPress={()=>{if(type&&selected){dispatch({kind:"reply",postId:p!.id,type,body,parentId:target?.id??null,mode});resetComposer();setNotice("Practice response added.");}}}/>
+  {target&&<Button title="Cancel reply" onPress={resetComposer}/>}
+  </View>;
+ }
  return <Screen title="Conversation">
- <Button title="Return to Explore" onPress={()=>router.replace("/(tabs)/explore")}/><PostCard post={p}>
- {p.author==="self"?<><Button title="Edit post" onPress={()=>editDemoPost(p.id)}/><Button title="Delete post" onPress={()=>setConfirm("post")}/>{p.audience==="limited"&&<><Text style={s.sub}>Invite a fictional member</Text>{demoPeers(state).map(member=><Button key={member} title={"Invite "+demoMemberLabel(state,member)} disabled={demoPeerBlocked(state,member)||state.invites.some(i=>i.postId===p.id&&i.member===member&&["pending","accepted"].includes(i.status))} onPress={()=>dispatch({kind:"invite",postId:p.id,member})}/>)}<Button title="Manage practice invitations" onPress={()=>router.push("/community-settings")}/></>}</>:<><Button title={p.id in state.followed?"Unfollow discussion":"Follow discussion"} onPress={()=>{dispatch({kind:"followDiscussion",id:p.id,follow:!(p.id in state.followed)});setNotice(p.id in state.followed?"Discussion unfollowed.":"Following this fictional discussion.");}}/>{p.id in state.followed&&<Button title="Manage followed discussions" onPress={()=>router.navigate("/followed-discussions")}/>}<Button title="Report post" onPress={()=>report(p.id)}/>{safety(p)}</>}
- </PostCard>
- <Text style={s.sub}>Community responses</Text>
+ <Button title="Return to Explore" onPress={()=>router.replace("/(tabs)/explore")}/><PostCard post={p}/>
+ {canComment?activeParent?<View style={s.card}><Text style={s.body}>Replying to {activeParent.label} in the discussion below.</Text><Button title="Write a new comment" onPress={resetComposer}/></View>:parent?<Text style={s.body}>The selected reply is no longer available.</Text>:composer(null):<View style={s.banner}><Text style={s.body}>The author has requested no responses. You can read this conversation, but commenting is closed.</Text></View>}
+ <Text style={s.sub}>Community responses · {rows.length}</Text>
  {!rows.length&&<Text style={s.body}>No responses yet.</Text>}
- {rows.filter(r=>r.parentId===null).map(r=><View style={s.card} key={r.id}><Text style={s.buttonText}>{r.label} · {RESPONSE_LABELS[r.type]}</Text><Text style={s.body}>{r.body}</Text><View style={s.row}>
- {p.allowed.length>0&&<Button title="Reply to response" onPress={()=>{setParent(r.id);setType(p.allowed.includes(r.type)?r.type:p.allowed[0]);setNotice("");}}/>}
- {r.author==="self"?<Button title="Remove response" onPress={()=>setConfirm(r.id)}/>:<Button title="Report response" onPress={()=>report(r.id)}/>}</View>{r.author!=="self"&&safety(r)}
- {rows.filter(child=>child.parentId===r.id).map(child=><View key={child.id} style={s.reply}><Text style={s.buttonText}>{child.label} · {RESPONSE_LABELS[child.type]}</Text><Text style={s.body}>{child.body}</Text>{child.author==="self"?<Button title="Remove reply" onPress={()=>setConfirm(child.id)}/>:<Button title="Report reply" onPress={()=>report(child.id)}/>}</View>)}</View>)}
- {confirm&&<View style={s.card}><Text style={s.body}>{confirm==="post"?"Remove this practice post?":"Remove this response or reply?"}</Text><Button title="Confirm removal" onPress={()=>{if(confirm==="post"){dispatch({kind:"removePost",id:p.id});router.replace("/(tabs)/explore");}else dispatch({kind:"removeReply",postId:p.id,id:confirm});setConfirm(null);}}/><Button title="Cancel removal" onPress={()=>setConfirm(null)}/></View>}
- {p.allowed.length===0?<Text style={s.body}>The author has requested no responses.</Text>:<View style={s.card}><Text style={s.sub}>{parent?"Reply to selected response":"Add a response"}</Text>{parent&&<Button title="Cancel reply" onPress={()=>{setParent(null);setBody("");}}/>}
- {p.allowed.map(t=><Choice key={t} title={RESPONSE_LABELS[t]} selected={type===t} onPress={()=>setType(t)}/>)}
- <IdentityModePicker value={mode} onChange={setMode}/><Field label={parent?"Write a respectful reply":"Write response"} value={body} onChange={setBody} multiline max={1000}/>
- <Button title={parent?"Add reply":"Send practice response"} primary disabled={!type||!p.allowed.includes(type)||!body.trim()||(!!parent&&!rows.some(r=>r.id===parent))} onPress={()=>{if(type){dispatch({kind:"reply",postId:p.id,type,body,parentId:parent,mode});setBody("");setParent(null);setNotice("Practice response added.");}}}/>
- {p.author!=="self"&&p.id in state.followed&&canRead(state,p,"hope")&&!state.blocked.includes("hope")&&!state.muted.includes("hope")&&<Button title="Simulate new discussion response" onPress={()=>{dispatch({kind:"reply",postId:p.id,type:p.allowed[0],body:"A fictional update to this followed conversation.",parentId:null,mode:"pseudonymous",fixture:true});setNotice("Fictional discussion update added.");}}/>}
- {p.author==="self"&&canRead(state,p,"hope")&&!state.blocked.includes("hope")&&<Button title="Simulate a member response" onPress={()=>{dispatch({kind:"reply",postId:p.id,type:p.allowed[0],body:"Thank you for sharing this practice post.",parentId:null,mode:"pseudonymous",fixture:true});setNotice("Fictional member response added. Check notification preferences.");}}/>}
- </View>}
+ {threadRows(rows).map(({reply:r,depth})=><View key={r.id} style={[s.card,depth>0&&{marginLeft:Math.min(depth,2)*12,borderLeftWidth:3,borderLeftColor:responseColors[r.type].ink}]}>
+ {r.parentId&&<Text style={s.muted}>Replying to {rows.find(x=>x.id===r.parentId)?.label??"a member"}</Text>}
+ <Text style={s.buttonText}>{r.label}{r.author==="self"?" · You":""} · {RESPONSE_LABELS[r.type]}</Text><Text style={s.body}>{r.body}</Text>
+ <View style={s.row}>
+ {canComment&&<Button title={depth?"Reply to reply":"Reply to response"} primary onPress={()=>startReply(r)}/>}
+ {r.author==="self"?<Button title={depth?"Remove reply":"Remove response"} onPress={()=>setConfirm(r.id)}/>:<Button title={depth?"Report reply":"Report response"} onPress={()=>report(r.id)}/>}
+ </View>
+ {r.author!=="self"&&depth===0&&safety(r)}
+ {activeParent?.id===r.id&&canComment&&composer(r)}
+ </View>)}
+ {canComment&&p.author!=="self"&&p.id in state.followed&&canRead(state,p,"hope")&&!state.blocked.includes("hope")&&!state.muted.includes("hope")&&<Button title="Simulate new discussion response" onPress={()=>{dispatch({kind:"reply",postId:p.id,type:p.allowed[0],body:"A fictional update to this followed conversation.",parentId:null,mode:"pseudonymous",fixture:true});setNotice("Fictional discussion update added.");}}/>}
+ {canComment&&p.author==="self"&&canRead(state,p,"hope")&&!state.blocked.includes("hope")&&!state.muted.includes("hope")&&<Button title="Simulate a member response" onPress={()=>{dispatch({kind:"reply",postId:p.id,type:p.allowed[0],body:"Thank you for sharing this practice post.",parentId:null,mode:"pseudonymous",fixture:true});setNotice("Fictional member response added. Check notification preferences.");}}/>}
+ <View style={s.card}><Text style={s.sub}>Conversation options</Text>
+ {p.author==="self"?<><Button title="Edit post" onPress={()=>editDemoPost(p.id)}/><Button title="Delete post" onPress={()=>setConfirm("post")}/>{p.audience==="limited"&&<><Text style={s.sub}>Invite a fictional member</Text>{demoPeers(state).map(member=><Button key={member} title={"Invite "+demoMemberLabel(state,member)} disabled={demoPeerBlocked(state,member)||state.invites.some(i=>i.postId===p.id&&i.member===member&&["pending","accepted"].includes(i.status))} onPress={()=>dispatch({kind:"invite",postId:p.id,member})}/>)}<Button title="Manage practice invitations" onPress={()=>router.push("/community-settings")}/></>}</>:<><Button title={p.id in state.followed?"Unfollow discussion":"Follow discussion"} onPress={()=>{dispatch({kind:"followDiscussion",id:p.id,follow:!(p.id in state.followed)});setNotice(p.id in state.followed?"Discussion unfollowed.":"Following this fictional discussion.");}}/>{p.id in state.followed&&<Button title="Manage followed discussions" onPress={()=>router.navigate("/followed-discussions")}/>}<Button title="Report post" onPress={()=>report(p.id)}/>{safety(p)}</>}
+ </View>
+ {confirm&&<View style={s.card}><Text style={s.body}>{confirm==="post"?"Remove this practice post?":"Remove this response or reply, including its replies?"}</Text><Button title="Confirm removal" onPress={()=>{if(confirm==="post"){dispatch({kind:"removePost",id:p.id});router.replace("/(tabs)/explore");}else{dispatch({kind:"removeReply",postId:p.id,id:confirm});resetComposer();}setConfirm(null);}}/><Button title="Cancel removal" onPress={()=>setConfirm(null)}/></View>}
  <Message text={notice}/>
  </Screen>;
 }
