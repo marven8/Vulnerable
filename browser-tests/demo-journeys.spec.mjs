@@ -17,18 +17,41 @@ test("practice registration, fictional feed and typed nested reply",async({page}
  await button(page,"Explore conversations").click();
  await page.getByRole("textbox",{name:"Search conversations",exact:true}).fill("learning");
  await expect(page.getByText("Learning to take things one day at a time",{exact:true})).toBeVisible();
- await button(page,"Open conversation").click();
- await page.getByRole("radio",{name:"Support",exact:true}).click();
+ await expect(button(page,"Comment")).toBeVisible();
+ await button(page,"Comment").click();
+ await expect(page.getByTestId("comment-composer")).toBeVisible();
+ await expect(page.getByText("Choose how you want to respond.",{exact:false})).toBeVisible();
+ await expect(page.getByRole("radio",{name:"Give advice",exact:true})).toHaveCount(0);
+ await expect(page.getByRole("radio",{name:"Share perspective",exact:true})).toBeVisible();
  await page.getByLabel("Write response").fill("Fictional supportive response");
+ await expect(button(page,"Send practice response")).toBeDisabled();
+ await page.getByRole("radio",{name:"Support",exact:true}).click();
+ await expect(page.getByRole("radio",{name:"Support",exact:true})).toBeChecked();
  await button(page,"Send practice response").click();
  await expect(page.getByText("Fictional supportive response",{exact:true})).toBeVisible();
  await button(page,"Reply to response").first().click();
  await page.getByLabel("Write a respectful reply").fill("Fictional nested reply");
  await button(page,"Add reply").click();
  await expect(page.getByText("Fictional nested reply",{exact:true})).toBeVisible();
+ await button(page,"Reply to reply").click();
+ await expect(page.getByTestId("inline-reply-composer")).toBeVisible();
+ await page.getByLabel("Write a respectful reply").fill("Fictional reply to a reply");
+ await button(page,"Add reply").click();
+ await expect(page.getByText("Fictional reply to a reply",{exact:true})).toBeVisible();
+ await page.reload();
+ await expect(page.getByText("Fictional reply to a reply",{exact:true})).toBeVisible();
  await button(page,"Report post").click();
  await expect(page.getByText("Practice report recorded locally. Nothing has been sent.",{exact:true})).toBeVisible();
  expect(crashes).toEqual([]);
+});
+test("a closed conversation is readable but offers no comment or reply action",async({page})=>{
+ await enter(page);await page.goto("/explore");await page.getByLabel("Search conversations").fill("A little reflection");
+ await expect(page.getByText("No responses requested",{exact:true})).toBeVisible();
+ await expect(button(page,"Comment")).toHaveCount(0);
+ await button(page,"Open conversation").click();
+ await expect(page.getByText("The author has requested no responses.",{exact:false})).toBeVisible();
+ await expect(page.getByTestId("comment-composer")).toHaveCount(0);
+ await expect(button(page,"Reply to response")).toHaveCount(0);
 });
 test("draft and limited post, simulated invitation, visibility and removal",async({page})=>{
  await enter(page);await button(page,"Share what is on your mind").click();
@@ -303,7 +326,14 @@ test("saved practice accounts retain independent profiles and journals and share
  await expect(button(page,"Exit demo")).toBeVisible();await page.reload();
  await page.goto("/profile");await expect(page.getByLabel("Fictional display name",{exact:true})).toHaveValue("Fictional Alice");
  await page.goto("/journal");await expect(page.getByText("Alice practice journal",{exact:true})).toBeVisible();
- await page.goto("/explore");await page.getByLabel("Search conversations").fill("Shared fictional post");await button(page,"Open conversation").click();await expect(page.getByText("Second account response",{exact:true})).toBeVisible();
+ await page.goto("/explore");await page.getByLabel("Search conversations").fill("Shared fictional post");await button(page,"Comment").click();await expect(page.getByText("Second account response",{exact:true})).toBeVisible();
+ await expect(page.getByRole("radio",{name:"Share perspective",exact:true})).toHaveCount(0);
+ await button(page,"Reply to response").click();await page.getByLabel("Write a respectful reply").fill("Original author replies");await button(page,"Add reply").click();
+ await expect(page.getByText("Original author replies",{exact:true})).toBeVisible();
+ await page.goto("/");await button(page,"Switch practice account").click();await button(page,"Use member2@example.test").click();
+ await page.goto("/explore");await page.getByLabel("Search conversations").fill("Shared fictional post");await button(page,"Open conversation").click();
+ await button(page,"Reply to reply").click();await page.getByLabel("Write a respectful reply").fill("Second account replies again");await button(page,"Add reply").click();
+ await page.reload();await expect(page.getByText("Second account replies again",{exact:true})).toBeVisible();
 });
 
 
@@ -339,4 +369,15 @@ test("active navigation is distinct across five phone-sized tabs",async({page})=
    if(await hidden.count()) await expect.poll(()=>effectiveOpacity(hidden)).toBeLessThan(.05);
   }
  }
+});
+
+test("feed response type shortcuts open the same composer preselected and encourage honest respectful disagreement",async({page})=>{
+ await enter(page);await page.goto("/explore");await page.getByLabel("Search conversations").fill("Learning to take things");
+ await expect(button(page,"Comment with Give advice")).toHaveCount(0);
+ await button(page,"Comment with Share perspective").click();
+ await expect(page.getByRole("radio",{name:"Share perspective",exact:true})).toBeChecked();
+ await expect(page.getByText("You don't have to agree.",{exact:false})).toBeVisible();
+ await page.getByLabel("Write response").fill("I see this fictional situation differently.");
+ await button(page,"Send practice response").click();
+ await expect(page.getByText("I see this fictional situation differently.",{exact:true})).toBeVisible();
 });

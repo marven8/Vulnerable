@@ -16,9 +16,9 @@ import {EXPLORE_TOPICS} from "../src/recovered-screen-content";
 import {colors,spacing,radius} from "../src/theme";
 function Button({title,onPress,disabled=false}:{title:string;onPress:()=>void;disabled?:boolean}){return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.button,disabled&&{opacity:0.55}]}><Text style={s.label}>{title}</Text></Pressable>;}
 export default function CommunityPostScreen(){
- const {id}=useLocalSearchParams<{id?:string}>();const {user,loading,demoActive,demoAccountId}=useAuth();
+ const {id,responseType}=useLocalSearchParams<{id?:string;responseType?:string}>();const {user,loading,demoActive,demoAccountId}=useAuth();
  if(loading)return <ActivityIndicator color={colors.purple}/>;
- if(demoActive&&typeof id==="string")return <DemoConversation key={(demoAccountId??"practice")+":"+id} id={id}/>;
+ if(demoActive&&typeof id==="string")return <DemoConversation key={(demoAccountId??"practice")+":"+id} id={id} initialType={typeof responseType==="string"?responseType:undefined}/>;
  if(typeof id!=="string"||!/^[0-9a-f-]{36}$/i.test(id))return <View style={s.content}><Text>Post unavailable.</Text></View>;
  return <Detail key={id+":"+(user?.id??"guest")} id={id} actor={user?.id??null}/>;
 }

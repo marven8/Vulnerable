@@ -54,7 +54,13 @@ export function applyWorkspaceAction(w:DemoWorkspace,action:Action):DemoWorkspac
  for(const i of after.invites){if(!isAccountMember(i.member))continue;const old=before.invites.find(x=>x.id===i.id);if(old&&old.status===i.status)continue;update(i.member,s=>({...s,invites:[...s.invites.filter(x=>x.id!==i.id),{...i,member:owner,incoming:!i.incoming}]}));}
  if(action.kind==="reply"&&!action.fixture){
   const p=after.posts.find(p=>p.id===action.postId),prev=before.posts.find(p=>p.id===action.postId);
-  if(p&&prev&&p.replies.length>prev.replies.length&&isAccountMember(p.author)){const reply=p.replies[p.replies.length-1];update(p.author,s=>s.prefs[reply.type]?{...s,notices:[{id:reply.id+"-notice",postId:p.id,type:reply.type,read:false},...s.notices]}:s);}
+  if(p&&prev&&p.replies.length>prev.replies.length){
+   const reply=p.replies[p.replies.length-1],parent=prev.replies.find(r=>r.id===reply.parentId);
+   // Notify both the vent author and the directly replied-to member, without
+   // duplicate notices or self-notifications; honor each recipient's preference.
+   const recipients=new Set([p.author,parent?.author]);
+   for(const member of recipients)if(member&&isAccountMember(member))update(member,s=>s.prefs[reply.type]&&!s.blocked.includes(owner)&&!s.muted.includes(owner)?{...s,notices:[{id:reply.id+"-notice",postId:p.id,type:reply.type,read:false},...s.notices]}:s);
+  }
  }
  for(const t of after.messageThreads){
   if(!isAccountMember(t.member))continue;const old=before.messageThreads.find(x=>x.member===t.member);if(old===t)continue;

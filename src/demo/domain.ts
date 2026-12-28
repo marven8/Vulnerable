@@ -69,9 +69,21 @@ export function visiblePosts(s:DemoState,viewer:Viewer="self",topic:string|null=
   const q=query.trim().toLowerCase();
   return s.posts.filter(p=>canRead(s,p,viewer)&&(viewer!=="self"||!s.muted.includes(p.author))&&(!topic||p.topic===topic)&&(!q||[p.title,p.body,p.topic,p.label].join(" ").toLowerCase().includes(q)));
 }
+// Only show a reply when its entire chain of ancestors is visible. Orphans and
+// cycles (including malformed local data) cannot surface as stand-alone replies.
 export function visibleReplies(s:DemoState,p:Post) {
   const rows=p.replies.filter(r=>!demoPeerBlocked(s,r.author)&&!s.muted.includes(r.author));
-  return rows.filter(r=>!r.parentId||rows.some(parent=>parent.id===r.parentId&&parent.parentId===null));
+  const children=new Map<string|null,Reply[]>();
+  for(const row of rows){const list=children.get(row.parentId)??[];list.push(row);children.set(row.parentId,list);}
+  const visible=new Set<string>(),stack=[...(children.get(null)??[])];
+  while(stack.length){const row=stack.pop()!;if(visible.has(row.id))continue;visible.add(row.id);stack.push(...(children.get(row.id)??[]));}
+  return rows.filter(row=>visible.has(row.id));
+}
+function withoutReplyBranch(rows:Reply[],id:string):Reply[]{
+  const removed=new Set([id]),children=new Map<string|null,Reply[]>();
+  for(const row of rows){const list=children.get(row.parentId)??[];list.push(row);children.set(row.parentId,list);}
+  const stack=[id];while(stack.length){for(const row of children.get(stack.pop()!)??[]){if(!removed.has(row.id)){removed.add(row.id);stack.push(row.id);}}}
+  return rows.filter(row=>!removed.has(row.id));
 }
 export function draftError(d:Draft, publish:boolean) {
   if(d.title.length>100||d.body.length>2000)return "Keep titles under 100 and posts under 2,000 characters.";
@@ -135,15 +147,14 @@ export function demoReducer(s:DemoState,a:Action):DemoState {
   case "removePost":return {...s,posts:s.posts.map(p=>p.id===a.id&&p.author==="self"?{...p,status:"removed",title:"",body:"",replies:[]}:p),notices:s.posts.some(p=>p.id===a.id&&p.author==="self")?s.notices.filter(n=>n.postId!==a.id):s.notices,invites:s.invites.map(i=>i.postId===a.id&&s.posts.some(p=>p.id===a.id&&p.author==="self")?{...i,status:"revoked"}:i)};
   case "reply":{
    const p=s.posts.find(p=>p.id===a.postId);
-   const parent=p?.replies.find(r=>r.id===a.parentId);
-   const author:Member=a.fixture?"hope":"self";
-   if(!p||!canRead(s,p,author)||!a.body.trim()||a.body.length>1000||!p.allowed.includes(a.type)||(a.parentId&&(!parent||parent.parentId!==null||demoPeerBlocked(s,parent.author)||s.muted.includes(parent.author))))return s;
+    const author:Member=a.fixture?"hope":"self";
+   if(!p||!canRead(s,p,author)||!a.body.trim()||a.body.length>1000||!p.allowed.includes(a.type)||(a.parentId!==null&&!visibleReplies(s,p).some(r=>r.id===a.parentId)))return s;
    if(a.fixture&&((p.author!=="self"&&!(p.id in s.followed))||s.blocked.includes("hope")||s.muted.includes("hope")))return s;
    const reply:Reply={id,author,label:a.fixture?"HopefulHeart":labelFor(s.profile,a.mode),body:a.body.trim(),type:a.type,parentId:a.parentId,createdAt:now};
    const notice=a.fixture&&p.author==="self"&&s.prefs[a.type]?{id:id+"-notice",postId:p.id,type:a.type,read:false}:null;
    return {...s,next:s.next+1,posts:s.posts.map(x=>x.id===p.id?{...x,replies:[...x.replies,reply]}:x),notices:notice?[notice,...s.notices]:s.notices};
   }
-  case "removeReply":return {...s,posts:s.posts.map(p=>p.id===a.postId&&p.replies.some(r=>r.id===a.id&&r.author==="self")?{...p,replies:p.replies.filter(r=>r.id!==a.id&&r.parentId!==a.id)}:p)};
+  case "removeReply":return {...s,posts:s.posts.map(p=>p.id===a.postId&&p.replies.some(r=>r.id===a.id&&r.author==="self")?{...p,replies:withoutReplyBranch(p.replies,a.id)}:p)};
   case "safety":{
    if(a.member==="self")return s;
    const key=a.mode==="mute"?"muted":"blocked", adding=!s[key].includes(a.member);
@@ -154,7 +165,7 @@ export function demoReducer(s:DemoState,a:Action):DemoState {
    const r=s.reports.find(r=>r.id===a.id&&r.status==="pending");if(!r||!a.note.trim())return s;
    const reports=s.reports.map(x=>x.id===r.id?{...x,status:a.decision,note:a.note.trim().slice(0,500)}:x);
    if(r.kind==="message")return {...s,reports,messageThreads:a.decision==="removed"?s.messageThreads.map(t=>({...t,messages:t.messages.map(m=>m.id===r.target?{...m,body:"",removed:true,read:true}:m)})):s.messageThreads};
-   return {...s,reports,followed:a.decision==="removed"?Object.fromEntries(Object.entries(s.followed).filter(([id])=>id!==r.target)):s.followed,posts:a.decision==="removed"?s.posts.map(p=>p.id===r.target?{...p,status:"removed"}:{...p,replies:p.replies.filter(reply=>reply.id!==r.target&&reply.parentId!==r.target)}):s.posts};
+   return {...s,reports,followed:a.decision==="removed"?Object.fromEntries(Object.entries(s.followed).filter(([id])=>id!==r.target)):s.followed,posts:a.decision==="removed"?s.posts.map(p=>p.id===r.target?{...p,status:"removed"}:{...p,replies:withoutReplyBranch(p.replies,r.target)}):s.posts};
   }
   case "invite":{
    if(demoPeerBlocked(s,a.member)||!s.posts.some(p=>p.id===a.postId&&p.author==="self"&&p.status==="published"&&p.audience==="limited")||s.invites.some(i=>i.postId===a.postId&&i.member===a.member&&["pending","accepted"].includes(i.status)))return s;
