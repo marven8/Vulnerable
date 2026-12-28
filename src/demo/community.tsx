@@ -22,18 +22,13 @@ function PostCard({post,children}:{post:Post;children?:React.ReactNode}){
  </View>;
 }
 export function DemoExplore(){
- const {state}=useDemo();const [query,setQuery]=useState(""),[topic,setTopic]=useState<string|null>(null),[viewer,setViewer]=useState<Viewer>("self"),[mine,setMine]=useState(false),[publishedNotice,setPublishedNotice]=useState(false);
- const params=useLocalSearchParams<{freshPost?:string}>();
- useEffect(()=>{if(params.freshPost){setQuery("");setTopic(null);setViewer("self");setMine(false);setPublishedNotice(true);router.setParams({freshPost:""});}},[params.freshPost]);
- const rows=visiblePosts(state,viewer,topic,query).filter(p=>viewer!=="self"||!mine||p.author==="self");
+ const {state}=useDemo();const [query,setQuery]=useState(""),[topic,setTopic]=useState<string|null>(null),[viewer,setViewer]=useState<Viewer>("self");
+ const rows=visiblePosts(state,viewer,topic,query);
  return <Screen title="Explore">
  <Button title="Explore professional support" onPress={()=>router.push("/providers")}/>
  <Button title="Invitations, safety and notifications" onPress={()=>router.push("/community-settings")}/>
  <Button title="Share what's on your mind" onPress={()=>router.push("/(tabs)/vent")} primary/>
- {publishedNotice&&<View style={s.banner}><Text accessibilityRole="alert" style={s.body}>Your vent is published. Find it here in Explore.</Text><Button title="Dismiss publication notice" onPress={()=>setPublishedNotice(false)}/></View>}
- <Text style={s.sub}>Community conversations</Text><Text style={s.body}>Published vents appear here. Saved drafts stay in Vent.</Text>
- {viewer==="self"&&<Choice checkbox title="My published vents" selected={mine} onPress={()=>{setMine(v=>!v);setTopic(null);setQuery("");}}/>}
- <Field label="Search conversations" value={query} onChange={setQuery}/>
+ <Text style={s.sub}>Community conversations</Text><Field label="Search conversations" value={query} onChange={setQuery}/>
  <View style={s.row}>{[null,...TOPICS].map(t=><Choice key={t??"all"} title={t??"All topics"} selected={topic===t} onPress={()=>setTopic(t)}/>)}</View>
  <Text style={s.body}>Preview audience (read-only for other viewers)</Text>
  <View style={s.row}>{(["self","guest","river","hope"] as Viewer[]).map(v=><Choice key={v} title={v==="guest"?"Guest view":v==="self"?"My view":demoMemberLabel(state,v)+" view"} selected={viewer===v} onPress={()=>setViewer(v)}/>)}</View>
@@ -50,12 +45,11 @@ export function DemoVent(){
  useEffect(()=>{if(typeof params.demoEdit==="string"&&params.demoEdit){loadPost(params.demoEdit);router.setParams({demoEdit:""});}},[params.demoEdit]);
  function update(p:Partial<Draft>){setDraft(d=>({...d,...p}));setPreview(false);setNotice("");}
  function reset(){setDraft({...emptyDraft,mode:state.profile.mode});setEditing(null);setPreview(false);setNotice("");}
- function save(publish:boolean){const error=draftError(draft,publish);if(error){setNotice(error);return;} dispatch({kind:"post",id:editing,draft,publish});reset();if(publish)router.replace({pathname:"/(tabs)/explore",params:{freshPost:String(Date.now())}} as never);else setNotice("Practice draft saved. Find it below.");}
+ function save(publish:boolean){const error=draftError(draft,publish);if(error){setNotice(error);return;} dispatch({kind:"post",id:editing,draft,publish});reset();if(publish)router.replace("/(tabs)/explore");else setNotice("Practice draft saved. Find it below.");}
  return <Screen title="Let it out.">
  <Text style={s.body}>Share only what you feel comfortable sharing. Use fictional writing for this demonstration.</Text>
  <Button title="Start a new post" onPress={reset}/>
- <Text style={s.sub}>Your drafts</Text><Text style={s.body}>Drafts are unpublished and only available to this practice account. Published vents appear in Explore.</Text><Button title="View published vents in Explore" onPress={()=>router.push("/(tabs)/explore")}/>
- {state.posts.filter(p=>p.author==="self"&&p.status==="draft").length===0&&<Text style={s.muted}>No saved drafts yet.</Text>}
+ <Text style={s.sub}>Your drafts</Text>
  {state.posts.filter(p=>p.author==="self"&&p.status==="draft").map(p=><View style={s.card} key={p.id}><Text style={s.body}>{p.title||p.body.slice(0,70)}</Text><Button title="Resume draft" onPress={()=>loadPost(p.id)}/><Button title="Discard draft" onPress={()=>setDiscard(p.id)}/>{discard===p.id&&<><Text style={s.body}>Discard this fictional draft?</Text><Button title="Confirm discard draft" onPress={()=>{dispatch({kind:"removePost",id:p.id});if(editing===p.id)reset();setDiscard(null);}}/><Button title="Keep draft" onPress={()=>setDiscard(null)}/></>}</View>)}
  {preview?<><View style={s.card}><Text style={s.sub}>Preview your post</Text><Text style={s.muted}>{locked?existing?.label:labelFor(state.profile,draft.mode)} · {draft.topic??"Conversation"}</Text>{!!draft.title&&<Text style={s.sub}>{draft.title}</Text>}<Text style={s.body}>{draft.body}</Text><Text style={s.body}>{draft.audience==="limited"?"Limited audience: only you until a fictional invitation is accepted.":"Community: visible in the fictional community feed."}</Text><Text style={s.body}>{draft.allowed.length?draft.allowed.map(t=>RESPONSE_LABELS[t]).join(" · "):"No responses requested"}</Text></View><Button title={locked?"Save post edits":"Publish practice post"} primary onPress={()=>save(true)}/><Button title="Go back and edit" onPress={()=>setPreview(false)}/></>:<>
  <Field label="Post title (optional)" value={draft.title} onChange={title=>update({title})}/>

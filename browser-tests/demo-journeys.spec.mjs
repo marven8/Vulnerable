@@ -318,12 +318,13 @@ test("fifteen mood avatars preserve selection across reload and account switchin
  await page.getByRole("radio",{name:"Gentle panda",exact:true}).click();await button(page,"Save demo profile").click();await button(page,"Switch practice account").click();await button(page,"Use member@example.test").click();await button(page,"Manage your profile").click();await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).toBeChecked();
 });
 
-test("draft stays in Vent and publishing opens Explore with cleared filters and owned post filter",async({page})=>{
- await enter(page);await button(page,"Explore conversations").click();await page.getByLabel("Search conversations").fill("nonexistent filter");
- await button(page,"Share what's on your mind").click();await page.getByLabel("Post title (optional)").fill("A fictional vent to find");await page.getByLabel("Write your thoughts").fill("A fictional example of a vent.");
- await button(page,"Save practice draft").click();await expect(button(page,"Resume draft")).toBeVisible();
- await button(page,"View published vents in Explore").click();await page.getByLabel("Search conversations").fill("A fictional vent to find");await expect(page.getByText("No matching conversations.",{exact:true})).toBeVisible();
- await page.getByLabel("Search conversations").fill("nonexistent filter");await button(page,"Share what's on your mind").click();await button(page,"Resume draft").click();await button(page,"Preview my post").click();await button(page,"Publish practice post").click();
- await expect(page.getByText("Your vent is published. Find it here in Explore.",{exact:true})).toBeVisible();await expect(page.getByLabel("Search conversations")).toHaveValue("");
- await page.getByRole("checkbox",{name:"My published vents",exact:true}).click();await expect(page.getByText("A fictional vent to find",{exact:true})).toBeVisible();await expect(button(page,"Open conversation")).toHaveCount(1);
+test("active navigation is distinct across five phone-sized tabs",async({page})=>{
+ await page.setViewportSize({width:390,height:844});await enter(page);
+ const tabs=[["Home","home"],["Explore","explore"],["Vent","vent"],["Journal","journal"],["Profile","profile"]];
+ for(const [label,id] of tabs){
+  await page.getByRole("tab",{name:new RegExp(label,"i")}).click();
+  await expect(page.getByTestId("active-tab-"+id)).toBeVisible();
+  await expect(page.getByTestId("active-tab-"+id)).toHaveCSS("background-color",id==="home"?"rgb(73, 50, 108)":id==="explore"?"rgb(31, 104, 100)":id==="vent"?"rgb(137, 55, 91)":id==="journal"?"rgb(49, 99, 76)":"rgb(72, 71, 126)");
+  for(const [,other] of tabs.filter(([,other])=>other!==id)) await expect(page.getByTestId("active-tab-"+other)).toHaveCount(0);
+ }
 });
