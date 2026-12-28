@@ -25,20 +25,33 @@ const AVATARS = [
  {avatar:"🐶",name:"Faithful dog",mood:"Companionable",color:"#F0E3D1"},
  {avatar:"🦁",name:"Brave lion",mood:"Finding courage",color:"#F8E6BD"}
 ] as const;
-function AvatarMark({avatar}:{avatar:string}){
+function AvatarMark({avatar,size=58}:{avatar:string;size?:number}){
  const option=AVATARS.find(a=>a.avatar===avatar)??AVATARS[0];
- return <View style={{width:58,height:58,borderRadius:29,backgroundColor:option.color,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:30,color:"#302A35"}}>{option.avatar}</Text></View>;
+ return <View accessibilityLabel={option.name+" avatar"} style={{width:size,height:size,borderRadius:size/2,backgroundColor:option.color,alignItems:"center",justifyContent:"center",borderWidth:2,borderColor:"#FFFFFF"}}><Text style={{fontSize:size*.52,color:"#302A35"}}>{option.avatar}</Text></View>;
 }
 export function DemoProfileScreen({onExit}:{onExit:()=>void}){
  const {state,dispatch,workspace,exit}=useDemo();const [draft,setDraft]=useState(state.profile),[notice,setNotice]=useState("");
  function change(v:Partial<DemoProfile>){setDraft(d=>({...d,...v}));setNotice("");}
  function save(){try{const value=validateProfileInput({identityMode:draft.mode,username:draft.username||null,displayName:draft.displayName||null,bio:draft.bio,interests:draft.interests.split(","),supportTopics:draft.topics.split(","),visibility:draft.visibility});dispatch({kind:"profile",profile:{...draft,username:value.username??"",displayName:value.displayName??"",bio:value.bio??"",interests:(value.interests??[]).join(", "),topics:(value.supportTopics??[]).join(", ")}});setNotice("Demo profile saved.");}catch(e){setNotice(e instanceof Error?e.message:"Profile not saved.");}}
  return <Screen title="Demo profile">
- <View style={s.card}><View style={{flexDirection:"row",alignItems:"center",gap:12}}><AvatarMark avatar={draft.avatar}/><Text style={s.sub}>Your space</Text></View><Text style={s.body}>Signed in as {workspace.accounts.find(a=>a.id===workspace.active)?.email}</Text><Text style={s.body}>Personalize your fictional profile. Your real identity is not required.</Text></View>
- <Text style={s.sub}>Personal information</Text><IdentityModePicker value={draft.mode} onChange={mode=>change({mode})}/>
+ <View style={[s.card,{padding:0,overflow:"hidden"}]} testID="own-profile-header">
+  <View style={{height:76,backgroundColor:"#DCCFE8",borderBottomWidth:1,borderBottomColor:"#C3ACD9"}}/>
+  <View style={{paddingHorizontal:18,paddingBottom:18,gap:8,marginTop:-43}}>
+   <AvatarMark avatar={draft.avatar} size={86}/>
+   <Text accessibilityRole="header" style={{fontSize:25,fontWeight:"800",color:"#302A35"}}>{draft.displayName.trim()||draft.username.trim()||"Practice member"}</Text>
+   {!!draft.username.trim()&&<Text style={{fontSize:15,fontWeight:"600",color:"#605B68"}}>@{draft.username.trim()}</Text>}
+   {!!draft.bio.trim()&&<Text style={s.body}>{draft.bio.trim()}</Text>}
+   <View style={{flexDirection:"row",flexWrap:"wrap",gap:7}}>
+    <View style={{backgroundColor:"#E9E2F4",paddingHorizontal:10,paddingVertical:6,borderRadius:12}}><Text style={{color:"#49326C",fontWeight:"700",fontSize:12}}>{draft.mode==="anonymous"?"Anonymous by default":draft.mode==="pseudonymous"?"Username by default":"Personal profile by default"}</Text></View>
+    <View style={{backgroundColor:"#DCE8DF",paddingHorizontal:10,paddingVertical:6,borderRadius:12}}><Text style={{color:"#31634C",fontWeight:"700",fontSize:12}}>{draft.visibility==="private"?"Private profile":draft.visibility==="members"?"Members only":"Public profile"}</Text></View>
+   </View>
+   <Text style={s.muted}>This is your own profile. Your public identity follows your privacy choices.</Text>
+  </View>
+ </View>
+ <Text style={s.sub}>Edit profile</Text><IdentityModePicker value={draft.mode} onChange={mode=>change({mode})}/>
  <Field label="Fictional username" value={draft.username} onChange={username=>change({username})} max={24}/><Field label="Fictional display name" value={draft.displayName} onChange={displayName=>change({displayName})} max={50}/>
  <Text style={s.sub}>Choose your avatar</Text>
- <Text style={s.body}>Pick a companion that feels like you today. These moods are just optional inspiration, never a diagnosis or a public mood status.</Text>
+ <Text style={s.body}>Pick a profile picture without revealing your face. These moods are optional inspiration, not a diagnosis or a public mood status.</Text>
  <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{AVATARS.map(option=>{
   const selected=draft.avatar===option.avatar;
   return <Pressable key={option.avatar} accessibilityRole="radio" accessibilityLabel={option.name} accessibilityState={{checked:selected}} aria-checked={selected} onPress={()=>change({avatar:option.avatar})} style={{width:"31%",minHeight:126,paddingVertical:10,paddingHorizontal:4,borderRadius:15,borderWidth:selected?2:1,borderColor:selected?"#8064A8":"#E8E0E9",backgroundColor:option.color,alignItems:"center",justifyContent:"center",gap:4}}>
@@ -50,7 +63,7 @@ export function DemoProfileScreen({onExit}:{onExit:()=>void}){
  <Button title="Save demo profile" primary onPress={save}/><Message text={notice}/><Button title="Preview saved profile" onPress={()=>router.push("/profile-preview")}/>
  <Button title="Blocked and muted members, invitations and notifications" onPress={()=>router.push("/community-settings")}/>
  <Button title="Member messages" onPress={()=>router.push("/messages")}/><Button title="Professional support" onPress={()=>router.push("/providers")}/>
- <Text style={s.sub}>Account security</Text><Text style={s.body}>This fictional account is saved on this browser. Sign out or switch accounts without losing saved activity. No real password is stored.</Text>
+ <Text style={s.sub}>Account security</Text><Text style={s.body}>Signed in as {workspace.accounts.find(a=>a.id===workspace.active)?.email}</Text><Text style={s.body}>This fictional account is saved on this browser. Sign out or switch accounts without losing saved activity. No real password is stored.</Text>
  <Button title="Switch practice account" onPress={()=>{exit();router.replace("/sign-in");}}/><Button title="Create another practice account" onPress={()=>{exit();router.replace("/register");}}/><Button title="Practice password recovery" onPress={()=>router.push("/forgot-password")}/>
  <Text style={s.sub}>Help and support</Text><Text style={s.body}>Report practice content from a conversation. This is not a monitored or emergency support service. No real help requests are sent.</Text>
  <Button title="Demo help and support" onPress={()=>router.push("/demo-help")}/><Button title="Exit demo" onPress={onExit}/>

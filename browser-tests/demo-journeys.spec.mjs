@@ -311,8 +311,10 @@ test("fifteen mood avatars preserve selection across reload and account switchin
  await page.setViewportSize({width:390,height:844});await enter(page);await button(page,"Manage your profile").click();
  for(const name of ["Warm heart","Sunshine","Bloom","Starlight","Steady turtle","Curious fox","Quiet cat","Thoughtful owl","Grounded bear","Butterfly","Gentle panda","Playful dolphin","Tender rabbit","Faithful dog","Brave lion"]) await expect(page.getByRole("radio",{name,exact:true})).toBeVisible();
  await page.getByRole("radio",{name:"Steady turtle",exact:true}).click();await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).toBeChecked();
+ await page.getByLabel("Fictional display name",{exact:true}).fill("Fictional Nora");await page.getByLabel("Fictional username",{exact:true}).fill("nora_practice");
+ await expect(page.getByTestId("own-profile-header").getByText("Fictional Nora",{exact:true})).toBeVisible();await expect(page.getByTestId("own-profile-header").getByText("@nora_practice",{exact:true})).toBeVisible();
  await button(page,"Save demo profile").click();await expect(page.getByText("Demo profile saved.",{exact:true})).toBeVisible();
- await page.reload();await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).toBeChecked();
+ await page.reload();await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).toBeChecked();await expect(page.getByTestId("own-profile-header").getByText("Fictional Nora",{exact:true})).toBeVisible();
  await button(page,"Create another practice account").click();await button(page,"Fill practice account details").click();await page.getByRole("checkbox").click();await button(page,"Submit registration").click();
  await button(page,"Manage your profile").click();await expect(page.getByRole("radio",{name:"Warm heart",exact:true})).toBeChecked();await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).not.toBeChecked();
  await page.getByRole("radio",{name:"Gentle panda",exact:true}).click();await button(page,"Save demo profile").click();await button(page,"Switch practice account").click();await button(page,"Use member@example.test").click();await button(page,"Manage your profile").click();await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).toBeChecked();
@@ -323,8 +325,18 @@ test("active navigation is distinct across five phone-sized tabs",async({page})=
  const tabs=[["Home","home"],["Explore","explore"],["Vent","vent"],["Journal","journal"],["Profile","profile"]];
  for(const [label,id] of tabs){
   await page.getByRole("tab",{name:new RegExp(label,"i")}).click();
-  await expect(page.getByTestId("active-tab-"+id)).toBeVisible();
-  await expect(page.getByTestId("active-tab-"+id)).toHaveCSS("background-color",id==="home"?"rgb(73, 50, 108)":id==="explore"?"rgb(31, 104, 100)":id==="vent"?"rgb(137, 55, 91)":id==="journal"?"rgb(49, 99, 76)":"rgb(72, 71, 126)");
-  for(const [,other] of tabs.filter(([,other])=>other!==id)) await expect(page.getByTestId("active-tab-"+other)).toHaveCount(0);
+  await expect(page.getByRole("tab",{name:new RegExp(label,"i")})).toHaveAttribute("aria-selected","true");
+  const active=page.getByTestId("active-tab-"+id);
+  await expect(active).toBeVisible();
+  await expect(active).toHaveCSS("background-color",id==="home"?"rgb(73, 50, 108)":id==="explore"?"rgb(31, 104, 100)":id==="vent"?"rgb(137, 55, 91)":id==="journal"?"rgb(49, 99, 76)":"rgb(72, 71, 126)");
+  // Navigation keeps two icon layers mounted for animation. Check the
+  // effective opacity instead of incorrectly assuming invisible layers are absent.
+  const effectiveOpacity=async locator=>locator.evaluate(el=>{let opacity=1;for(let node=el;node;node=node.parentElement)opacity*=Number(getComputedStyle(node).opacity);return opacity;});
+  await expect.poll(()=>effectiveOpacity(active)).toBeGreaterThan(.95);
+  for(const [otherLabel,other] of tabs.filter(([,other])=>other!==id)){
+   await expect(page.getByRole("tab",{name:new RegExp(otherLabel,"i")})).toHaveAttribute("aria-selected","false");
+   const hidden=page.getByTestId("active-tab-"+other);
+   if(await hidden.count()) await expect.poll(()=>effectiveOpacity(hidden)).toBeLessThan(.05);
+  }
  }
 });
