@@ -305,3 +305,25 @@ test("saved practice accounts retain independent profiles and journals and share
  await page.goto("/journal");await expect(page.getByText("Alice practice journal",{exact:true})).toBeVisible();
  await page.goto("/explore");await page.getByLabel("Search conversations").fill("Shared fictional post");await button(page,"Open conversation").click();await expect(page.getByText("Second account response",{exact:true})).toBeVisible();
 });
+
+
+test("fifteen mood avatars preserve selection across reload and account switching",async({page})=>{
+ await page.setViewportSize({width:390,height:844});await enter(page);await button(page,"Manage your profile").click();
+ for(const name of ["Warm heart","Sunshine","Bloom","Starlight","Steady turtle","Curious fox","Quiet cat","Thoughtful owl","Grounded bear","Butterfly","Gentle panda","Playful dolphin","Tender rabbit","Faithful dog","Brave lion"]) await expect(page.getByRole("radio",{name,exact:true})).toBeVisible();
+ await page.getByRole("radio",{name:"Steady turtle",exact:true}).click();await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).toBeChecked();
+ await button(page,"Save demo profile").click();await expect(page.getByText("Demo profile saved.",{exact:true})).toBeVisible();
+ await page.reload();await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).toBeChecked();
+ await button(page,"Create another practice account").click();await button(page,"Fill practice account details").click();await page.getByRole("checkbox").click();await button(page,"Submit registration").click();
+ await button(page,"Manage your profile").click();await expect(page.getByRole("radio",{name:"Warm heart",exact:true})).toBeChecked();await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).not.toBeChecked();
+ await page.getByRole("radio",{name:"Gentle panda",exact:true}).click();await button(page,"Save demo profile").click();await button(page,"Switch practice account").click();await button(page,"Use member@example.test").click();await button(page,"Manage your profile").click();await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).toBeChecked();
+});
+
+test("draft stays in Vent and publishing opens Explore with cleared filters and owned post filter",async({page})=>{
+ await enter(page);await button(page,"Explore conversations").click();await page.getByLabel("Search conversations").fill("nonexistent filter");
+ await button(page,"Share what's on your mind").click();await page.getByLabel("Post title (optional)").fill("A fictional vent to find");await page.getByLabel("Write your thoughts").fill("A fictional example of a vent.");
+ await button(page,"Save practice draft").click();await expect(button(page,"Resume draft")).toBeVisible();
+ await button(page,"View published vents in Explore").click();await page.getByLabel("Search conversations").fill("A fictional vent to find");await expect(page.getByText("No matching conversations.",{exact:true})).toBeVisible();
+ await page.getByLabel("Search conversations").fill("nonexistent filter");await button(page,"Share what's on your mind").click();await button(page,"Resume draft").click();await button(page,"Preview my post").click();await button(page,"Publish practice post").click();
+ await expect(page.getByText("Your vent is published. Find it here in Explore.",{exact:true})).toBeVisible();await expect(page.getByLabel("Search conversations")).toHaveValue("");
+ await page.getByRole("checkbox",{name:"My published vents",exact:true}).click();await expect(page.getByText("A fictional vent to find",{exact:true})).toBeVisible();await expect(button(page,"Open conversation")).toHaveCount(1);
+});

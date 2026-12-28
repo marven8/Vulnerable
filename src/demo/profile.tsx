@@ -1,5 +1,5 @@
 import React,{useState} from "react";
-import {Text,View,Switch} from "react-native";
+import {Pressable,Text,View,Switch} from "react-native";
 import {router} from "expo-router";
 import {IdentityModePicker} from "../IdentityModePicker";
 import {validateProfileInput,toPublicProfile,type Profile} from "../profile-identity";
@@ -7,15 +7,44 @@ import {RESPONSE_LABELS} from "../community-domain";
 import {useDemo} from "./context";
 import {DEMO_TYPES,demoMemberLabel,isAccountMember,type DemoProfile} from "./domain";
 import {Screen,Button,Choice,Field,Message,s} from "./ui";
+// Keep the four original values so existing browser-local profiles remain compatible.
+const AVATARS = [
+ {avatar:"♡",name:"Warm heart",mood:"Connected",color:"#F4DFE8"},
+ {avatar:"☀",name:"Sunshine",mood:"Hopeful",color:"#FAE7B5"},
+ {avatar:"✿",name:"Bloom",mood:"Growing",color:"#E5EED8"},
+ {avatar:"★",name:"Starlight",mood:"Inspired",color:"#E5DFF5"},
+ {avatar:"🐢",name:"Steady turtle",mood:"Taking it slow",color:"#E1ECDD"},
+ {avatar:"🦊",name:"Curious fox",mood:"Exploring",color:"#F8DFC9"},
+ {avatar:"🐱",name:"Quiet cat",mood:"Reflective",color:"#E3E5F0"},
+ {avatar:"🦉",name:"Thoughtful owl",mood:"Observing",color:"#E9E0D3"},
+ {avatar:"🐻",name:"Grounded bear",mood:"Seeking comfort",color:"#EADDD4"},
+ {avatar:"🦋",name:"Butterfly",mood:"Changing",color:"#E7DEF4"},
+ {avatar:"🐼",name:"Gentle panda",mood:"Resting",color:"#E8ECEC"},
+ {avatar:"🐬",name:"Playful dolphin",mood:"Lighthearted",color:"#D9EAF4"},
+ {avatar:"🐰",name:"Tender rabbit",mood:"Feeling soft",color:"#F5E1E6"},
+ {avatar:"🐶",name:"Faithful dog",mood:"Companionable",color:"#F0E3D1"},
+ {avatar:"🦁",name:"Brave lion",mood:"Finding courage",color:"#F8E6BD"}
+] as const;
+function AvatarMark({avatar}:{avatar:string}){
+ const option=AVATARS.find(a=>a.avatar===avatar)??AVATARS[0];
+ return <View style={{width:58,height:58,borderRadius:29,backgroundColor:option.color,alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:30,color:"#302A35"}}>{option.avatar}</Text></View>;
+}
 export function DemoProfileScreen({onExit}:{onExit:()=>void}){
  const {state,dispatch,workspace,exit}=useDemo();const [draft,setDraft]=useState(state.profile),[notice,setNotice]=useState("");
  function change(v:Partial<DemoProfile>){setDraft(d=>({...d,...v}));setNotice("");}
  function save(){try{const value=validateProfileInput({identityMode:draft.mode,username:draft.username||null,displayName:draft.displayName||null,bio:draft.bio,interests:draft.interests.split(","),supportTopics:draft.topics.split(","),visibility:draft.visibility});dispatch({kind:"profile",profile:{...draft,username:value.username??"",displayName:value.displayName??"",bio:value.bio??"",interests:(value.interests??[]).join(", "),topics:(value.supportTopics??[]).join(", ")}});setNotice("Demo profile saved.");}catch(e){setNotice(e instanceof Error?e.message:"Profile not saved.");}}
  return <Screen title="Demo profile">
- <View style={s.card}><Text style={s.sub}>{draft.avatar} Your space</Text><Text style={s.body}>Signed in as {workspace.accounts.find(a=>a.id===workspace.active)?.email}</Text><Text style={s.body}>Personalize your fictional profile. Your real identity is not required.</Text></View>
+ <View style={s.card}><View style={{flexDirection:"row",alignItems:"center",gap:12}}><AvatarMark avatar={draft.avatar}/><Text style={s.sub}>Your space</Text></View><Text style={s.body}>Signed in as {workspace.accounts.find(a=>a.id===workspace.active)?.email}</Text><Text style={s.body}>Personalize your fictional profile. Your real identity is not required.</Text></View>
  <Text style={s.sub}>Personal information</Text><IdentityModePicker value={draft.mode} onChange={mode=>change({mode})}/>
  <Field label="Fictional username" value={draft.username} onChange={username=>change({username})} max={24}/><Field label="Fictional display name" value={draft.displayName} onChange={displayName=>change({displayName})} max={50}/>
- <Text style={s.body}>Fictional avatar (no photo uploads)</Text><View style={s.row}>{["♡","☀","✿","★"].map(avatar=><Choice key={avatar} title={avatar} selected={draft.avatar===avatar} onPress={()=>change({avatar})}/>)}</View>
+ <Text style={s.sub}>Choose your avatar</Text>
+ <Text style={s.body}>Pick a companion that feels like you today. These moods are just optional inspiration, never a diagnosis or a public mood status.</Text>
+ <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{AVATARS.map(option=>{
+  const selected=draft.avatar===option.avatar;
+  return <Pressable key={option.avatar} accessibilityRole="radio" accessibilityLabel={option.name} accessibilityState={{checked:selected}} aria-checked={selected} onPress={()=>change({avatar:option.avatar})} style={{width:"31%",minHeight:126,paddingVertical:10,paddingHorizontal:4,borderRadius:15,borderWidth:selected?2:1,borderColor:selected?"#8064A8":"#E8E0E9",backgroundColor:option.color,alignItems:"center",justifyContent:"center",gap:4}}>
+   <Text style={{fontSize:32,color:"#302A35"}}>{option.avatar}</Text><Text style={[s.buttonText,{textAlign:"center",fontSize:13}]}>{option.name}</Text><Text style={[s.body,{textAlign:"center",fontSize:12,lineHeight:15}]}>{option.mood}</Text>{selected&&<Text style={{fontSize:12,fontWeight:"700",color:"#302A35"}}>✓ Selected</Text>}
+  </Pressable>
+ })}</View>
  <Field label="Fictional bio" value={draft.bio} onChange={bio=>change({bio})} max={240} multiline/><Field label="Interests (comma separated)" value={draft.interests} onChange={interests=>change({interests})} max={240}/><Field label="Support topics (comma separated)" value={draft.topics} onChange={topics=>change({topics})} max={240}/>
  <Text style={s.sub}>Privacy and safety</Text>{(["private","members","public"] as const).map(visibility=><Choice key={visibility} title={visibility==="private"?"Private profile":visibility==="members"?"Members only":"Public profile"} selected={draft.visibility===visibility} onPress={()=>change({visibility})}/>)}
  <Button title="Save demo profile" primary onPress={save}/><Message text={notice}/><Button title="Preview saved profile" onPress={()=>router.push("/profile-preview")}/>
@@ -31,7 +60,7 @@ export function DemoProfilePreview(){
  const {state}=useDemo();const [member,setMember]=useState(false),d=state.profile;
  const profile:Profile={userId:"fictional-local",identityMode:d.mode,username:d.username||null,displayName:d.displayName||null,bio:d.bio||null,photoUrl:null,interests:d.interests.split(",").map(x=>x.trim()).filter(Boolean),supportTopics:d.topics.split(",").map(x=>x.trim()).filter(Boolean),visibility:d.visibility,createdAt:"",updatedAt:""};
  const projection=toPublicProfile(profile,{isMember:member});
- return <Screen title="Demo public profile preview"><Choice title="Preview as a fictional member" checkbox selected={member} onPress={()=>setMember(v=>!v)}/>{projection?<View style={s.card}><Text style={s.sub}>{projection.identityMode==="anonymous"?"Anonymous":projection.displayName??projection.username??"Demo member"}</Text>{!!projection.bio&&<Text style={s.body}>{projection.bio}</Text>}<Text style={s.body}>{projection.interests.join(", ")}</Text><Text style={s.body}>{projection.supportTopics.join(", ")}</Text></View>:<Text style={s.body}>This profile is hidden by its visibility setting.</Text>}<Text style={s.muted}>Only projected fictional profile fields appear here. No account email or journal content.</Text></Screen>;
+ return <Screen title="Demo public profile preview"><Choice title="Preview as a fictional member" checkbox selected={member} onPress={()=>setMember(v=>!v)}/>{projection?<View style={s.card}>{projection.identityMode!=="anonymous"&&<AvatarMark avatar={d.avatar}/>}<Text style={s.sub}>{projection.identityMode==="anonymous"?"Anonymous":projection.displayName??projection.username??"Demo member"}</Text>{!!projection.bio&&<Text style={s.body}>{projection.bio}</Text>}<Text style={s.body}>{projection.interests.join(", ")}</Text><Text style={s.body}>{projection.supportTopics.join(", ")}</Text></View>:<Text style={s.body}>This profile is hidden by its visibility setting.</Text>}<Text style={s.muted}>Only projected fictional profile fields appear here. No account email or journal content.</Text></Screen>;
 }
 export function DemoSettings(){
  const {state,dispatch}=useDemo();
