@@ -10,7 +10,7 @@ async function openPanel(page,name){
 async function enter(page){
  await page.goto("/");
  await button(page,"Enter your space").click();
- await expect(page.getByTestId("personal-home")).toBeVisible();
+ await expect(page.getByTestId("personal-home").filter({visible:true})).toHaveCount(1);
 }
 test("practice registration, fictional feed and typed nested reply",async({page})=>{
  const crashes=[];page.on("pageerror",e=>crashes.push(e.message));
@@ -19,7 +19,7 @@ test("practice registration, fictional feed and typed nested reply",async({page}
  await button(page,"Fill practice account details").click();
  await page.getByRole("checkbox").click();
  await button(page,"Submit registration").click();
- await expect(page.getByTestId("personal-home")).toBeVisible();
+ await expect(page.getByTestId("personal-home").filter({visible:true})).toHaveCount(1);
  await button(page,"Explore conversations").click();
  await page.getByRole("textbox",{name:"Search conversations",exact:true}).fill("learning");
  await expect(page.getByTestId("explore-feed").getByText("Learning to take things one day at a time",{exact:true})).toBeVisible();
@@ -165,7 +165,7 @@ test("practice sign-in, recovery and exit never require a supervisor",async({pag
  await expect(page.getByText("Use the supplied fictional practice details, not real credentials.",{exact:true})).toBeVisible();
  await button(page,"Fill practice sign-in details").click();
  await button(page,"Sign in").click();
- await expect(page.getByTestId("personal-home")).toBeVisible();
+ await expect(page.getByTestId("personal-home").filter({visible:true})).toHaveCount(1);
  await button(page,"Manage your profile").click();
  await openPanel(page,"Account settings");await button(page,"Practice password recovery").click();
  await button(page,"Fill practice email").click();
@@ -323,13 +323,13 @@ test("saved practice accounts retain independent profiles and journals and share
  await button(page,"Preview my post").click();await button(page,"Publish practice post").click();
  await page.goto("/profile");await openPanel(page,"Account settings");await button(page,"Create another practice account").click();
  await button(page,"Fill practice account details").click();await page.getByRole("checkbox").click();await button(page,"Submit registration").click();
- await expect(page.getByTestId("personal-home")).toBeVisible();
+ await expect(page.getByTestId("personal-home").filter({visible:true})).toHaveCount(1);
  await page.goto("/journal");await expect(page.getByText("Your entries (0)",{exact:true})).toBeVisible();
  await page.goto("/explore");await page.getByLabel("Search conversations").fill("Shared fictional post");
  await button(page,"Open conversation").click();await page.getByRole("radio",{name:"Support",exact:true}).click();
  await page.getByLabel("Write response").fill("Second account response");await button(page,"Send practice response").click();
  await page.goto("/profile");await openPanel(page,"Account settings");await button(page,"Switch practice account").click();await button(page,"Use member@example.test").click();
- await expect(page.getByTestId("personal-home")).toBeVisible();await page.reload();
+ await expect(page.getByTestId("personal-home").filter({visible:true})).toHaveCount(1);await page.reload();
  await page.goto("/profile");await openPanel(page,"Edit profile");await expect(page.getByLabel("Fictional display name",{exact:true})).toHaveValue("Fictional Alice");
  await page.goto("/journal");await expect(page.getByText("Alice practice journal",{exact:true})).toBeVisible();
  await page.goto("/explore");await page.getByLabel("Search conversations").fill("Shared fictional post");await button(page,"Comment").click();await expect(page.getByText("Second account response",{exact:true})).toBeVisible();
@@ -419,7 +419,7 @@ test("modernized demo keeps task actions visible and secondary controls collapse
  await expect(page.getByRole("tab",{name:"Home",exact:true})).not.toBeVisible();
  await expect(page.getByText("How’s your heart today?",{exact:true})).toHaveCount(0);
  await button(page,"Enter your space").click();
- await expect(page.getByTestId("personal-home")).toBeVisible();
+ await expect(page.getByTestId("personal-home").filter({visible:true})).toHaveCount(1);
  await expect(page.getByRole("tab",{name:"Home",exact:true})).toBeVisible();
  await expect(page.getByTestId("welcome-screen")).toHaveCount(0);
  await expect(page.getByText("Learning to take things one day at a time",{exact:true})).toHaveCount(0);
@@ -428,7 +428,7 @@ test("modernized demo keeps task actions visible and secondary controls collapse
  await expect(page.getByTestId("explore-feed")).toBeVisible();
  await expect(page.getByTestId("explore-feed").getByText("Learning to take things one day at a time",{exact:true})).toBeVisible();
  await page.getByRole("tab",{name:"Home",exact:true}).click();
- await expect(page.getByTestId("personal-home")).toBeVisible();
+ await expect(page.getByTestId("personal-home").filter({visible:true})).toHaveCount(1);
  await expect(page.getByTestId("explore-feed")).not.toBeVisible();
  await button(page,"Manage your profile").click();
  await openPanel(page,"Account settings");
