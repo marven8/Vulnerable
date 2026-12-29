@@ -22,9 +22,9 @@ test("practice registration, fictional feed and typed nested reply",async({page}
  await expect(button(page,"Exit demo")).toBeVisible();
  await button(page,"Explore conversations").click();
  await page.getByRole("textbox",{name:"Search conversations",exact:true}).fill("learning");
- await expect(page.getByText("Learning to take things one day at a time",{exact:true})).toBeVisible();
- await expect(button(page,"Comment")).toBeVisible();
- await button(page,"Comment").click();
+ await expect(page.getByTestId("explore-feed").getByText("Learning to take things one day at a time",{exact:true})).toBeVisible();
+ await expect(button(page.getByTestId("explore-feed"),"Comment")).toBeVisible();
+ await button(page.getByTestId("explore-feed"),"Comment").click();
  await expect(page.getByTestId("comment-composer")).toBeVisible();
  await expect(page.getByText("Choose how you want to respond.",{exact:false})).toBeVisible();
  await expect(page.getByRole("radio",{name:"Give advice",exact:true})).toHaveCount(0);
@@ -70,9 +70,9 @@ test("draft and limited post, simulated invitation, visibility and removal",asyn
  await button(page,"Preview my post").click();
  await button(page,"Publish practice post").click();
  await page.getByRole("textbox",{name:"Search conversations",exact:true}).fill("Fictional practice story");
- await expect(page.getByText("Fictional practice story",{exact:true})).toBeVisible();
+ await expect(page.getByTestId("explore-feed").getByText("Fictional practice story",{exact:true})).toBeVisible();
  await openPanel(page,"Community tools");await openPanel(page,"Audience preview");await page.getByRole("radio",{name:"Guest view",exact:true}).click();
- await expect(page.getByText("No matching conversations.",{exact:true}).filter({visible:true})).toBeVisible();
+ await expect(page.getByTestId("explore-feed").getByText("No matching conversations.",{exact:true}).filter({visible:true})).toBeVisible();
  await page.getByRole("radio",{name:"My view",exact:true}).click();
  await button(page,"Open conversation").click();
  await openPanel(page,"Conversation options");await button(page,"Invite HopefulHeart").click();
@@ -88,8 +88,8 @@ test("draft and limited post, simulated invitation, visibility and removal",asyn
  await openPanel(page,"Conversation options");await button(page,"Delete post").click();
  await button(page,"Confirm removal").click();
  await page.getByRole("textbox",{name:"Search conversations",exact:true}).fill("Fictional practice story");
- await expect(page.getByText("No matching conversations.",{exact:true}).filter({visible:true})).toBeVisible();
- await expect(page.getByText("Fictional practice story",{exact:true}).filter({visible:true})).toHaveCount(0);
+ await expect(page.getByTestId("explore-feed").getByText("No matching conversations.",{exact:true}).filter({visible:true})).toBeVisible();
+ await expect(page.getByTestId("explore-feed").getByText("Fictional practice story",{exact:true}).filter({visible:true})).toHaveCount(0);
 });
 test("journal create, favorite, edit, search, delete and reload",async({page})=>{
  await enter(page);await button(page,"Open your journal").click();

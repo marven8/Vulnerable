@@ -65,8 +65,10 @@ export function DemoExplore(){
  <Disclosure title="Audience preview" summary={viewer==="self"?"My view":viewer==="guest"?"Guest view":demoMemberLabel(state,viewer)+" view"}><Text style={s.muted}>Read-only for other viewers.</Text>{(["self","guest","river","hope"] as Viewer[]).map(v=><Choice key={v} title={v==="guest"?"Guest view":v==="self"?"My view":demoMemberLabel(state,v)+" view"} selected={viewer===v} onPress={()=>setViewer(v)}/>)}</Disclosure></Disclosure>
  <View style={s.titleRow}><Text style={[s.sub,{flex:1}]}>Community conversations</Text><Button title="Share what's on your mind" variant="quiet" onPress={()=>router.push("/(tabs)/vent")}/></View>
  {viewer!=="self"&&<Text style={s.muted}>Read-only audience preview · {viewer==="guest"?"Guest":demoMemberLabel(state,viewer)}</Text>}
+ <View testID="explore-feed" style={{gap:12}}>
  {rows.length===0&&<View style={s.card}><Text style={s.body}>No matching conversations.</Text></View>}
  {rows.map(p=><DemoFeedCard key={p.id} post={p} interactive={viewer==="self"}/>)}
+ </View>
  </Screen>;
 }
 export function DemoVent(){
