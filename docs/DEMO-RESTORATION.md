@@ -65,3 +65,12 @@ The public web demo stores up to 20 fictional @example.test accounts locally in 
 
 ## Comment and reply discoverability (candidate)
 Community feed cards show the author's welcomed response types and a prominent Comment action when responses are allowed. Both Comment and Open conversation lead to the same discussion and its visible response-type chooser. The welcomed-type chips also open the same composer with that permitted type selected. Send remains disabled until a permitted response and text are selected. Perspective explicitly includes respectful disagreement; advice includes candid, constructive feedback without requiring agreeable or uniformly gentle responses. Closed conversations are explicitly read-only. Replies open next to their parent and can continue through further reply levels, with display indentation capped for smaller screens. Hidden or removed ancestors hide/remove their descendants. Registered fictional accounts retain reply threads within the same browser and eligible recipients receive local notices according to their preferences. No connected service or production deployment configuration has changed. Candidate CI and public revision confirmation are tracked separately.
+
+
+## Demo UI/UX modernization candidate
+- A social feed-first home with current visible practice posts, compact check-in and accessible account controls; no new sharing or popularity metrics.
+- Demo tabs use their own safe-area headers, with the original five destinations, accent colors and active triangle preserved.
+- Explore uses expandable topic filters and community tools. Vent exposes actual topic, identity, audience and response summaries while secondary choices are collapsed. The existing preview and publishing validation remain unchanged.
+- Discussion options, reply identity, journal entry options, reflection prompts, profile editor, 15 avatars, safety controls, directory filters, and messaging consent are available through accessible disclosure panels. Closed panels do not retain focusable controls; draft values remain in the owning screen state. Press feedback and reduced-motion-aware reveal transitions are included.
+- Practice message bubbles and compact directory and notification presentations retain the existing permissions, requests and moderation behavior. Tests exercise expanded and collapsed states and a narrow viewport.
+- This is a public-demo presentation change, not a real service launch. Existing storage and domain rules were not changed. Candidate CI and the public revision will be verified separately.

@@ -1,4 +1,8 @@
 import {useDemo} from "../../src/demo/context";
+import {DemoFeedCard} from "../../src/demo/community";
+import {visiblePosts} from "../../src/demo/domain";
+import {Button,Disclosure,ink,s as demoStyles} from "../../src/demo/ui";
+import {SafeAreaView} from "react-native-safe-area-context";
 import { withFocusedWebTab } from "../../src/focused-web-tab";
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -43,6 +47,7 @@ function HomeScreen() {
   const {workspace,storageNotice}=useDemo();
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  if(demoActive)return <DemoHome greeting={greeting} key={demoAccountId??"practice"} exitDemo={exitDemo}/>;
   return <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
     <View style={styles.brandRow}><Text style={styles.wordmark}>vulnerable.</Text><View style={styles.brandActions}>{(demoActive||user)&&<Pressable accessibilityRole="button" accessibilityLabel="Open activity" onPress={()=>router.push("/activity")} style={styles.iconButton}><HomeIcon name="notifications" size={23} color={colors.dark}/></Pressable>}<Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={()=>router.push("/(tabs)/profile")} style={styles.avatar}><HomeIcon name="person" size={22} color={colors.dark}/></Pressable></View></View>
     <View style={styles.hero}><Text style={styles.eyebrow}>{greeting}.</Text><Text accessibilityRole="header" style={styles.heading}>Come as you are.</Text><Text style={styles.description}>Whatever today brings, there’s room for you here.</Text></View>
@@ -68,6 +73,34 @@ function HomeScreen() {
     <HomeShortcuts />
     <View style={styles.reminder}><Text accessibilityRole="header" style={styles.cardTitle}>A reminder</Text><Text style={styles.description}>{HOME_COPY.reminder}</Text></View>
   </ScrollView>;
+}
+/** A feed-first home for practice accounts. No additional services, analytics or
+ * public identity projection: the feed uses the same authorized demo selector. */
+function DemoHome({greeting,exitDemo}:{greeting:string;exitDemo:()=>void}){
+ const {state,workspace,storageNotice}=useDemo();
+ const posts=visiblePosts(state,"self",null,"").slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,2);
+ return <SafeAreaView style={demoStyles.screen} edges={["top"]}>
+ <ScrollView style={demoStyles.screen} contentContainerStyle={[demoStyles.content,{gap:16}]} keyboardShouldPersistTaps="handled">
+  <View style={[styles.brandRow,{flexWrap:"wrap",rowGap:8}]}><Text style={[styles.wordmark,{color:ink,fontSize:28}]}>vulnerable.</Text><View style={styles.brandActions}>
+   <Pressable accessibilityRole="button" accessibilityLabel="Activity and notifications" onPress={()=>router.push("/activity")} style={styles.iconButton}><HomeIcon name="notifications" size={23} color={ink}/></Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel="Member messages" onPress={()=>router.push("/messages")} style={styles.iconButton}><HomeIcon name="chatbubble" size={23} color={ink}/></Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel="Manage your profile" onPress={()=>router.push("/(tabs)/profile")} style={styles.avatar}><Text style={{fontSize:23}}>{state.profile.avatar||"♡"}</Text></Pressable>
+  </View></View>
+  <View style={demoStyles.banner}><Text style={demoStyles.muted}>Demo mode · Use fictional information only. Your activity stays in this browser.</Text>{!!storageNotice&&<Text accessibilityRole="alert" style={demoStyles.error}>{storageNotice}</Text>}</View>
+  <View style={{gap:4}}><Text style={[demoStyles.muted,{fontWeight:"600",color:ink}]}>{greeting}{state.profile.displayName.trim()?", "+state.profile.displayName.trim():""}.</Text><Text accessibilityRole="header" style={[demoStyles.heading,{fontSize:34,lineHeight:39}]}>Come as you are.</Text><Text style={demoStyles.body}>Whatever today brings, there’s room for you here.</Text></View>
+  <View style={[demoStyles.card,{backgroundColor:"#EEE6F3",borderColor:"#DCCFE8"}]}><Text style={demoStyles.sub}>How’s your heart today?</Text><Text style={demoStyles.muted}>A little moment just for you. Private, always optional.</Text><GentleCheckIn demo/></View>
+  <Pressable accessibilityRole="button" accessibilityLabel="Share what is on your mind" onPress={()=>router.push("/(tabs)/vent")} style={({pressed})=>[demoStyles.card,{borderColor:"#C5B2D6",backgroundColor:"#FFFDFB",flexDirection:"row",alignItems:"center",opacity:pressed ? .75 : 1}]}>
+   <View style={demoStyles.avatar}><Text style={{color:ink,fontSize:22}}>✎</Text></View><Text style={[demoStyles.body,{flex:1,color:ink,fontWeight:"700"}]}>What's on your mind?</Text><Text style={{color:ink,fontSize:23}}>›</Text>
+  </Pressable>
+  <View style={demoStyles.titleRow}><Text style={[demoStyles.sub,{flex:1}]}>Your community</Text><Button title="Explore conversations" variant="quiet" onPress={()=>router.push("/(tabs)/explore")}/></View>
+  {posts.map(post=><DemoFeedCard key={post.id} post={post}/>)}
+  {!posts.length&&<Text style={demoStyles.muted}>There are no visible conversations yet.</Text>}
+  <View style={demoStyles.card}><View style={{flexDirection:"row",alignItems:"center",gap:10}}><View style={[demoStyles.avatar,{backgroundColor:"#DCE8DF"}]}><HomeIcon name="book" size={21} color="#31634C"/></View><View style={{flex:1}}><Text style={demoStyles.sub}>Your private space</Text><Text style={demoStyles.muted}>Reflect at your own pace.</Text></View></View><Button title="Open your journal" variant="row" onPress={()=>router.push("/(tabs)/journal")}/><Button title="Explore professional support" variant="row" onPress={()=>router.push("/providers")}/></View>
+  
+  <Disclosure title="Practice account" summary={workspace.accounts.find(a=>a.id===workspace.active)?.email}><Button title="Switch practice account" variant="row" onPress={()=>{exitDemo();router.push("/sign-in");}}/><Button title="Create another practice account" variant="row" onPress={()=>{exitDemo();router.push("/register");}}/></Disclosure>
+  <Button title="Exit demo" variant="quiet" onPress={exitDemo}/>
+ </ScrollView>
+ </SafeAreaView>;
 }
 const styles = StyleSheet.create({
   screen: {flex: 1, backgroundColor: colors.background},

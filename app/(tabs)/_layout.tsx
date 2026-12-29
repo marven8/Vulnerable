@@ -2,6 +2,7 @@ import React from "react";
 import { Tabs } from "expo-router";
 import { View } from "react-native";
 import { colors } from "../../src/theme";
+import {useAuth} from "../../src/auth-context";
 
 type TabName="home"|"explore"|"vent"|"journal"|"profile";
 const accents:Record<TabName,string>={home:"#49326C",explore:"#1F6864",vent:"#89375B",journal:"#31634C",profile:"#48477E"};
@@ -26,13 +27,15 @@ function TabMark({name,focused}:{name:TabName;focused:boolean}){
 }
 
 export default function TabLayout() {
+ const {demoActive}=useAuth();
  return <Tabs screenOptions={{
+  headerShown:!demoActive,
   headerStyle:{backgroundColor:colors.background},
   headerTintColor:colors.dark,
   tabBarActiveTintColor:"#49326C",
   tabBarInactiveTintColor:"#605B68",
   tabBarActiveBackgroundColor:"#F0EBF7",
-  tabBarStyle:{backgroundColor:colors.white,borderTopColor:"#D6CDDF",borderTopWidth:1},
+  tabBarStyle:{backgroundColor:colors.white,borderTopColor:"#D6CDDF",borderTopWidth:1,paddingTop:4},
   tabBarLabelStyle:{fontWeight:"700",fontSize:12},
   sceneStyle:{backgroundColor:colors.background}
  }}>
