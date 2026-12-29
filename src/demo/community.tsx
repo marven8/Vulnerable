@@ -8,7 +8,7 @@ import type {IdentityMode} from "../profile-identity";
 import {EXPLORE_TOPICS} from "../recovered-screen-content";
 import {canRead,DEMO_TYPES,demoPeers,demoMemberLabel,demoPeerBlocked,draftError,emptyDraft,labelFor,visiblePosts,visibleReplies,type Draft,type Post,type Viewer,type Reply} from "./domain";
 import {useDemo} from "./context";
-import {Button,Choice,Field,Message,Screen,dateLabel,s} from "./ui";
+import {Button,Choice,Disclosure,Field,Message,Screen,dateLabel,ink,s} from "./ui";
 const TOPICS=[...EXPLORE_TOPICS,"Stress","Grief","Mental wellness"];
 const responseColors:Record<ResponseType,{ink:string;bg:string;hint:string}>={
  support:{ink:"#285F49",bg:"#E1F3E8",hint:"Offer encouragement or a listening ear."},
@@ -40,25 +40,33 @@ function editDemoPost(id:string){router.push({pathname:"/(tabs)/vent",params:{de
 function PostCard({post,children,chooseType}:{post:Post;children?:React.ReactNode;chooseType?:(type:ResponseType)=>void}){
  const {state}=useDemo();
  return <View style={s.card}>
- <Text style={s.muted}>{post.label}{post.author==="self"?" · You":""} · {post.topic??"Conversation"} · {dateLabel(post.createdAt)}</Text>
+ <View style={{flexDirection:"row",alignItems:"center",gap:10}}>
+ <View style={s.avatar} accessible={false}><Text style={{fontSize:19,fontWeight:"800",color:ink}}>{post.mode==="anonymous"?"◌":post.label.slice(0,1).toUpperCase()}</Text></View>
+ <View style={{flex:1,minWidth:0,gap:2}}><Text style={[s.buttonText,{fontSize:15,color:"#302A35"}]}>{post.label}{post.author==="self"?" · You":""}</Text><Text style={s.muted}>{post.topic??"Conversation"} · {dateLabel(post.createdAt)}</Text></View>
+ </View>
  {!!post.title&&<Text style={s.sub}>{post.title}</Text>}<Text style={s.body}>{post.body}</Text>
- <Text style={s.muted}>{post.audience==="limited"?"Limited audience (simulation)":"Community (simulation)"} · {visibleReplies(state,post).length} responses and replies</Text>
+ <Text style={s.muted}>{post.audience==="limited"?"Limited audience (simulation)":"Community (simulation)"} · {visibleReplies(state,post).length} responses and replies</Text><View style={s.rule}/>
  <Text style={[s.buttonText,!post.allowed.length&&s.muted]}>{post.allowed.length?"Welcomes:":"No responses requested"}</Text><ResponseTypes allowed={post.allowed} onSelect={chooseType}/>{children}
  </View>;
+}
+export function DemoFeedCard({post,interactive=true}:{post:Post;interactive?:boolean}){
+ return <PostCard post={post} chooseType={interactive?t=>openDemoPost(post.id,t):undefined}>
+ {interactive&&<View style={s.row}>{post.allowed.length>0&&<Button title="Comment" primary onPress={()=>openDemoPost(post.id)}/>}<Button title="Open conversation" variant="quiet" onPress={()=>openDemoPost(post.id)}/></View>}
+ {post.allowed.length===0&&<Text style={s.muted}>Comments are closed by the author.</Text>}
+ </PostCard>;
 }
 export function DemoExplore(){
  const {state}=useDemo();const [query,setQuery]=useState(""),[topic,setTopic]=useState<string|null>(null),[viewer,setViewer]=useState<Viewer>("self");
  const rows=visiblePosts(state,viewer,topic,query);
- return <Screen title="Explore">
- <Button title="Explore professional support" onPress={()=>router.push("/providers")}/>
- <Button title="Invitations, safety and notifications" onPress={()=>router.push("/community-settings")}/>
- <Button title="Share what's on your mind" onPress={()=>router.push("/(tabs)/vent")} primary/>
- <Text style={s.sub}>Community conversations</Text><Field label="Search conversations" value={query} onChange={setQuery}/>
- <View style={s.row}>{[null,...TOPICS].map(t=><Choice key={t??"all"} title={t??"All topics"} selected={topic===t} onPress={()=>setTopic(t)}/>)}</View>
- <Text style={s.body}>Preview audience (read-only for other viewers)</Text>
- <View style={s.row}>{(["self","guest","river","hope"] as Viewer[]).map(v=><Choice key={v} title={v==="guest"?"Guest view":v==="self"?"My view":demoMemberLabel(state,v)+" view"} selected={viewer===v} onPress={()=>setViewer(v)}/>)}</View>
- {rows.length===0&&<Text style={s.body}>No matching conversations.</Text>}
- {rows.map(p=><PostCard key={p.id} post={p} chooseType={viewer==="self"?t=>openDemoPost(p.id,t):undefined}>{viewer==="self"&&<View style={s.row}>{p.allowed.length>0&&<Button title="Comment" primary onPress={()=>openDemoPost(p.id)}/>}<Button title="Open conversation" onPress={()=>openDemoPost(p.id)}/></View>}{p.allowed.length===0&&<Text style={s.muted}>Comments are closed by the author.</Text>}</PostCard>)}
+ return <Screen title="Explore" tab>
+ <Field label="Search conversations" value={query} onChange={setQuery}/>
+ <Disclosure title="Topic filter" summary={topic??"All topics"}><View style={s.row}>{[null,...TOPICS].map(t=><Choice key={t??"all"} title={t??"All topics"} selected={topic===t} onPress={()=>setTopic(t)}/>)}</View></Disclosure>
+ <Disclosure title="Community tools" menu><Button title="Explore professional support" variant="row" onPress={()=>router.push("/providers")}/><Button title="Invitations, safety and notifications" variant="row" onPress={()=>router.push("/community-settings")}/>
+ <Disclosure title="Audience preview" summary={viewer==="self"?"My view":viewer==="guest"?"Guest view":demoMemberLabel(state,viewer)+" view"}><Text style={s.muted}>Read-only for other viewers.</Text>{(["self","guest","river","hope"] as Viewer[]).map(v=><Choice key={v} title={v==="guest"?"Guest view":v==="self"?"My view":demoMemberLabel(state,v)+" view"} selected={viewer===v} onPress={()=>setViewer(v)}/>)}</Disclosure></Disclosure>
+ <View style={s.titleRow}><Text style={[s.sub,{flex:1}]}>Community conversations</Text><Button title="Share what's on your mind" variant="quiet" onPress={()=>router.push("/(tabs)/vent")}/></View>
+ {viewer!=="self"&&<Text style={s.muted}>Read-only audience preview · {viewer==="guest"?"Guest":demoMemberLabel(state,viewer)}</Text>}
+ {rows.length===0&&<View style={s.card}><Text style={s.body}>No matching conversations.</Text></View>}
+ {rows.map(p=><DemoFeedCard key={p.id} post={p} interactive={viewer==="self"}/>)}
  </Screen>;
 }
 export function DemoVent(){
@@ -71,21 +79,21 @@ export function DemoVent(){
  function update(p:Partial<Draft>){setDraft(d=>({...d,...p}));setPreview(false);setNotice("");}
  function reset(){setDraft({...emptyDraft,mode:state.profile.mode});setEditing(null);setPreview(false);setNotice("");}
  function save(publish:boolean){const error=draftError(draft,publish);if(error){setNotice(error);return;} dispatch({kind:"post",id:editing,draft,publish});reset();if(publish)router.replace("/(tabs)/explore");else setNotice("Practice draft saved. Find it below.");}
- return <Screen title="Let it out.">
- <Text style={s.body}>Share only what you feel comfortable sharing. Use fictional writing for this demonstration.</Text>
- <Button title="Start a new post" onPress={reset}/>
- <Text style={s.sub}>Your drafts</Text>
- {state.posts.filter(p=>p.author==="self"&&p.status==="draft").map(p=><View style={s.card} key={p.id}><Text style={s.body}>{p.title||p.body.slice(0,70)}</Text><Button title="Resume draft" onPress={()=>loadPost(p.id)}/><Button title="Discard draft" onPress={()=>setDiscard(p.id)}/>{discard===p.id&&<><Text style={s.body}>Discard this fictional draft?</Text><Button title="Confirm discard draft" onPress={()=>{dispatch({kind:"removePost",id:p.id});if(editing===p.id)reset();setDiscard(null);}}/><Button title="Keep draft" onPress={()=>setDiscard(null)}/></>}</View>)}
+ const drafts=state.posts.filter(p=>p.author==="self"&&p.status==="draft");
+ return <Screen title="Let it out." tab>
+ <View style={s.titleRow}><Text style={[s.muted,{flex:1}]}>Express yourself, on your terms.</Text><Button title="Start a new post" variant="quiet" onPress={reset}/></View>
+ <Disclosure title="Your drafts" summary={drafts.length+" saved"}>{drafts.length===0&&<Text style={s.muted}>No saved drafts.</Text>}
+ {drafts.map(p=><View style={s.card} key={p.id}><Text style={s.body}>{p.title||p.body.slice(0,70)}</Text><Button title="Resume draft" onPress={()=>loadPost(p.id)}/><Button title="Discard draft" onPress={()=>setDiscard(p.id)}/>{discard===p.id&&<><Text style={s.body}>Discard this fictional draft?</Text><Button title="Confirm discard draft" onPress={()=>{dispatch({kind:"removePost",id:p.id});if(editing===p.id)reset();setDiscard(null);}}/><Button title="Keep draft" onPress={()=>setDiscard(null)}/></>}</View>)}</Disclosure>
  {preview?<><View style={s.card}><Text style={s.sub}>Preview your post</Text><Text style={s.muted}>{locked?existing?.label:labelFor(state.profile,draft.mode)} · {draft.topic??"Conversation"}</Text>{!!draft.title&&<Text style={s.sub}>{draft.title}</Text>}<Text style={s.body}>{draft.body}</Text><Text style={s.body}>{draft.audience==="limited"?"Limited audience: only you until a fictional invitation is accepted.":"Community: visible in the fictional community feed."}</Text><Text style={s.body}>{draft.allowed.length?draft.allowed.map(t=>RESPONSE_LABELS[t]).join(" · "):"No responses requested"}</Text></View><Button title={locked?"Save post edits":"Publish practice post"} primary onPress={()=>save(true)}/><Button title="Go back and edit" onPress={()=>setPreview(false)}/></>:<>
- <Field label="Post title (optional)" value={draft.title} onChange={title=>update({title})}/>
+ <View style={s.card}><Field label="Post title (optional)" value={draft.title} onChange={title=>update({title})}/>
  <Field label="Write your thoughts" value={draft.body} onChange={body=>update({body})} multiline max={2000}/>
- <Text style={s.muted}>{draft.body.length}/2000 characters</Text>
- <Text style={s.sub}>Topic</Text><View style={s.row}>{[null,...TOPICS].map(t=><Choice key={t??"none"} title={t??"No topic"} selected={t===draft.topic} onPress={()=>update({topic:t})}/>)}</View>
+ <Text style={[s.muted,{textAlign:"right"}]}>{draft.body.length}/2000 characters</Text></View>
+ <Disclosure title="Topic" summary={draft.topic??"Optional"}><View style={s.row}>{[null,...TOPICS].map(t=><Choice key={t??"none"} title={t??"No topic"} selected={t===draft.topic} onPress={()=>update({topic:t})}/>)}</View></Disclosure>
  {locked?<Text style={s.body}>Published identity, audience and response preferences stay unchanged when editing.</Text>:<>
- <Text style={s.sub}>Identity for this post</Text><IdentityModePicker value={draft.mode} onChange={mode=>update({mode})}/><Text style={s.body}>Shown as: {labelFor(state.profile,draft.mode)}</Text>
- <Text style={s.sub}>Intended audience</Text><Choice title="Limited audience" selected={draft.audience==="limited"} onPress={()=>update({audience:"limited"})}/><Choice title="Community" selected={draft.audience==="community"} onPress={()=>update({audience:"community"})}/>
- <Text style={s.sub}>Responses you welcome</Text>{DEMO_TYPES.map(t=><Choice key={t} checkbox title={RESPONSE_LABELS[t]} selected={draft.allowed.includes(t)} onPress={()=>update({allowed:draft.allowed.includes(t)?draft.allowed.filter(x=>x!==t):[...draft.allowed,t]})}/>)}
- {!draft.allowed.length&&<Text style={s.body}>No responses requested.</Text>}
+ <Disclosure title="Posting as" summary={labelFor(state.profile,draft.mode)}><IdentityModePicker value={draft.mode} onChange={mode=>update({mode})}/></Disclosure>
+ <Disclosure title="Who can see this?" summary={draft.audience==="limited"?"Limited audience · approved invitations":"Community"}><Choice title="Limited audience" selected={draft.audience==="limited"} onPress={()=>update({audience:"limited"})}/><Choice title="Community" selected={draft.audience==="community"} onPress={()=>update({audience:"community"})}/></Disclosure>
+ <Disclosure title="Response preferences" summary={draft.allowed.length?draft.allowed.map(t=>RESPONSE_LABELS[t]).join(" · "):"No responses requested"}>{DEMO_TYPES.map(t=><View key={t} style={{gap:3}}><Choice checkbox title={RESPONSE_LABELS[t]} selected={draft.allowed.includes(t)} onPress={()=>update({allowed:draft.allowed.includes(t)?draft.allowed.filter(x=>x!==t):[...draft.allowed,t]})}/><Text style={s.muted}>{responseColors[t].hint}</Text></View>)}
+ {!draft.allowed.length&&<Text style={s.body}>No responses requested.</Text>}</Disclosure>
  </>}
  {!locked&&<Button title="Save practice draft" onPress={()=>save(false)}/>}
  <Button title="Preview my post" primary onPress={()=>{const error=draftError(draft,true);setNotice(error);if(!error)setPreview(true);}}/>
@@ -109,14 +117,14 @@ export function DemoConversation({id,initialType}:{id:string;initialType?:string
   <Text style={s.body}>Choose how you want to respond. Only the types welcomed by this author are available.</Text>
   {(p!.allowed.includes("perspective")||p!.allowed.includes("advice"))&&<Text style={s.muted}>You don't have to agree. Be candid and challenge ideas respectfully, without attacking the person.</Text>}
   {p!.allowed.map(t=><ResponseChoice key={t} type={t} selected={type===t} onPress={()=>setType(t)}/>)}
-  <IdentityModePicker value={mode} onChange={setMode}/><Field label={target?"Write a respectful reply":"Write response"} value={body} onChange={setBody} multiline max={1000}/>
+  <Disclosure title="Reply identity" summary={labelFor(state.profile,mode)}><IdentityModePicker value={mode} onChange={setMode}/></Disclosure><Field label={target?"Write a respectful reply":"Write response"} value={body} onChange={setBody} multiline max={1000}/>
   {!selected&&<Text style={s.muted}>Select a response type above to send your comment.</Text>}
   <Button title={target?"Add reply":"Send practice response"} primary disabled={!selected||!body.trim()} onPress={()=>{if(type&&selected){dispatch({kind:"reply",postId:p!.id,type,body,parentId:target?.id??null,mode});resetComposer();setNotice("Practice response added.");}}}/>
   {target&&<Button title="Cancel reply" onPress={resetComposer}/>}
   </View>;
  }
  return <Screen title="Conversation">
- <Button title="Return to Explore" onPress={()=>router.replace("/(tabs)/explore")}/><PostCard post={p}/>
+ <Button title="Return to Explore" variant="quiet" onPress={()=>router.replace("/(tabs)/explore")}/><PostCard post={p}/>
  {canComment?activeParent?<View style={s.card}><Text style={s.body}>Replying to {activeParent.label} in the discussion below.</Text><Button title="Write a new comment" onPress={resetComposer}/></View>:parent?<Text style={s.body}>The selected reply is no longer available.</Text>:composer(null):<View style={s.banner}><Text style={s.body}>The author has requested no responses. You can read this conversation, but commenting is closed.</Text></View>}
  <Text style={s.sub}>Community responses · {rows.length}</Text>
  {!rows.length&&<Text style={s.body}>No responses yet.</Text>}
@@ -125,16 +133,16 @@ export function DemoConversation({id,initialType}:{id:string;initialType?:string
  <Text style={s.buttonText}>{r.label}{r.author==="self"?" · You":""} · {RESPONSE_LABELS[r.type]}</Text><Text style={s.body}>{r.body}</Text>
  <View style={s.row}>
  {canComment&&<Button title={depth?"Reply to reply":"Reply to response"} primary onPress={()=>startReply(r)}/>}
- {r.author==="self"?<Button title={depth?"Remove reply":"Remove response"} onPress={()=>setConfirm(r.id)}/>:<Button title={depth?"Report reply":"Report response"} onPress={()=>report(r.id)}/>}
  </View>
- {r.author!=="self"&&depth===0&&safety(r)}
+ <Disclosure title="Response options" menu>{r.author==="self"?<Button title={depth?"Remove reply":"Remove response"} variant="row" onPress={()=>setConfirm(r.id)}/>:<Button title={depth?"Report reply":"Report response"} variant="row" onPress={()=>report(r.id)}/>}
+ {r.author!=="self"&&depth===0&&safety(r)}</Disclosure>
  {activeParent?.id===r.id&&canComment&&composer(r)}
  </View>)}
  {canComment&&p.author!=="self"&&p.id in state.followed&&canRead(state,p,"hope")&&!state.blocked.includes("hope")&&!state.muted.includes("hope")&&<Button title="Simulate new discussion response" onPress={()=>{dispatch({kind:"reply",postId:p.id,type:p.allowed[0],body:"A fictional update to this followed conversation.",parentId:null,mode:"pseudonymous",fixture:true});setNotice("Fictional discussion update added.");}}/>}
  {canComment&&p.author==="self"&&canRead(state,p,"hope")&&!state.blocked.includes("hope")&&!state.muted.includes("hope")&&<Button title="Simulate a member response" onPress={()=>{dispatch({kind:"reply",postId:p.id,type:p.allowed[0],body:"Thank you for sharing this practice post.",parentId:null,mode:"pseudonymous",fixture:true});setNotice("Fictional member response added. Check notification preferences.");}}/>}
- <View style={s.card}><Text style={s.sub}>Conversation options</Text>
+ <Disclosure title="Conversation options" menu>
  {p.author==="self"?<><Button title="Edit post" onPress={()=>editDemoPost(p.id)}/><Button title="Delete post" onPress={()=>setConfirm("post")}/>{p.audience==="limited"&&<><Text style={s.sub}>Invite a fictional member</Text>{demoPeers(state).map(member=><Button key={member} title={"Invite "+demoMemberLabel(state,member)} disabled={demoPeerBlocked(state,member)||state.invites.some(i=>i.postId===p.id&&i.member===member&&["pending","accepted"].includes(i.status))} onPress={()=>dispatch({kind:"invite",postId:p.id,member})}/>)}<Button title="Manage practice invitations" onPress={()=>router.push("/community-settings")}/></>}</>:<><Button title={p.id in state.followed?"Unfollow discussion":"Follow discussion"} onPress={()=>{dispatch({kind:"followDiscussion",id:p.id,follow:!(p.id in state.followed)});setNotice(p.id in state.followed?"Discussion unfollowed.":"Following this fictional discussion.");}}/>{p.id in state.followed&&<Button title="Manage followed discussions" onPress={()=>router.navigate("/followed-discussions")}/>}<Button title="Report post" onPress={()=>report(p.id)}/>{safety(p)}</>}
- </View>
+ </Disclosure>
  {confirm&&<View style={s.card}><Text style={s.body}>{confirm==="post"?"Remove this practice post?":"Remove this response or reply, including its replies?"}</Text><Button title="Confirm removal" onPress={()=>{if(confirm==="post"){dispatch({kind:"removePost",id:p.id});router.replace("/(tabs)/explore");}else{dispatch({kind:"removeReply",postId:p.id,id:confirm});resetComposer();}setConfirm(null);}}/><Button title="Cancel removal" onPress={()=>setConfirm(null)}/></View>}
  <Message text={notice}/>
  </Screen>;

@@ -1,6 +1,12 @@
 import {test,expect} from "@playwright/test";
 test.skip(process.env.CONNECTED_TEST==="1", "Fictional demo requires an unconfigured backend.");
 const button=(page,name)=>page.getByRole("button",{name,exact:true});
+async function openPanel(page,name){
+ const control=button(page,name);
+ await expect(control).toBeVisible();
+ if(await control.getAttribute("aria-expanded")!=="true")await control.click();
+ await expect(control).toHaveAttribute("aria-expanded","true");
+}
 async function enter(page){
  await page.goto("/");
  await button(page,"Try interactive demo").click();
@@ -40,7 +46,7 @@ test("practice registration, fictional feed and typed nested reply",async({page}
  await expect(page.getByText("Fictional reply to a reply",{exact:true})).toBeVisible();
  await page.reload();
  await expect(page.getByText("Fictional reply to a reply",{exact:true})).toBeVisible();
- await button(page,"Report post").click();
+ await openPanel(page,"Conversation options");await button(page,"Report post").click();
  await expect(page.getByText("Practice report recorded locally. Nothing has been sent.",{exact:true})).toBeVisible();
  expect(crashes).toEqual([]);
 });
@@ -57,29 +63,29 @@ test("draft and limited post, simulated invitation, visibility and removal",asyn
  await enter(page);await button(page,"Share what is on your mind").click();
  await page.getByLabel("Post title (optional)").fill("Fictional practice story");
  await page.getByLabel("Write your thoughts").fill("This is a fictional practice post.");
- await page.getByRole("checkbox",{name:"Support",exact:true}).click();
+ await openPanel(page,"Response preferences");await page.getByRole("checkbox",{name:"Support",exact:true}).click();
  await button(page,"Save practice draft").click();
- await button(page,"Resume draft").click();
+ await openPanel(page,"Your drafts");await button(page,"Resume draft").click();
  await expect(page.getByLabel("Post title (optional)")).toHaveValue("Fictional practice story");
  await button(page,"Preview my post").click();
  await button(page,"Publish practice post").click();
  await page.getByRole("textbox",{name:"Search conversations",exact:true}).fill("Fictional practice story");
  await expect(page.getByText("Fictional practice story",{exact:true})).toBeVisible();
- await page.getByRole("radio",{name:"Guest view",exact:true}).click();
+ await openPanel(page,"Community tools");await openPanel(page,"Audience preview");await page.getByRole("radio",{name:"Guest view",exact:true}).click();
  await expect(page.getByText("No matching conversations.",{exact:true}).filter({visible:true})).toBeVisible();
  await page.getByRole("radio",{name:"My view",exact:true}).click();
  await button(page,"Open conversation").click();
- await button(page,"Invite HopefulHeart").click();
+ await openPanel(page,"Conversation options");await button(page,"Invite HopefulHeart").click();
  await button(page,"Manage practice invitations").click();
- await button(page,"Simulate acceptance").click();
+ await openPanel(page,"Limited-audience invitations");await button(page,"Simulate acceptance").click();
  await page.goBack();
  await button(page,"Simulate a member response").click();
  await expect(page.getByText("Thank you for sharing this practice post.",{exact:true})).toBeVisible();
  await button(page,"Return to Explore").click();
- await button(page,"Invitations, safety and notifications").click();
+ await openPanel(page,"Community tools");await button(page,"Invitations, safety and notifications").click();
  await expect(page.getByText("Support response · New",{exact:true})).toBeVisible();
  await button(page,"Open notification conversation").click();
- await button(page,"Delete post").click();
+ await openPanel(page,"Conversation options");await button(page,"Delete post").click();
  await button(page,"Confirm removal").click();
  await page.getByRole("textbox",{name:"Search conversations",exact:true}).fill("Fictional practice story");
  await expect(page.getByText("No matching conversations.",{exact:true}).filter({visible:true})).toBeVisible();
@@ -90,7 +96,7 @@ test("journal create, favorite, edit, search, delete and reload",async({page})=>
  await button(page,"Write a journal entry").click();
  await page.getByLabel("Entry title (optional)").fill("Practice reflection");
  await page.getByLabel("Fictional journal entry").fill("This entry is fictional.");
- await page.getByRole("checkbox",{name:"Favorite entry",exact:true}).click();
+ await openPanel(page,"Entry options");await page.getByRole("checkbox",{name:"Favorite entry",exact:true}).click();
  await expect(page.getByRole("checkbox",{name:"Favorite entry",exact:true})).toBeChecked();
  await page.getByRole("radio",{name:"Gratitude",exact:true}).click();
  await expect(page.getByRole("radio",{name:"Gratitude",exact:true})).toBeChecked();
@@ -104,7 +110,7 @@ test("journal create, favorite, edit, search, delete and reload",async({page})=>
  await page.getByLabel("Fictional journal entry").fill("Edited fictional reflection.");
  await button(page,"Save practice entry").click();
  await expect(page.getByText("Edited fictional reflection.",{exact:true})).toBeVisible();
- await button(page,"Delete practice entry").click();
+ await openPanel(page,"Entry actions");await button(page,"Delete practice entry").click();
  await button(page,"Confirm delete entry").click();
  await expect(page.getByText("No matching practice entries.",{exact:true})).toBeVisible();
  await page.reload();
@@ -129,7 +135,7 @@ test("profile preview and fictional professional directory without staff access"
  await button(page,"Cancel practice request").click();
  await expect(page.getByText("Practice status: cancelled",{exact:true})).toBeVisible();
  await button(page,"Return to directory").click();
- await button(page,"Practice provider application").click();
+ await openPanel(page,"Provider tools");await button(page,"Practice provider application").click();
  await page.getByLabel("Fictional professional name").fill("Example professional");
  await page.getByLabel("Fictional support focus").fill("Example focus");
  await page.getByLabel("Fictional location").fill("Sample location");
@@ -161,7 +167,7 @@ test("practice sign-in, recovery and exit never require a supervisor",async({pag
  await button(page,"Sign in").click();
  await expect(button(page,"Exit demo")).toBeVisible();
  await button(page,"Manage your profile").click();
- await button(page,"Practice password recovery").click();
+ await openPanel(page,"Account settings");await button(page,"Practice password recovery").click();
  await button(page,"Fill practice email").click();
  await button(page,"Simulate reset request").click();
  await expect(page.getByText("Practice reset requested. No email was sent; the demo uses the supplied practice password.",{exact:true})).toBeVisible();
@@ -181,7 +187,7 @@ test("practice sign-in, recovery and exit never require a supervisor",async({pag
 test("fictional message consent, simulated reply, report and block",async({page})=>{
  await enter(page);
  await button(page,"Member messages").click();
- await expect(button(page,"Simulate incoming request")).toBeDisabled();
+ await openPanel(page,"Practice consent settings");await expect(button(page,"Simulate incoming request")).toBeDisabled();
  await page.getByRole("switch",{name:"Allow incoming practice requests"}).click();
  await button(page,"Simulate incoming request").click();
  await button(page,"Open HopefulHeart conversation").click();
@@ -195,7 +201,7 @@ test("fictional message consent, simulated reply, report and block",async({page}
  await expect(page.getByText("Thank you for practicing a respectful conversation.",{exact:true})).toBeVisible();
  await button(page,"Report practice message").click();
  await expect(button(page,"Practice report recorded")).toBeDisabled();
- await button(page,"Block practice member").click();
+ await openPanel(page,"Conversation safety");await button(page,"Block practice member").click();
  await button(page,"Confirm").click();
  await expect(button(page,"Open HopefulHeart conversation")).toHaveCount(0);
 });
@@ -210,11 +216,11 @@ test("phone-sized activity and fictional moderation workflow",async({page})=>{
  await page.goBack();
  await button(page,"Explore conversations").click();
  await page.getByRole("textbox",{name:"Search conversations",exact:true}).fill("learning");
- await button(page,"Open conversation").click();await button(page,"Report post").click();
+ await button(page,"Open conversation").click();await openPanel(page,"Conversation options");await button(page,"Report post").click();
  await expect(page.getByText("Practice report recorded locally. Nothing has been sent.",{exact:true})).toBeVisible();
  await button(page,"Return to Explore").click();
- await button(page,"Invitations, safety and notifications").click();
- await button(page,"Practice moderation review").click();
+ await openPanel(page,"Community tools");await button(page,"Invitations, safety and notifications").click();
+ await openPanel(page,"Practice reports");await button(page,"Practice moderation review").click();
  await button(page,"Review practice report").click();
  await page.getByRole("textbox",{name:"Fictional decision reason"}).fill("Practice review reason");
  await button(page,"Simulate remove content").click();
@@ -228,13 +234,13 @@ test("follow a fictional conversation, see only new updates, mark read and unfol
  await button(page,"Explore conversations").click();
  await page.getByRole("textbox",{name:"Search conversations",exact:true}).fill("learning");
  await button(page,"Open conversation").click();
- await button(page,"Follow discussion").click();
- await button(page,"Manage followed discussions").click();
+ await openPanel(page,"Conversation options");await button(page,"Follow discussion").click();
+ await openPanel(page,"Conversation options");await button(page,"Manage followed discussions").click();
  await expect(page.getByText("0 new fictional responses",{exact:true}).filter({visible:true})).toBeVisible();
  await button(page,"Open discussion").click();
  await button(page,"Simulate new discussion response").click();
  await expect(page.getByText("Fictional discussion update added.",{exact:true})).toBeVisible();
- await button(page,"Manage followed discussions").click();
+ await openPanel(page,"Conversation options");await button(page,"Manage followed discussions").click();
  await expect(page.getByText("1 new fictional responses",{exact:true}).filter({visible:true})).toBeVisible();
  await button(page,"Mark updates read").click();
  await expect(page.getByText("0 new fictional responses",{exact:true}).filter({visible:true})).toBeVisible();
@@ -266,7 +272,7 @@ test("gentle check-in is voluntary, navigates to reflection and clears on leavin
 test("unread practice messages and message moderation flow across routes",async({page})=>{
  await enter(page);
  await button(page,"Member messages").click();
- await button(page,"Request KindVoice").click();
+ await openPanel(page,"Start a practice request");await button(page,"Request KindVoice").click();
  await button(page,"Open KindVoice conversation").click();
  await button(page,"Simulate member acceptance").click();
  await button(page,"Back to message inbox").click();
@@ -282,7 +288,7 @@ test("unread practice messages and message moderation flow across routes",async(
  await page.goBack();
  await expect(page.getByText("0 pending incoming requests · 0 unread practice messages",{exact:true})).toBeVisible();
  await button(page,"Response notifications and invitations").click();
- await button(page,"Practice moderation review").click();
+ await openPanel(page,"Practice reports");await button(page,"Practice moderation review").click();
  await expect(page.getByText("Member message report",{exact:true})).toBeVisible();
  await button(page,"Review practice report").click();
  await page.getByRole("textbox",{name:"Fictional decision reason"}).fill("Fictional moderation reason");
@@ -296,7 +302,7 @@ test("unread practice messages and message moderation flow across routes",async(
 
 test("demo build exposes its revision and never contacts dummy backend",async({page})=>{
  const requests=[];page.on("request",r=>{if(r.url().includes("demo.invalid"))requests.push(r.url());});
- await enter(page);await button(page,"Manage your profile").click();await button(page,"Demo help and support").click();
+ await enter(page);await button(page,"Manage your profile").click();await openPanel(page,"Help and support");await button(page,"Demo help and support").click();
  await expect(page.getByText("Demo build:",{exact:false})).toBeVisible();
  expect(requests).toEqual([]);
 });
@@ -304,7 +310,7 @@ test("demo build exposes its revision and never contacts dummy backend",async({p
 test("saved practice accounts retain independent profiles and journals and share community posts",async({page})=>{
  await page.setViewportSize({width:390,height:844});await enter(page);
  await button(page,"Manage your profile").click();
- await page.getByLabel("Fictional display name",{exact:true}).fill("Fictional Alice");
+ await openPanel(page,"Edit profile");await page.getByLabel("Fictional display name",{exact:true}).fill("Fictional Alice");
  await button(page,"Save demo profile").click();
  await page.goto("/journal");await button(page,"Write a journal entry").click();
  await page.getByLabel("Entry title (optional)").fill("Alice practice journal");
@@ -312,25 +318,25 @@ test("saved practice accounts retain independent profiles and journals and share
  await button(page,"Save practice entry").click();
  await page.goto("/vent");await page.getByLabel("Post title (optional)").fill("Shared fictional post");
  await page.getByLabel("Write your thoughts").fill("A sample community post.");
- await page.getByRole("radio",{name:"Community",exact:true}).click();
- await page.getByRole("checkbox",{name:"Support",exact:true}).click();
+ await openPanel(page,"Who can see this?");await page.getByRole("radio",{name:"Community",exact:true}).click();
+ await openPanel(page,"Response preferences");await page.getByRole("checkbox",{name:"Support",exact:true}).click();
  await button(page,"Preview my post").click();await button(page,"Publish practice post").click();
- await page.goto("/");await button(page,"Create another practice account").click();
+ await page.goto("/");await openPanel(page,"Practice account");await button(page,"Create another practice account").click();
  await button(page,"Fill practice account details").click();await page.getByRole("checkbox").click();await button(page,"Submit registration").click();
  await expect(button(page,"Exit demo")).toBeVisible();
  await page.goto("/journal");await expect(page.getByText("Your entries (0)",{exact:true})).toBeVisible();
  await page.goto("/explore");await page.getByLabel("Search conversations").fill("Shared fictional post");
  await button(page,"Open conversation").click();await page.getByRole("radio",{name:"Support",exact:true}).click();
  await page.getByLabel("Write response").fill("Second account response");await button(page,"Send practice response").click();
- await page.goto("/");await button(page,"Switch practice account").click();await button(page,"Use member@example.test").click();
+ await page.goto("/");await openPanel(page,"Practice account");await button(page,"Switch practice account").click();await button(page,"Use member@example.test").click();
  await expect(button(page,"Exit demo")).toBeVisible();await page.reload();
- await page.goto("/profile");await expect(page.getByLabel("Fictional display name",{exact:true})).toHaveValue("Fictional Alice");
+ await page.goto("/profile");await openPanel(page,"Edit profile");await expect(page.getByLabel("Fictional display name",{exact:true})).toHaveValue("Fictional Alice");
  await page.goto("/journal");await expect(page.getByText("Alice practice journal",{exact:true})).toBeVisible();
  await page.goto("/explore");await page.getByLabel("Search conversations").fill("Shared fictional post");await button(page,"Comment").click();await expect(page.getByText("Second account response",{exact:true})).toBeVisible();
  await expect(page.getByRole("radio",{name:"Share perspective",exact:true})).toHaveCount(0);
  await button(page,"Reply to response").click();await page.getByLabel("Write a respectful reply").fill("Original author replies");await button(page,"Add reply").click();
  await expect(page.getByText("Original author replies",{exact:true})).toBeVisible();
- await page.goto("/");await button(page,"Switch practice account").click();await button(page,"Use member2@example.test").click();
+ await page.goto("/");await openPanel(page,"Practice account");await button(page,"Switch practice account").click();await button(page,"Use member2@example.test").click();
  await page.goto("/explore");await page.getByLabel("Search conversations").fill("Shared fictional post");await button(page,"Open conversation").click();
  await button(page,"Reply to reply").click();await page.getByLabel("Write a respectful reply").fill("Second account replies again");await button(page,"Add reply").click();
  await page.reload();await expect(page.getByText("Second account replies again",{exact:true})).toBeVisible();
@@ -339,15 +345,15 @@ test("saved practice accounts retain independent profiles and journals and share
 
 test("fifteen mood avatars preserve selection across reload and account switching",async({page})=>{
  await page.setViewportSize({width:390,height:844});await enter(page);await button(page,"Manage your profile").click();
- for(const name of ["Warm heart","Sunshine","Bloom","Starlight","Steady turtle","Curious fox","Quiet cat","Thoughtful owl","Grounded bear","Butterfly","Gentle panda","Playful dolphin","Tender rabbit","Faithful dog","Brave lion"]) await expect(page.getByRole("radio",{name,exact:true})).toBeVisible();
- await page.getByRole("radio",{name:"Steady turtle",exact:true}).click();await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).toBeChecked();
- await page.getByLabel("Fictional display name",{exact:true}).fill("Fictional Nora");await page.getByLabel("Fictional username",{exact:true}).fill("nora_practice");
+ await openPanel(page,"Choose your avatar");for(const name of ["Warm heart","Sunshine","Bloom","Starlight","Steady turtle","Curious fox","Quiet cat","Thoughtful owl","Grounded bear","Butterfly","Gentle panda","Playful dolphin","Tender rabbit","Faithful dog","Brave lion"]) await expect(page.getByRole("radio",{name,exact:true})).toBeVisible();
+ await page.getByRole("radio",{name:"Steady turtle",exact:true}).click();await openPanel(page,"Choose your avatar");await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).toBeChecked();
+ await openPanel(page,"Edit profile");await page.getByLabel("Fictional display name",{exact:true}).fill("Fictional Nora");await page.getByLabel("Fictional username",{exact:true}).fill("nora_practice");
  await expect(page.getByTestId("own-profile-header").getByText("Fictional Nora",{exact:true})).toBeVisible();await expect(page.getByTestId("own-profile-header").getByText("@nora_practice",{exact:true})).toBeVisible();
  await button(page,"Save demo profile").click();await expect(page.getByText("Demo profile saved.",{exact:true})).toBeVisible();
- await page.reload();await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).toBeChecked();await expect(page.getByTestId("own-profile-header").getByText("Fictional Nora",{exact:true})).toBeVisible();
- await button(page,"Create another practice account").click();await button(page,"Fill practice account details").click();await page.getByRole("checkbox").click();await button(page,"Submit registration").click();
- await button(page,"Manage your profile").click();await expect(page.getByRole("radio",{name:"Warm heart",exact:true})).toBeChecked();await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).not.toBeChecked();
- await page.getByRole("radio",{name:"Gentle panda",exact:true}).click();await button(page,"Save demo profile").click();await button(page,"Switch practice account").click();await button(page,"Use member@example.test").click();await button(page,"Manage your profile").click();await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).toBeChecked();
+ await page.reload();await openPanel(page,"Choose your avatar");await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).toBeChecked();await expect(page.getByTestId("own-profile-header").getByText("Fictional Nora",{exact:true})).toBeVisible();
+ await openPanel(page,"Account settings");await button(page,"Create another practice account").click();await button(page,"Fill practice account details").click();await page.getByRole("checkbox").click();await button(page,"Submit registration").click();
+ await button(page,"Manage your profile").click();await openPanel(page,"Choose your avatar");await expect(page.getByRole("radio",{name:"Warm heart",exact:true})).toBeChecked();await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).not.toBeChecked();
+ await page.getByRole("radio",{name:"Gentle panda",exact:true}).click();await button(page,"Save demo profile").click();await openPanel(page,"Account settings");await button(page,"Switch practice account").click();await button(page,"Use member@example.test").click();await button(page,"Manage your profile").click();await openPanel(page,"Choose your avatar");await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).toBeChecked();
 });
 
 test("active navigation is distinct across five phone-sized tabs",async({page})=>{
@@ -380,4 +386,27 @@ test("feed response type shortcuts open the same composer preselected and encour
  await page.getByLabel("Write response").fill("I see this fictional situation differently.");
  await button(page,"Send practice response").click();
  await expect(page.getByText("I see this fictional situation differently.",{exact:true})).toBeVisible();
+});
+
+test("modernized demo keeps task actions visible and secondary controls collapsed at phone widths",async({page})=>{
+ await page.setViewportSize({width:360,height:800});const crashes=[];page.on("pageerror",e=>crashes.push(e.message));await enter(page);
+ await expect(page.getByText("Your community",{exact:true})).toBeVisible();
+ await expect(button(page,"Practice account")).toHaveAttribute("aria-expanded","false");
+ await button(page,"Share what is on your mind").click();
+ await expect(page.getByLabel("Write your thoughts")).toBeVisible();
+ await expect(button(page,"Response preferences")).toHaveAttribute("aria-expanded","false");
+ await expect(page.getByRole("checkbox",{name:"Support",exact:true})).toHaveCount(0);
+ await page.getByLabel("Write your thoughts").fill("Fictional compact composer");
+ await openPanel(page,"Response preferences");await page.getByRole("checkbox",{name:"Support",exact:true}).click();
+ await button(page,"Response preferences").click();
+ await expect(page.getByRole("checkbox",{name:"Support",exact:true})).toHaveCount(0);
+ await expect(button(page,"Response preferences")).toHaveAttribute("aria-expanded","false");
+ await openPanel(page,"Response preferences");await expect(page.getByRole("checkbox",{name:"Support",exact:true})).toBeChecked();
+ await expect(page.getByLabel("Write your thoughts")).toHaveValue("Fictional compact composer");
+ for(const name of ["Explore","Journal","Profile","Home"]){
+  await page.getByRole("tab",{name:new RegExp(name,"i")}).click();
+  await expect(page.getByRole("tab",{name:new RegExp(name,"i")})).toHaveAttribute("aria-selected","true");
+  await expect(page.locator("body")).toHaveJSProperty("scrollWidth",360);
+ }
+ expect(crashes).toEqual([]);
 });
