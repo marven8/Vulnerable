@@ -1,6 +1,7 @@
 import React from "react";
 import { Tabs } from "expo-router";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "../../src/theme";
 import {useAuth} from "../../src/auth-context";
 
@@ -29,6 +30,10 @@ function TabMark({name,focused}:{name:TabName;focused:boolean}){
 export default function TabLayout() {
  const {demoActive,user,loading}=useAuth();
  const welcome=loading||(!demoActive&&!user);
+ // Web browser chrome and the iPhone home indicator need breathing room below the labels.
+ const {bottom}=useSafeAreaInsets();
+ const webBottom=Math.max(16,bottom);
+ const webBar=Platform.OS==="web"?{height:66+webBottom,paddingTop:6,paddingBottom:webBottom}:{paddingTop:4};
  return <Tabs screenOptions={{
   headerShown:!demoActive,
   headerStyle:{backgroundColor:colors.background},
@@ -36,8 +41,8 @@ export default function TabLayout() {
   tabBarActiveTintColor:"#49326C",
   tabBarInactiveTintColor:"#605B68",
   tabBarActiveBackgroundColor:"#F0EBF7",
-  tabBarStyle:{backgroundColor:colors.white,borderTopColor:"#D6CDDF",borderTopWidth:1,paddingTop:4},
-  tabBarLabelStyle:{fontWeight:"700",fontSize:12},
+  tabBarStyle:{backgroundColor:colors.white,borderTopColor:"#D6CDDF",borderTopWidth:1,...webBar},
+  tabBarLabelStyle:{fontWeight:"700",fontSize:12,lineHeight:16},
   sceneStyle:{backgroundColor:colors.background}
  }}>
   <Tabs.Screen name="index" options={{headerShown:false,...(welcome?{tabBarStyle:{display:"none" as const}}:{}),title:"Home",tabBarIcon:({focused})=><TabMark name="home" focused={focused}/>}}/>

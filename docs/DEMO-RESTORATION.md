@@ -81,3 +81,6 @@ Community feed cards show the author's welcomed response types and a prominent C
 - Signed-in Home is a personal dashboard: greeting, optional temporary check-in, community entry, journal/support shortcuts, compose and header access to notifications, messages and profile.
 - The community feed and its filters/comments remain on Explore (Community); account switching/creation, exit and help remain in Profile. The five existing tab routes, accents and triangle indicator are retained.
 - Existing account/session, browser-local data, safety boundaries and real-service deferrals are unchanged. Browser regression journeys now navigate account controls in Profile and cover the welcome-to-Home-to-Community separation.
+
+### Mobile browser navigation safe area
+The web document follows the dynamic/visual viewport when the browser toolbar changes size; touch navigation reserves a minimum bottom clearance, respects device safe-area insets, and has explicit room for icons and labels. Native tab padding is unchanged. The browser acceptance workflow also runs an iPhone-sized WebKit viewport-resize test; this simulates mobile sizing, not a physical Safari device.

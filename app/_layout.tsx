@@ -2,8 +2,34 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colors } from "../src/theme";
 import { AuthProvider } from "../src/auth-context";
+import { useEffect } from "react";
+import { Platform } from "react-native";
 
 export default function RootLayout() {
+  // Safari's expanding bottom toolbar can make the visual viewport shorter
+  // than the layout viewport. Keep the app shell inside the visible area.
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return;
+    const viewport = window.visualViewport;
+    const update = () => {
+      // Do not fight the browser's accessibility pinch zoom.
+      if (viewport && Math.abs(viewport.scale - 1) > 0.01) return;
+      const height = viewport?.height ?? window.innerHeight;
+      if (Number.isFinite(height) && height > 0)
+        document.documentElement.style.setProperty("--vulnerable-viewport-height", Math.floor(height) + "px");
+    };
+    update();
+    viewport?.addEventListener("resize", update);
+    window.addEventListener("resize", update);
+    window.addEventListener("orientationchange", update);
+    return () => {
+      viewport?.removeEventListener("resize", update);
+      window.removeEventListener("resize", update);
+      window.removeEventListener("orientationchange", update);
+      document.documentElement.style.removeProperty("--vulnerable-viewport-height");
+    };
+  }, []);
+
   return (
     <AuthProvider>
       <StatusBar style="dark" />
