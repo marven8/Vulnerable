@@ -1,18 +1,14 @@
-import {useDemo} from "../../src/demo/context";
-import {DemoFeedCard} from "../../src/demo/community";
-import {visiblePosts} from "../../src/demo/domain";
-import {Button,Disclosure,ink,s as demoStyles} from "../../src/demo/ui";
-import {SafeAreaView} from "react-native-safe-area-context";
-import { withFocusedWebTab } from "../../src/focused-web-tab";
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
-import { HomeShortcuts } from "../../src/HomeShortcuts";
-import { GentleCheckIn } from "../../src/GentleCheckIn";
-import { HOME_COPY } from "../../src/recovered-screen-content";
-import { colors, spacing, radius } from "../../src/theme";
+import {ActivityIndicator,Pressable,ScrollView,StyleSheet,Text,View} from "react-native";
+import {SafeAreaView} from "react-native-safe-area-context";
+import {router} from "expo-router";
+import {useAuth} from "../../src/auth-context";
+import {useDemo} from "../../src/demo/context";
+import {ink,s as demoStyles} from "../../src/demo/ui";
+import {withFocusedWebTab} from "../../src/focused-web-tab";
+import {GentleCheckIn} from "../../src/GentleCheckIn";
+import {colors} from "../../src/theme";
 import {supabase} from "../../src/supabase";
-import { useAuth } from "../../src/auth-context";
 
 // These decorative marks use React Native primitives rather than an uninstalled
 // icon/font package, so the same controls work on native and browser builds.
@@ -42,89 +38,93 @@ function HomeIcon({name, size, color}: {name: "notifications" | "person" | "chat
   </View>;
 }
 
-function HomeScreen() {
-  const { user, loading, demoActive, demoAccountId, exitDemo, enterDemo } = useAuth();
-  const {workspace,storageNotice}=useDemo();
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  if(demoActive)return <DemoHome greeting={greeting} key={demoAccountId??"practice"} exitDemo={exitDemo}/>;
-  return <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-    <View style={styles.brandRow}><Text style={styles.wordmark}>vulnerable.</Text><View style={styles.brandActions}>{(demoActive||user)&&<Pressable accessibilityRole="button" accessibilityLabel="Open activity" onPress={()=>router.push("/activity")} style={styles.iconButton}><HomeIcon name="notifications" size={23} color={colors.dark}/></Pressable>}<Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={()=>router.push("/(tabs)/profile")} style={styles.avatar}><HomeIcon name="person" size={22} color={colors.dark}/></Pressable></View></View>
-    <View style={styles.hero}><Text style={styles.eyebrow}>{greeting}.</Text><Text accessibilityRole="header" style={styles.heading}>Come as you are.</Text><Text style={styles.description}>Whatever today brings, there’s room for you here.</Text></View>
-    <View style={[styles.card, {backgroundColor: colors.lavender}]}>
-      <Text style={styles.cardTitle}>How’s your heart today?</Text>
-      <Text style={styles.description}>A little moment just for you. Private, always optional.</Text>
-      {!loading&&(demoActive||user)&&<GentleCheckIn key={demoActive?demoAccountId??"practice":user?.id} demo={demoActive}/>}
-    </View>
-    <View style={styles.tiles}><Pressable accessibilityRole="button" accessibilityLabel="Let it out" onPress={()=>router.push("/(tabs)/vent")} style={[styles.tile,{backgroundColor:colors.purple}]}><HomeIcon name="chatbubble" size={26} color={colors.white}/><Text style={[styles.cardTitle,{color:colors.white}]}>Let it out</Text><Text style={{color:colors.white,lineHeight:20}}>Your voice matters.</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="My journal" onPress={()=>router.push("/(tabs)/journal")} style={[styles.tile,{backgroundColor:colors.sage}]}><HomeIcon name="book" size={26} color={colors.dark}/><Text style={styles.cardTitle}>My journal</Text><Text style={{color:colors.dark,lineHeight:20}}>Your private space.</Text></Pressable></View>
-    <View style={[styles.card, {backgroundColor: colors.white}]}>
-      <Text style={styles.cardTitle}>You are not alone</Text>
-      <Text style={styles.description}>{demoActive?"Try fictional community conversations and professional support discovery.":user?"Explore conversations and professional support categories when you are ready. You choose how you appear.":HOME_COPY.support}</Text>
-      <Text style={styles.description}>You can participate anonymously or using a chosen identity.</Text>
-    </View>
-    {demoActive && <View style={styles.card}><Text style={styles.cardTitle}>Demo mode</Text><Text style={styles.description}>Use fictional information only. Your saved practice account and activity stay in this browser.</Text><Text style={styles.description}>{workspace.accounts.find(a=>a.id===workspace.active)?.email}</Text>{!!storageNotice&&<Text accessibilityRole="alert" style={styles.description}>{storageNotice}</Text>}<Pressable accessibilityRole="button" onPress={()=>{exitDemo();router.push("/sign-in");}}><Text style={styles.linkText}>Switch practice account</Text></Pressable><Pressable accessibilityRole="button" onPress={()=>{exitDemo();router.push("/register");}}><Text style={styles.linkText}>Create another practice account</Text></Pressable><Pressable accessibilityRole="button" onPress={exitDemo}><Text style={styles.linkText}>Exit demo</Text></Pressable></View>}
-    {!loading && !user && !demoActive && <>
-    {!supabase&&<Pressable accessibilityRole="button" onPress={enterDemo} style={styles.button}><Text style={styles.buttonText}>Try interactive demo</Text></Pressable>}
-    <Pressable accessibilityRole="button" onPress={() => router.push("/register")} style={styles.button}><Text style={styles.buttonText}>Create your account</Text></Pressable>
-    <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} style={styles.link}><Text style={styles.linkText}>Already have an account? Sign in</Text></Pressable></>}
-    {(demoActive||user)&&<Pressable accessibilityRole="button" onPress={()=>router.push("/messages")} style={styles.button}><Text style={styles.buttonText}>Member messages</Text></Pressable>}
-    {(demoActive||user)&&<Pressable accessibilityRole="button" onPress={()=>router.push("/activity")} style={styles.button}><Text style={styles.buttonText}>Activity and notifications</Text></Pressable>}
-    <Text accessibilityRole="header" style={styles.sectionTitle}>Your space</Text>
-    <HomeShortcuts />
-    <View style={styles.reminder}><Text accessibilityRole="header" style={styles.cardTitle}>A reminder</Text><Text style={styles.description}>{HOME_COPY.reminder}</Text></View>
-  </ScrollView>;
+function WelcomeScreen({enterDemo}:{enterDemo:()=>void}){
+ return <SafeAreaView style={demoStyles.screen} edges={["top","bottom"]}>
+  <ScrollView style={demoStyles.screen} contentContainerStyle={styles.welcomeContent} keyboardShouldPersistTaps="handled">
+   <Text style={styles.wordmark}>vulnerable.</Text>
+   <View testID="welcome-screen" style={styles.welcomeHero}>
+    <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.orbitOuter}><View style={styles.orbitInner}><Text style={styles.heart}>♡</Text></View></View>
+    <Text accessibilityRole="header" style={styles.welcomeTitle}>Come as you are.</Text>
+    <Text style={styles.welcomeSubtitle}>A space to be human.</Text>
+   </View>
+   <View style={styles.welcomeActions}>
+    {!supabase&&<Pressable accessibilityRole="button" accessibilityLabel="Enter your space" onPress={enterDemo} style={styles.mainAction}><Text style={styles.mainActionText}>Enter your space</Text><Text style={styles.mainArrow}>›</Text></Pressable>}
+    <Pressable accessibilityRole="button" onPress={()=>router.push("/register")} style={[styles.secondaryAction,!!supabase&&styles.mainAction]}><Text style={supabase?styles.mainActionText:styles.secondaryText}>Create your account</Text></Pressable>
+    <Pressable accessibilityRole="button" onPress={()=>router.push("/sign-in")} style={styles.secondaryAction}><Text style={styles.secondaryText}>Already have an account? Sign in</Text></Pressable>
+    <Pressable accessibilityRole="button" onPress={()=>router.push("/(tabs)/explore")} style={styles.secondaryAction}><Text style={styles.guestText}>Explore conversations</Text></Pressable>
+    {!supabase&&<Text style={styles.notice}>Interactive demo · Fictional information only.</Text>}
+   </View>
+  </ScrollView>
+ </SafeAreaView>;
 }
-/** A feed-first home for practice accounts. No additional services, analytics or
- * public identity projection: the feed uses the same authorized demo selector. */
-function DemoHome({greeting,exitDemo}:{greeting:string;exitDemo:()=>void}){
- const {state,workspace,storageNotice}=useDemo();
- const posts=visiblePosts(state,"self",null,"").slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,2);
+
+function HomeScreen(){
+ const {user,loading,demoActive,demoAccountId,enterDemo}=useAuth();
+ if(loading)return <View style={[demoStyles.screen,{justifyContent:"center"}]}><ActivityIndicator color={ink}/></View>;
+ if(!demoActive&&!user)return <WelcomeScreen enterDemo={enterDemo}/>;
+ return <PersonalHome key={demoActive?demoAccountId??"practice":user?.id} demo={demoActive}/>;
+}
+
+function PersonalHome({demo}:{demo:boolean}){
+ const {state,storageNotice}=useDemo();
+ const hour=new Date().getHours();
+ const greeting=hour<12?"Good morning":hour<18?"Good afternoon":"Good evening";
+ const firstName=demo?state.profile.displayName.trim().split(/\s+/)[0]:"";
  return <SafeAreaView style={demoStyles.screen} edges={["top"]}>
- <ScrollView style={demoStyles.screen} contentContainerStyle={[demoStyles.content,{gap:16}]} keyboardShouldPersistTaps="handled">
-  <View style={[styles.brandRow,{flexWrap:"wrap",rowGap:8}]}><Text style={[styles.wordmark,{color:ink,fontSize:28}]}>vulnerable.</Text><View style={styles.brandActions}>
+ <ScrollView style={demoStyles.screen} contentContainerStyle={styles.homeContent} keyboardShouldPersistTaps="handled">
+  <View style={styles.brandRow}><Text style={styles.wordmark}>vulnerable.</Text><View style={styles.brandActions}>
    <Pressable accessibilityRole="button" accessibilityLabel="Activity and notifications" onPress={()=>router.push("/activity")} style={styles.iconButton}><HomeIcon name="notifications" size={23} color={ink}/></Pressable>
    <Pressable accessibilityRole="button" accessibilityLabel="Member messages" onPress={()=>router.push("/messages")} style={styles.iconButton}><HomeIcon name="chatbubble" size={23} color={ink}/></Pressable>
-   <Pressable accessibilityRole="button" accessibilityLabel="Manage your profile" onPress={()=>router.push("/(tabs)/profile")} style={styles.avatar}><Text style={{fontSize:23}}>{state.profile.avatar||"♡"}</Text></Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel="Manage your profile" onPress={()=>router.push("/(tabs)/profile")} style={styles.avatar}>{demo?<Text style={{fontSize:23}}>{state.profile.avatar||"♡"}</Text>:<HomeIcon name="person" size={22} color={ink}/>}</Pressable>
   </View></View>
-  <View style={demoStyles.banner}><Text style={demoStyles.muted}>Demo mode · Use fictional information only. Your activity stays in this browser.</Text>{!!storageNotice&&<Text accessibilityRole="alert" style={demoStyles.error}>{storageNotice}</Text>}</View>
-  <View style={{gap:4}}><Text style={[demoStyles.muted,{fontWeight:"600",color:ink}]}>{greeting}{state.profile.displayName.trim()?", "+state.profile.displayName.trim():""}.</Text><Text accessibilityRole="header" style={[demoStyles.heading,{fontSize:34,lineHeight:39}]}>Come as you are.</Text><Text style={demoStyles.body}>Whatever today brings, there’s room for you here.</Text></View>
-  <View style={[demoStyles.card,{backgroundColor:"#EEE6F3",borderColor:"#DCCFE8"}]}><Text style={demoStyles.sub}>How’s your heart today?</Text><Text style={demoStyles.muted}>A little moment just for you. Private, always optional.</Text><GentleCheckIn demo/></View>
-  <Pressable accessibilityRole="button" accessibilityLabel="Share what is on your mind" onPress={()=>router.push("/(tabs)/vent")} style={({pressed})=>[demoStyles.card,{borderColor:"#C5B2D6",backgroundColor:"#FFFDFB",flexDirection:"row",alignItems:"center",opacity:pressed ? .75 : 1}]}>
-   <View style={demoStyles.avatar}><Text style={{color:ink,fontSize:22}}>✎</Text></View><Text style={[demoStyles.body,{flex:1,color:ink,fontWeight:"700"}]}>What's on your mind?</Text><Text style={{color:ink,fontSize:23}}>›</Text>
+  {demo&&<View style={styles.demoNotice}><Text style={styles.notice}>Demo · Fictional information only. Saved in this browser.</Text>{!!storageNotice&&<Text accessibilityRole="alert" style={demoStyles.error}>{storageNotice}</Text>}</View>}
+  <View testID="personal-home" style={styles.greeting}><Text style={styles.greetingText}>{greeting}{firstName?", "+firstName:""}.</Text><Text accessibilityRole="header" style={styles.homeTitle}>Come as you are.</Text></View>
+  <View style={styles.checkin}><Text style={demoStyles.sub}>How’s your heart today?</Text><GentleCheckIn demo={demo}/></View>
+  <Pressable accessibilityRole="button" accessibilityLabel="Explore conversations" onPress={()=>router.push("/(tabs)/explore")} style={({pressed})=>[styles.communityAction,pressed&&{opacity:.82}]}>
+   <View style={{flex:1,gap:6}}><Text style={styles.communityTitle}>Enter the community</Text><Text style={styles.communitySubtitle}>Connect, share and feel heard.</Text></View><Text style={styles.mainArrow}>›</Text>
   </Pressable>
-  <View style={demoStyles.titleRow}><Text style={[demoStyles.sub,{flex:1}]}>Your community</Text><Button title="Explore conversations" variant="quiet" onPress={()=>router.push("/(tabs)/explore")}/></View>
-  {posts.map(post=><DemoFeedCard key={post.id} post={post}/>)}
-  {!posts.length&&<Text style={demoStyles.muted}>There are no visible conversations yet.</Text>}
-  <View style={demoStyles.card}><View style={{flexDirection:"row",alignItems:"center",gap:10}}><View style={[demoStyles.avatar,{backgroundColor:"#DCE8DF"}]}><HomeIcon name="book" size={21} color="#31634C"/></View><View style={{flex:1}}><Text style={demoStyles.sub}>Your private space</Text><Text style={demoStyles.muted}>Reflect at your own pace.</Text></View></View><Button title="Open your journal" variant="row" onPress={()=>router.push("/(tabs)/journal")}/><Button title="Explore professional support" variant="row" onPress={()=>router.push("/providers")}/></View>
-  
-  <Disclosure title="Practice account" summary={workspace.accounts.find(a=>a.id===workspace.active)?.email}><Button title="Switch practice account" variant="row" onPress={()=>{exitDemo();router.push("/sign-in");}}/><Button title="Create another practice account" variant="row" onPress={()=>{exitDemo();router.push("/register");}}/></Disclosure>
-  <Button title="Exit demo" variant="quiet" onPress={exitDemo}/>
+  <View style={styles.tileRow}>
+   <Pressable accessibilityRole="button" accessibilityLabel="Open your journal" onPress={()=>router.push("/(tabs)/journal")} style={[styles.tile,{backgroundColor:"#E2EEE6"}]}><HomeIcon name="book" size={24} color="#31634C"/><Text style={styles.tileTitle}>My journal</Text></Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel="Explore professional support" onPress={()=>router.push("/providers")} style={[styles.tile,{backgroundColor:"#F2E4EB"}]}><Text accessible={false} style={{fontSize:25,color:"#89375B"}}>♡</Text><Text style={styles.tileTitle}>Find support</Text></Pressable>
+  </View>
+  <Pressable accessibilityRole="button" accessibilityLabel="Share what is on your mind" onPress={()=>router.push("/(tabs)/vent")} style={styles.shareAction}><HomeIcon name="chatbubble" size={23} color={ink}/><Text style={[styles.secondaryText,{flex:1}]}>What's on your mind?</Text><Text style={styles.secondaryText}>›</Text></Pressable>
  </ScrollView>
  </SafeAreaView>;
 }
-const styles = StyleSheet.create({
-  screen: {flex: 1, backgroundColor: colors.background},
-  content: {width:"100%",maxWidth:760,alignSelf:"center",padding: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.lg},
-  hero: {paddingVertical: spacing.md, gap: spacing.sm},
-  brandRow: {flexDirection:"row",alignItems:"center",justifyContent:"space-between",borderBottomWidth:1,borderBottomColor:colors.border,paddingBottom:spacing.lg},
-  wordmark: {fontSize:30,fontWeight:"800",letterSpacing:-1.5,color:colors.dark},
-  brandActions: {flexDirection:"row",alignItems:"center",gap:spacing.sm},
-  iconButton: {width:44,height:44,alignItems:"center",justifyContent:"center"},
-  avatar: {width:44,height:44,borderRadius:22,backgroundColor:colors.lavender,alignItems:"center",justifyContent:"center"},
-  tiles: {flexDirection:"row",gap:spacing.md},
-  tile: {flex:1,minWidth:0,borderRadius:radius.large,padding:spacing.lg,gap:spacing.sm,minHeight:140},
-  eyebrow: {color: colors.dark, fontSize: 15, fontWeight: "600", letterSpacing: 0},
-  accent: {width: 36, height: 3, borderRadius: 2, backgroundColor: colors.purple},
-  sectionTitle: {color: colors.dark, fontSize: 20, fontWeight: "700"},
-  reminder: {borderLeftWidth: 3, borderLeftColor: colors.purple, padding: spacing.lg, gap: spacing.sm},
-  heading: {color: colors.dark, fontSize: 36, fontWeight: "700", lineHeight: 43},
-  description: {color: colors.dark, fontSize: 16, lineHeight: 24},
-  card: {backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, borderRadius: radius.large, padding: spacing.xl, gap: spacing.md},
-  cardTitle: {color: colors.dark, fontSize: 19, fontWeight: "700"},
-  button: {backgroundColor: colors.purple, padding: spacing.lg, borderRadius: radius.medium, alignItems: "center", minHeight: 48},
-  buttonText: {color: colors.white, fontWeight: "800", fontSize: 16},
-  link: {padding: spacing.md, alignItems: "center"},
-  linkText: {color: colors.dark, fontWeight: "700"},
-});
 
+const styles=StyleSheet.create({
+ welcomeContent:{flexGrow:1,width:"100%",maxWidth:520,alignSelf:"center",paddingHorizontal:26,paddingVertical:24,gap:24},
+ wordmark:{color:ink,fontSize:30,fontWeight:"800",letterSpacing:-1.5},
+ welcomeHero:{flexGrow:1,minHeight:270,justifyContent:"center",alignItems:"center",gap:14,paddingVertical:18},
+ orbitOuter:{width:126,height:126,borderRadius:63,backgroundColor:"#E9E1F1",alignItems:"center",justifyContent:"center",marginBottom:12},
+ orbitInner:{width:94,height:94,borderRadius:47,backgroundColor:"#F5EFF8",alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:"#D8CBE7"},
+ heart:{fontSize:58,color:ink,lineHeight:70},
+ welcomeTitle:{fontSize:40,lineHeight:47,fontWeight:"800",letterSpacing:-1.6,color:ink,textAlign:"center"},
+ welcomeSubtitle:{fontSize:18,lineHeight:26,color:"#625A69",textAlign:"center"},
+ welcomeActions:{gap:9},
+ mainAction:{backgroundColor:ink,borderRadius:18,minHeight:58,padding:16,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
+ mainActionText:{color:"#FFFFFF",fontWeight:"800",fontSize:17},
+ mainArrow:{color:"#FFFFFF",fontSize:33,lineHeight:38},
+ secondaryAction:{minHeight:45,justifyContent:"center",alignItems:"center",padding:8},
+ secondaryText:{color:ink,fontSize:15,fontWeight:"700"},
+ guestText:{color:"#625A69",fontSize:14,fontWeight:"600"},
+ notice:{fontSize:12,lineHeight:18,color:"#625A69",textAlign:"center"},
+ homeContent:{width:"100%",maxWidth:600,alignSelf:"center",paddingHorizontal:20,paddingTop:16,paddingBottom:32,gap:16},
+ brandRow:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:6},
+ brandActions:{flexDirection:"row",alignItems:"center",gap:2},
+ iconButton:{width:44,height:44,alignItems:"center",justifyContent:"center"},
+ avatar:{width:44,height:44,borderRadius:22,backgroundColor:colors.lavender,alignItems:"center",justifyContent:"center"},
+ demoNotice:{gap:4,alignItems:"flex-start"},
+ greeting:{gap:4,paddingTop:8},
+ greetingText:{fontSize:15,fontWeight:"600",color:"#625A69"},
+ homeTitle:{fontSize:33,lineHeight:39,letterSpacing:-1.1,fontWeight:"800",color:ink},
+ checkin:{backgroundColor:"#EEE6F3",borderRadius:22,padding:16,gap:10},
+ communityAction:{backgroundColor:ink,borderRadius:22,padding:20,minHeight:104,flexDirection:"row",alignItems:"center",gap:12},
+ communityTitle:{fontSize:22,lineHeight:27,color:"#FFFFFF",fontWeight:"800",letterSpacing:-.4},
+ communitySubtitle:{fontSize:14,lineHeight:20,color:"#EAE0F5"},
+ tileRow:{flexDirection:"row",gap:10},
+ tile:{flex:1,minWidth:0,minHeight:98,borderRadius:18,padding:14,justifyContent:"space-between",gap:10},
+ tileTitle:{fontSize:16,fontWeight:"700",color:colors.dark},
+ shareAction:{minHeight:52,flexDirection:"row",alignItems:"center",gap:12,padding:12,borderRadius:16,borderWidth:1,borderColor:"#D8CDD9"},
+});
 export default withFocusedWebTab(HomeScreen);

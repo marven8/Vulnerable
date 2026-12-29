@@ -63,7 +63,7 @@ test("real disposable auth, email verification, session, profile, publication, p
  await expect(page.getByText("Check your email",{exact:true})).toBeVisible({timeout:20000});
  await page.goto(await verificationLink(request,email,/confirm|verify/i));
  await expect(page.getByText("Come as you are.",{exact:true})).toBeVisible({timeout:20000});
- await page.getByText("Manage your profile",{exact:true}).click();
+ await page.getByRole("button",{name:"Manage your profile",exact:true}).click();
  await expect(page.getByRole("button",{name:"Sign out",exact:true})).toBeVisible();
  await page.getByPlaceholder("e.g. river_1").fill(prefix);
  await page.getByPlaceholder("Name you want people to see").fill("Fixture member");
@@ -72,10 +72,10 @@ test("real disposable auth, email verification, session, profile, publication, p
  await page.getByRole("button",{name:"Preview saved public profile"}).click();
  await expect(page.getByText("This profile is hidden by its visibility setting, or has not been created.",{exact:true})).toBeVisible();
  await page.goto("/");
- await page.getByText("Manage your profile",{exact:true}).click();
+ await page.getByRole("button",{name:"Manage your profile",exact:true}).click();
  await expect(page.getByPlaceholder("e.g. river_1")).toHaveValue(prefix);
  await page.goto("/");
- await page.getByText("Share what is on your mind",{exact:true}).click();
+ await page.getByRole("button",{name:"Share what is on your mind",exact:true}).click();
  const privateBody="Synthetic limited post "+prefix;
  await page.getByLabel("Post title (optional)").fill("Fixture draft title");
  await page.getByLabel("Write your thoughts").fill(privateBody);
@@ -168,7 +168,7 @@ test("real disposable auth, email verification, session, profile, publication, p
   else await route.continue();
  });
  await page.goto("/");
- await page.getByText("Explore conversations",{exact:true}).click();
+ await page.getByRole("button",{name:"Explore conversations",exact:true}).click();
  await expect(page.getByRole("button",{name:"Try again",exact:true})).toBeVisible({timeout:15000});
  await page.getByRole("button",{name:"Try again",exact:true}).click();
  await expect(page.getByText("Updated fixture title",{exact:true})).toBeVisible({timeout:15000});
@@ -245,7 +245,7 @@ test("real disposable auth, email verification, session, profile, publication, p
  for(const rpc of staffPatterns)await page.unroute("**/rest/v1/rpc/"+rpc);
 
  await page.goto("/");
- await page.getByText("Manage your profile",{exact:true}).click();
+ await page.getByRole("button",{name:"Manage your profile",exact:true}).click();
  await page.getByRole("button",{name:"Sign out",exact:true}).click();
  await expect(page.getByRole("button",{name:"Create your account",exact:true})).toBeVisible({timeout:15000});
  await expect(page).toHaveURL(/\/$/);
@@ -260,7 +260,7 @@ test("real disposable auth, email verification, session, profile, publication, p
  await page.getByText("Update password",{exact:true}).click();
  await expect(page.getByText("Password updated",{exact:true})).toBeVisible({timeout:15000});
  await page.goto("/");
- await page.getByText("Manage your profile",{exact:true}).click();
+ await page.getByRole("button",{name:"Manage your profile",exact:true}).click();
  await page.getByRole("button",{name:"Sign out",exact:true}).click();
  await expect(page.getByRole("button",{name:"Create your account",exact:true})).toBeVisible({timeout:15000});
  await expect(page).toHaveURL(/\/$/);
@@ -271,3 +271,4 @@ test("real disposable auth, email verification, session, profile, publication, p
  await expect(page.getByText("Come as you are.",{exact:true})).toBeVisible({timeout:15000});
  expect(crashes).toEqual([]);
 });
+

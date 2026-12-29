@@ -58,7 +58,7 @@ export function DemoFeedCard({post,interactive=true}:{post:Post;interactive?:boo
 export function DemoExplore(){
  const {state}=useDemo();const [query,setQuery]=useState(""),[topic,setTopic]=useState<string|null>(null),[viewer,setViewer]=useState<Viewer>("self");
  const rows=visiblePosts(state,viewer,topic,query);
- return <Screen title="Explore" tab>
+ return <Screen title="Community" tab>
  <Field label="Search conversations" value={query} onChange={setQuery}/>
  <Disclosure title="Topic filter" summary={topic??"All topics"}><View style={s.row}>{[null,...TOPICS].map(t=><Choice key={t??"all"} title={t??"All topics"} selected={topic===t} onPress={()=>setTopic(t)}/>)}</View></Disclosure>
  <Disclosure title="Community tools" menu><Button title="Explore professional support" variant="row" onPress={()=>router.push("/providers")}/><Button title="Invitations, safety and notifications" variant="row" onPress={()=>router.push("/community-settings")}/>
@@ -149,3 +149,4 @@ export function DemoConversation({id,initialType}:{id:string;initialType?:string
  <Message text={notice}/>
  </Screen>;
 }
+

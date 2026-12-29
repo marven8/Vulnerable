@@ -9,11 +9,9 @@ test("five-tab guest routes open and protect private screens",async({page})=>{
  await expect(page.getByText("Let it out.",{exact:true})).toBeVisible();
  await page.getByLabel("Write your thoughts").fill("Synthetic guest test");
  await expect(page.getByText("20/2000 characters",{exact:true})).toBeVisible();
- await page.goto("/");
- await page.getByText("Open your journal",{exact:true}).click();
+ await page.getByRole("tab",{name:"Journal",exact:true}).click();
  await expect(page.getByText("Your journal is private",{exact:true})).toBeVisible();
- await page.goto("/");
- await page.getByText("Manage your profile",{exact:true}).click();
+ await page.getByRole("tab",{name:"Profile",exact:true}).click();
  await expect(page.getByText("Create an account or sign in to manage your personal information and privacy settings.",{exact:false})).toBeVisible();
  expect(crashes).toEqual([]);
 });
@@ -44,20 +42,22 @@ test("professional support opens without fabricated listings and protects applic
  await expect(page.getByText("Staff access required",{exact:true})).toBeVisible();
 });
 
-test("redesigned Home action tiles and header profile work on a phone-sized viewport",async({page})=>{
+test("welcome is focused and guest routes work on a phone-sized viewport",async({page})=>{
  await page.setViewportSize({width:390,height:844});
  const crashes=[];page.on("pageerror",e=>crashes.push(e.message));
  await page.goto("/");
  await expect(page.getByText("Come as you are.",{exact:true})).toBeVisible();
  await expect(page.getByRole("button",{name:"Open activity",exact:true})).toHaveCount(0);
  await expect(page.locator("body")).toHaveJSProperty("scrollWidth",390);
- await page.getByRole("button",{name:"Let it out",exact:true}).click();
+ await expect(page.getByTestId("welcome-screen")).toBeVisible();
+ await expect(page.getByRole("tab",{name:"Home",exact:true})).not.toBeVisible();
+ await page.getByRole("button",{name:"Explore conversations",exact:true}).click();
+ await page.getByRole("tab",{name:"Vent",exact:true}).click();
  await expect(page.getByText("Let it out.",{exact:true})).toBeVisible();
- await page.goto("/");
- await page.getByRole("button",{name:"My journal",exact:true}).click();
+ await page.getByRole("tab",{name:"Journal",exact:true}).click();
  await expect(page.getByText("Your journal is private",{exact:true})).toBeVisible();
- await page.goto("/");
- await page.getByRole("button",{name:"Open profile",exact:true}).click();
+ await page.getByRole("tab",{name:"Profile",exact:true}).click();
  await expect(page.getByText("Create an account or sign in to manage your personal information and privacy settings.",{exact:false})).toBeVisible();
  expect(crashes).toEqual([]);
 });
+
