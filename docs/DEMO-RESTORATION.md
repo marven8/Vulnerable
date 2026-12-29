@@ -74,3 +74,10 @@ Community feed cards show the author's welcomed response types and a prominent C
 - Discussion options, reply identity, journal entry options, reflection prompts, profile editor, 15 avatars, safety controls, directory filters, and messaging consent are available through accessible disclosure panels. Closed panels do not retain focusable controls; draft values remain in the owning screen state. Press feedback and reduced-motion-aware reveal transitions are included.
 - Practice message bubbles and compact directory and notification presentations retain the existing permissions, requests and moderation behavior. Tests exercise expanded and collapsed states and a narrow viewport.
 - This is a public-demo presentation change, not a real service launch. Existing storage and domain rules were not changed. Candidate CI and the public revision will be verified separately.
+
+
+### Focused welcome, personal Home and Community
+- Signed-out entry now offers a dedicated welcome screen, with existing demo entry, registration, sign-in and guest exploration actions; no tab strip on this welcome screen.
+- Signed-in Home is a personal dashboard: greeting, optional temporary check-in, community entry, journal/support shortcuts, compose and header access to notifications, messages and profile.
+- The community feed and its filters/comments remain on Explore (Community); account switching/creation, exit and help remain in Profile. The five existing tab routes, accents and triangle indicator are retained.
+- Existing account/session, browser-local data, safety boundaries and real-service deferrals are unchanged. Browser regression journeys now navigate account controls in Profile and cover the welcome-to-Home-to-Community separation.

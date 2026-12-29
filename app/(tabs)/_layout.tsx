@@ -27,7 +27,8 @@ function TabMark({name,focused}:{name:TabName;focused:boolean}){
 }
 
 export default function TabLayout() {
- const {demoActive}=useAuth();
+ const {demoActive,user,loading}=useAuth();
+ const welcome=loading||(!demoActive&&!user);
  return <Tabs screenOptions={{
   headerShown:!demoActive,
   headerStyle:{backgroundColor:colors.background},
@@ -39,10 +40,11 @@ export default function TabLayout() {
   tabBarLabelStyle:{fontWeight:"700",fontSize:12},
   sceneStyle:{backgroundColor:colors.background}
  }}>
-  <Tabs.Screen name="index" options={{title:"Home",tabBarIcon:({focused})=><TabMark name="home" focused={focused}/>}}/>
+  <Tabs.Screen name="index" options={{headerShown:false,...(welcome?{tabBarStyle:{display:"none" as const}}:{}),title:"Home",tabBarIcon:({focused})=><TabMark name="home" focused={focused}/>}}/>
   <Tabs.Screen name="explore" options={{title:"Explore",tabBarIcon:({focused})=><TabMark name="explore" focused={focused}/>}}/>
   <Tabs.Screen name="vent" options={{title:"Vent",tabBarIcon:({focused})=><TabMark name="vent" focused={focused}/>}}/>
   <Tabs.Screen name="journal" options={{title:"Journal",tabBarIcon:({focused})=><TabMark name="journal" focused={focused}/>}}/>
   <Tabs.Screen name="profile" options={{title:"Profile",tabBarIcon:({focused})=><TabMark name="profile" focused={focused}/>}}/>
  </Tabs>;
 }
+
