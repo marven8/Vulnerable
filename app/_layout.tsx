@@ -33,7 +33,7 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerStyle: { backgroundColor: colors.background }, headerTintColor: colors.dark, contentStyle: { backgroundColor: colors.background } }}>
+      <Stack screenOptions={{ headerStyle: { backgroundColor: colors.background }, headerTintColor: colors.dark, contentStyle: { backgroundColor: colors.background }, ...(Platform.OS==="web"?{animation:"none" as const}:{}) }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="community-post" options={{ title: "Conversation" }} />
         <Stack.Screen name="providers" options={{ title: "Professional support" }} />

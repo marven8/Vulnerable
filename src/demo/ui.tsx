@@ -32,13 +32,14 @@ export const s=StyleSheet.create({
  titleRow:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8},
  avatar:{width:42,height:42,borderRadius:21,backgroundColor:"#E9E1F1",alignItems:"center",justifyContent:"center"},
 });
-export function Screen({title,children,warning="Fictional practice only. Saved in this browser, not uploaded. Never enter real personal information.",tab=false}:{title:string;children:React.ReactNode;warning?:string;tab?:boolean}){
+export function Screen({title,children,warning="Fictional practice only. Saved in this browser, not uploaded. Never enter real personal information.",tab=false,footer}:{title:string;children:React.ReactNode;warning?:string;tab?:boolean;footer?:React.ReactNode}){
  const {storageNotice}=useDemo();
  const content=<ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled"><Text accessibilityRole="header" style={s.heading}>{title}</Text><View style={s.banner}><Text style={[s.muted,{color:"#315640"}]}>{warning}</Text>{!!storageNotice&&<Text accessibilityRole="alert" style={s.error}>{storageNotice}</Text>}</View>{children}</ScrollView>;
- return tab?<SafeAreaView style={s.screen} edges={["top"]}>{content}</SafeAreaView>:content;
+ const layout=<View style={s.screen}>{content}{footer&&<View style={{backgroundColor:surface,borderTopWidth:1,borderTopColor:"#E5DDD9"}}><View style={[s.content,{paddingTop:8,paddingBottom:8,gap:6}]}>{footer}</View></View>}</View>;
+ return tab?<SafeAreaView style={s.screen} edges={["top"]}>{layout}</SafeAreaView>:layout;
 }
-export function Button({title,onPress,primary=false,disabled=false,variant="default"}:{title:string;onPress:()=>void;primary?:boolean;disabled?:boolean;variant?:"default"|"quiet"|"row"}){
- return <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{disabled}} disabled={disabled} onPress={onPress} style={({pressed})=>[s.button,variant==="quiet"&&s.quiet,variant==="row"&&s.actionRow,primary&&s.primary,disabled&&{opacity:.45},pressed&&!disabled&&{opacity:.74}]}><View style={variant==="row"?s.titleRow:undefined}><Text style={[s.buttonText,primary&&s.primaryText,variant==="row"&&{flex:1}]}>{title}</Text>{variant==="row"&&<Text accessibilityElementsHidden importantForAccessibility="no" style={{color:mutedInk,fontSize:23}}>›</Text>}</View></Pressable>;
+export function Button({title,onPress,primary=false,disabled=false,variant="default",label}:{title:string;onPress:()=>void;primary?:boolean;disabled?:boolean;variant?:"default"|"quiet"|"row";label?:string}){
+ return <Pressable accessibilityRole="button" accessibilityLabel={label??title} accessibilityState={{disabled}} disabled={disabled} onPress={onPress} style={({pressed})=>[s.button,variant==="quiet"&&s.quiet,variant==="row"&&s.actionRow,primary&&s.primary,disabled&&{opacity:.45},pressed&&!disabled&&{opacity:.74}]}><View style={variant==="row"?s.titleRow:undefined}><Text style={[s.buttonText,primary&&s.primaryText,variant==="row"&&{flex:1}]}>{title}</Text>{variant==="row"&&<Text accessibilityElementsHidden importantForAccessibility="no" style={{color:mutedInk,fontSize:23}}>›</Text>}</View></Pressable>;
 }
 export function Choice({title,selected,onPress,checkbox=false}:{title:string;selected:boolean;onPress:()=>void;checkbox?:boolean}){
  return <Pressable accessibilityRole={checkbox?"checkbox":"radio"} accessibilityLabel={title} accessibilityState={{checked:selected}} aria-checked={selected} onPress={onPress} style={({pressed})=>[s.button,{alignItems:"flex-start"},selected&&s.selected,pressed&&{opacity:.75}]}><Text style={s.buttonText}>{selected?"✓ ":""}{title}</Text></Pressable>;
@@ -57,15 +58,15 @@ function Reveal({children}:{children:React.ReactNode}){
 export function Disclosure({title,summary,children,defaultOpen=false,menu=false}:{title:string;summary?:string;children:React.ReactNode;defaultOpen?:boolean;menu?:boolean}){
  const [open,setOpen]=useState(defaultOpen);
  return <View style={s.section}>
-   <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{expanded:open}} aria-expanded={open} onPress={()=>setOpen(v=>!v)} style={({pressed})=>[s.sectionHead,pressed&&{backgroundColor:"#F1E9F5"}]}>
+   <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityHint={summary} accessibilityState={{expanded:open}} aria-expanded={open} onPress={()=>setOpen(v=>!v)} style={({pressed})=>[s.sectionHead,pressed&&{backgroundColor:"#F1E9F5"}]}>
     <View style={{flex:1,minWidth:0,gap:2}}><Text style={s.buttonText}>{menu?"•••  ":""}{title}</Text>{!!summary&&<Text style={s.sectionSummary}>{summary}</Text>}</View>
     <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{width:12,height:12,borderRightWidth:2,borderBottomWidth:2,borderColor:ink,marginRight:4,transform:[{rotate:open?"225deg":"45deg"}]}}/>
    </Pressable>
    {open&&<Reveal>{children}</Reveal>}
  </View>;
 }
-export function Field({label,value,onChange,max=100,multiline=false,disabled=false}:{label:string;value:string;onChange:(v:string)=>void;max?:number;multiline?:boolean;disabled?:boolean}){
- return <View style={{gap:5}}><Text style={[s.buttonText,{color:colors.dark}]}>{label}</Text><TextInput accessibilityLabel={label} value={value} onChangeText={onChange} maxLength={max} editable={!disabled} multiline={multiline} style={[s.input,multiline&&s.multiline]} autoCorrect={false}/></View>;
+export function Field({label,value,onChange,max=100,multiline=false,disabled=false,placeholder}:{label:string;value:string;onChange:(v:string)=>void;max?:number;multiline?:boolean;disabled?:boolean;placeholder?:string}){
+ return <View style={{gap:5}}><Text style={[s.buttonText,{color:colors.dark}]}>{label}</Text><TextInput accessibilityLabel={label} placeholder={placeholder} placeholderTextColor={mutedInk} value={value} onChangeText={onChange} maxLength={max} editable={!disabled} multiline={multiline} style={[s.input,multiline&&s.multiline]} autoCorrect={false}/></View>;
 }
 export function Message({text}:{text:string}){return text?<View style={s.banner}><Text accessibilityRole="alert" style={s.body}>{text}</Text></View>:null;}
 export function dateLabel(iso:string){return new Date(iso).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});}

@@ -1,6 +1,6 @@
 import {test,expect} from "@playwright/test";
 test.skip(process.env.CONNECTED_TEST==="1", "Fictional demo requires an unconfigured backend.");
-const button=(page,name)=>page.getByRole("button",{name,exact:true});
+const button=(page,name)=>name==="Open conversation"?page.getByRole("button",{name:/^\d+ repl(?:y|ies) — Open conversation$/}):page.getByRole("button",{name,exact:true});
 async function openPanel(page,name){
  const control=button(page,name);
  await expect(control).toBeVisible();
@@ -23,10 +23,10 @@ test("practice registration, fictional feed and typed nested reply",async({page}
  await button(page,"Explore conversations").click();
  await page.getByRole("textbox",{name:"Search conversations",exact:true}).fill("learning");
  await expect(page.getByTestId("explore-feed").getByText("Learning to take things one day at a time",{exact:true})).toBeVisible();
- await expect(button(page.getByTestId("explore-feed"),"Comment")).toBeVisible();
- await button(page.getByTestId("explore-feed"),"Comment").click();
+ await expect(button(page.getByTestId("explore-feed"),"Respond")).toBeVisible();
+ await button(page.getByTestId("explore-feed"),"Respond").click();
  await expect(page.getByTestId("comment-composer")).toBeVisible();
- await expect(page.getByText("Choose how you want to respond.",{exact:false})).toBeVisible();
+ await expect(page.getByText("Choose a response welcomed by the author.",{exact:false})).toBeVisible();
  await expect(page.getByRole("radio",{name:"Give advice",exact:true})).toHaveCount(0);
  await expect(page.getByRole("radio",{name:"Share perspective",exact:true})).toBeVisible();
  await page.getByLabel("Write response").fill("Fictional supportive response");
@@ -53,7 +53,7 @@ test("practice registration, fictional feed and typed nested reply",async({page}
 test("a closed conversation is readable but offers no comment or reply action",async({page})=>{
  await enter(page);await page.goto("/explore");await page.getByLabel("Search conversations").fill("A little reflection");
  await expect(page.getByText("No responses requested",{exact:true})).toBeVisible();
- await expect(button(page,"Comment")).toHaveCount(0);
+ await expect(button(page,"Respond")).toHaveCount(0);
  await button(page,"Open conversation").click();
  await expect(page.getByText("The author has requested no responses.",{exact:false})).toBeVisible();
  await expect(page.getByTestId("comment-composer")).toHaveCount(0);
@@ -332,7 +332,7 @@ test("saved practice accounts retain independent profiles and journals and share
  await expect(page.getByTestId("personal-home").filter({visible:true})).toHaveCount(1);await page.reload();
  await page.goto("/profile");await openPanel(page,"Edit profile");await expect(page.getByLabel("Fictional display name",{exact:true})).toHaveValue("Fictional Alice");
  await page.goto("/journal");await expect(page.getByText("Alice practice journal",{exact:true})).toBeVisible();
- await page.goto("/explore");await page.getByLabel("Search conversations").fill("Shared fictional post");await button(page,"Comment").click();await expect(page.getByText("Second account response",{exact:true})).toBeVisible();
+ await page.goto("/explore");await page.getByLabel("Search conversations").fill("Shared fictional post");await button(page,"Respond").click();await expect(page.getByText("Second account response",{exact:true})).toBeVisible();
  await expect(page.getByRole("radio",{name:"Share perspective",exact:true})).toHaveCount(0);
  await button(page,"Reply to response").click();await page.getByLabel("Write a respectful reply").fill("Original author replies");await button(page,"Add reply").click();
  await expect(page.getByText("Original author replies",{exact:true})).toBeVisible();
@@ -377,10 +377,12 @@ test("active navigation is distinct across five phone-sized tabs",async({page})=
  }
 });
 
-test("feed response type shortcuts open the same composer preselected and encourage honest respectful disagreement",async({page})=>{
+test("single Respond action opens the allowed choices and encourages honest respectful disagreement",async({page})=>{
  await enter(page);await page.goto("/explore");await page.getByLabel("Search conversations").fill("Learning to take things");
  await expect(button(page,"Comment with Give advice")).toHaveCount(0);
- await button(page,"Comment with Share perspective").click();
+ await expect(button(page,"Comment with Share perspective")).toHaveCount(0);
+ await button(page,"Respond").click();
+ await page.getByRole("radio",{name:"Share perspective",exact:true}).click();
  await expect(page.getByRole("radio",{name:"Share perspective",exact:true})).toBeChecked();
  await expect(page.getByText("You don't have to agree.",{exact:false})).toBeVisible();
  await page.getByLabel("Write response").fill("I see this fictional situation differently.");
@@ -392,7 +394,7 @@ test("modernized demo keeps task actions visible and secondary controls collapse
  await page.setViewportSize({width:360,height:800});const crashes=[];page.on("pageerror",e=>crashes.push(e.message));await enter(page);
  await expect(page.getByText("Enter the community",{exact:true})).toBeVisible();
  await expect(button(page,"Practice account")).toHaveCount(0);
- await expect(button(page,"Comment")).toHaveCount(0);
+ await expect(button(page,"Respond")).toHaveCount(0);
  await button(page,"Share what is on your mind").click();
  await expect(page.getByLabel("Write your thoughts")).toBeVisible();
  await expect(button(page,"Response preferences")).toHaveAttribute("aria-expanded","false");
@@ -436,4 +438,33 @@ test("modernized demo keeps task actions visible and secondary controls collapse
  await button(page,"Exit demo").click();
  await expect(page.getByTestId("welcome-screen")).toBeVisible();
  expect(await page.locator("body").evaluate(x=>x.scrollWidth)).toBe(390);
+});
+
+
+test("refined composer keeps preview within the phone viewport and preserves explicit privacy defaults",async({page})=>{
+ await page.setViewportSize({width:360,height:640});await enter(page);
+ await page.getByRole("tab",{name:"Vent",exact:true}).click();
+ await expect(button(page,"Start a new post")).toHaveCount(0);
+ await expect(button(page,"Preview my post")).toBeInViewport();
+ await page.getByLabel("Write your thoughts").fill("Fictional preview for usability regression.");
+ await button(page,"Preview my post").click();
+ await expect(page.getByText("Limited audience: only you until a fictional invitation is accepted.",{exact:true})).toBeVisible();
+ await expect(page.getByText("No responses requested",{exact:true})).toBeVisible();
+ await button(page,"Go back and edit").click();
+ await expect(page.getByLabel("Write your thoughts")).toHaveValue("Fictional preview for usability regression.");
+});
+
+test("empty journal and unsaved writing have clear guidance and a safe exit",async({page})=>{
+ await enter(page);await page.getByRole("tab",{name:"Journal",exact:true}).click();
+ await expect(page.getByText("Your first reflection starts here.",{exact:true})).toBeVisible();
+ await expect(page.getByRole("checkbox",{name:"Favorites only",exact:true})).toHaveCount(0);
+ await button(page,"Write a journal entry").click();
+ await page.getByLabel("Fictional journal entry").fill("Fictional unsaved writing.");
+ await button(page,"Close editor").click();
+ await expect(page.getByText("Close without saving these changes?",{exact:true})).toBeVisible();
+ await button(page,"Keep editing").click();
+ await expect(page.getByLabel("Fictional journal entry")).toHaveValue("Fictional unsaved writing.");
+ await button(page,"Save practice entry").click();
+ await expect(page.getByText("Practice entry saved.",{exact:true})).toBeVisible();
+ await expect(page.getByRole("checkbox",{name:"Favorites only",exact:true})).toBeVisible();
 });

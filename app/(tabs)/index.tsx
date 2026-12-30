@@ -45,7 +45,7 @@ function WelcomeScreen({enterDemo}:{enterDemo:()=>void}){
    <View testID="welcome-screen" style={styles.welcomeHero}>
     <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.orbitOuter}><View style={styles.orbitInner}><Text style={styles.heart}>♡</Text></View></View>
     <Text accessibilityRole="header" style={styles.welcomeTitle}>Come as you are.</Text>
-    <Text style={styles.welcomeSubtitle}>A space to be human.</Text>
+    <Text style={styles.welcomeSubtitle}>A space to be human.</Text><Text style={styles.welcomeSubtitle}>Vent, find community support, or reflect in your journal.</Text>
    </View>
    <View style={styles.welcomeActions}>
     {!supabase&&<Pressable accessibilityRole="button" accessibilityLabel="Enter your space" onPress={enterDemo} style={styles.mainAction}><Text style={styles.mainActionText}>Enter your space</Text><Text style={styles.mainArrow}>›</Text></Pressable>}
@@ -75,7 +75,7 @@ function PersonalHome({demo}:{demo:boolean}){
   <View style={styles.brandRow}><Text style={styles.wordmark}>vulnerable.</Text><View style={styles.brandActions}>
    <Pressable accessibilityRole="button" accessibilityLabel="Activity and notifications" onPress={()=>router.push("/activity")} style={styles.iconButton}><HomeIcon name="notifications" size={23} color={ink}/></Pressable>
    <Pressable accessibilityRole="button" accessibilityLabel="Member messages" onPress={()=>router.push("/messages")} style={styles.iconButton}><HomeIcon name="chatbubble" size={23} color={ink}/></Pressable>
-   <Pressable accessibilityRole="button" accessibilityLabel="Manage your profile" onPress={()=>router.push("/(tabs)/profile")} style={styles.avatar}>{demo?<Text style={{fontSize:23}}>{state.profile.avatar||"♡"}</Text>:<HomeIcon name="person" size={22} color={ink}/>}</Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel="Manage your profile" onPress={()=>router.push("/(tabs)/profile")} style={styles.avatar}><HomeIcon name="person" size={22} color={ink}/></Pressable>
   </View></View>
   {demo&&<View style={styles.demoNotice}><Text style={styles.notice}>Demo · Fictional information only. Saved in this browser.</Text>{!!storageNotice&&<Text accessibilityRole="alert" style={demoStyles.error}>{storageNotice}</Text>}</View>}
   <View testID="personal-home" style={styles.greeting}><Text style={styles.greetingText}>{greeting}{firstName?", "+firstName:""}.</Text><Text accessibilityRole="header" style={styles.homeTitle}>Come as you are.</Text></View>
@@ -84,8 +84,8 @@ function PersonalHome({demo}:{demo:boolean}){
    <View style={{flex:1,gap:6}}><Text style={styles.communityTitle}>Enter the community</Text><Text style={styles.communitySubtitle}>Connect, share and feel heard.</Text></View><Text style={styles.mainArrow}>›</Text>
   </Pressable>
   <View style={styles.tileRow}>
-   <Pressable accessibilityRole="button" accessibilityLabel="Open your journal" onPress={()=>router.push("/(tabs)/journal")} style={[styles.tile,{backgroundColor:"#E2EEE6"}]}><HomeIcon name="book" size={24} color="#31634C"/><Text style={styles.tileTitle}>My journal</Text></Pressable>
-   <Pressable accessibilityRole="button" accessibilityLabel="Explore professional support" onPress={()=>router.push("/providers")} style={[styles.tile,{backgroundColor:"#F2E4EB"}]}><Text accessible={false} style={{fontSize:25,color:"#89375B"}}>♡</Text><Text style={styles.tileTitle}>Find support</Text></Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel="Open your journal" onPress={()=>router.push("/(tabs)/journal")} style={[styles.tile,{backgroundColor:"#E2EEE6"}]}><HomeIcon name="book" size={24} color="#31634C"/><Text style={styles.tileTitle}>Journal</Text></Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel="Explore professional support" onPress={()=>router.push("/providers")} style={[styles.tile,{backgroundColor:"#F2E4EB"}]}><Text accessible={false} style={{fontSize:25,color:"#89375B"}}>♡</Text><Text style={styles.tileTitle}>Find a professional</Text></Pressable>
   </View>
   <Pressable accessibilityRole="button" accessibilityLabel="Share what is on your mind" onPress={()=>router.push("/(tabs)/vent")} style={styles.shareAction}><HomeIcon name="chatbubble" size={23} color={ink}/><Text style={[styles.secondaryText,{flex:1}]}>What's on your mind?</Text><Text style={styles.secondaryText}>›</Text></Pressable>
  </ScrollView>

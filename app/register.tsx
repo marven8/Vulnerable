@@ -86,13 +86,13 @@ export default function RegisterScreen() {
   </View>;
 
   return <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ width:"100%", maxWidth:560, alignSelf:"center", padding: spacing.lg, gap: spacing.lg }}>
       <Pressable onPress={() => router.back()}><Text style={{ color: colors.purple, fontWeight: "700" }}>← Back</Text></Pressable>
       {!supabase && <View style={{ padding: spacing.md, backgroundColor: colors.lavender, borderRadius: 12, gap: 10 }}>
-        <Text style={{ color: colors.dark }}>Create a fictional account saved in this browser. Use an unused @example.test address and the supplied practice password. No real password is stored or checked.</Text>
+        <Text style={{ color: colors.dark }}>Create a fictional account saved on this browser. Use the supplied practice details, never real credentials.</Text>
         <Text style={{color:colors.dark,fontWeight:"700"}}>Suggested new email: {nextEmail}</Text>
         <Text style={{color:colors.dark,fontWeight:"700"}}>Practice password: {DEMO_PASSWORD}</Text>
-        <Text style={{color:colors.dark}}>Create one account for each fictional member you want to test. Sign out and return to any saved account.</Text>
+        <Text style={{color:colors.dark}}>You can sign out and return to any saved practice account.</Text>
         <Pressable accessibilityRole="button" onPress={()=>{setEmail(nextEmail);setPassword(DEMO_PASSWORD);setConfirmPassword(DEMO_PASSWORD);setErrors({});}}><Text style={{color:colors.white,fontWeight:"800",backgroundColor:colors.purple,padding:14,borderRadius:12,textAlign:"center"}}>Fill practice account details</Text></Pressable>
         {!!storageNotice&&<Text accessibilityRole="alert" style={{color:colors.danger}}>{storageNotice}</Text>}
         <Pressable accessibilityRole="button" onPress={() => { enterDemo(); router.replace("/(tabs)"); }}><Text style={{ color: colors.dark, fontWeight: "800" }}>Skip to interactive demo</Text></Pressable>
