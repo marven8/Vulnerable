@@ -36,7 +36,7 @@ export default function SignInScreen() {
   };
 
   return <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, flexGrow: 1, justifyContent: "center" }}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ width:"100%", maxWidth:560, alignSelf:"center", padding: spacing.lg, gap: spacing.lg, flexGrow: 1, justifyContent: "center" }}>
       <Pressable onPress={() => router.replace("/(tabs)" as never)}><Text style={link}>← Back to The Vulnerable</Text></Pressable>
       {!supabase && <View style={{ padding: spacing.md, backgroundColor: colors.lavender, borderRadius: 12, gap: 10 }}>
         <Text style={{ color: colors.dark }}>Demo sign-in. Return to a saved fictional account. All accounts use the supplied practice password. No real credentials are checked or stored.</Text>

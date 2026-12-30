@@ -2,7 +2,7 @@ import React,{useCallback,useEffect,useState} from "react";
 import {AppState,Pressable,StyleSheet,Text,View} from "react-native";
 import {router,useFocusEffect} from "expo-router";
 import {colors,spacing,radius} from "./theme";
-const options=["Steady","A little overwhelmed","Unsure","Something else"] as const;
+const options=["Steady","Hopeful","Sad","Frustrated","A little overwhelmed","Unsure","Something else"] as const;
 type Feeling=typeof options[number];
 
 /** A temporary, optional check-in. No session persistence, analytics,
