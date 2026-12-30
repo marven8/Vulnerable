@@ -112,7 +112,8 @@ test("journal create, favorite, edit, search, delete and reload",async({page})=>
  await expect(page.getByText("Edited fictional reflection.",{exact:true})).toBeVisible();
  await openPanel(page,"Entry actions");await button(page,"Delete practice entry").click();
  await button(page,"Confirm delete entry").click();
- await expect(page.getByText("No matching practice entries.",{exact:true})).toBeVisible();
+ await expect(page.getByText("Your first reflection starts here.",{exact:true})).toBeVisible();
+ await expect(page.getByText("Your entries (0)",{exact:true})).toBeVisible();
  await page.reload();
  await expect(page.getByText("Your entries (0)",{exact:true})).toBeVisible();
 });
