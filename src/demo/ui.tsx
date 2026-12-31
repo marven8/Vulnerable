@@ -32,9 +32,9 @@ export const s=StyleSheet.create({
  titleRow:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8},
  avatar:{width:42,height:42,borderRadius:21,backgroundColor:"#E9E1F1",alignItems:"center",justifyContent:"center"},
 });
-export function Screen({title,children,warning="Fictional practice only. Saved in this browser, not uploaded. Never enter real personal information.",tab=false,footer}:{title:string;children:React.ReactNode;warning?:string;tab?:boolean;footer?:React.ReactNode}){
+export function Screen({title,children,warning="Fictional practice only. Saved in this browser, not uploaded. Never enter real personal information.",tab=false,footer,scrollRef}:{title:string;children:React.ReactNode;warning?:string;tab?:boolean;footer?:React.ReactNode;scrollRef?:React.Ref<ScrollView>}){
  const {storageNotice}=useDemo();
- const content=<ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled"><Text accessibilityRole="header" style={s.heading}>{title}</Text><View style={s.banner}><Text style={[s.muted,{color:"#315640"}]}>{warning}</Text>{!!storageNotice&&<Text accessibilityRole="alert" style={s.error}>{storageNotice}</Text>}</View>{children}</ScrollView>;
+ const content=<ScrollView ref={scrollRef} style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled"><Text accessibilityRole="header" style={s.heading}>{title}</Text><View style={s.banner}><Text style={[s.muted,{color:"#315640"}]}>{warning}</Text>{!!storageNotice&&<Text accessibilityRole="alert" style={s.error}>{storageNotice}</Text>}</View>{children}</ScrollView>;
  const layout=<View style={s.screen}>{content}{footer&&<View style={{backgroundColor:surface,borderTopWidth:1,borderTopColor:"#E5DDD9"}}><View style={[s.content,{paddingTop:8,paddingBottom:8,gap:6}]}>{footer}</View></View>}</View>;
  return tab?<SafeAreaView style={s.screen} edges={["top"]}>{layout}</SafeAreaView>:layout;
 }
@@ -55,10 +55,12 @@ function Reveal({children}:{children:React.ReactNode}){
 }
 /** Native/web accessible progressive disclosure. A closed panel is not focusable.
  * Summaries remain visible, including the actual audience/response permissions. */
-export function Disclosure({title,summary,children,defaultOpen=false,menu=false}:{title:string;summary?:string;children:React.ReactNode;defaultOpen?:boolean;menu?:boolean}){
- const [open,setOpen]=useState(defaultOpen);
+export function Disclosure({title,summary,children,defaultOpen=false,menu=false,open:controlledOpen,onOpenChange}:{title:string;summary?:string;children:React.ReactNode;defaultOpen?:boolean;menu?:boolean;open?:boolean;onOpenChange?:(open:boolean)=>void}){
+ const [internalOpen,setInternalOpen]=useState(defaultOpen);
+ const open=controlledOpen??internalOpen;
+ function toggle(){if(controlledOpen===undefined)setInternalOpen(!open);onOpenChange?.(!open);}
  return <View style={s.section}>
-   <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityHint={summary} accessibilityState={{expanded:open}} aria-expanded={open} onPress={()=>setOpen(v=>!v)} style={({pressed})=>[s.sectionHead,pressed&&{backgroundColor:"#F1E9F5"}]}>
+   <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityHint={summary} accessibilityState={{expanded:open}} aria-expanded={open} onPress={toggle} style={({pressed})=>[s.sectionHead,pressed&&{backgroundColor:"#F1E9F5"}]}>
     <View style={{flex:1,minWidth:0,gap:2}}><Text style={s.buttonText}>{menu?"•••  ":""}{title}</Text>{!!summary&&<Text style={s.sectionSummary}>{summary}</Text>}</View>
     <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{width:12,height:12,borderRightWidth:2,borderBottomWidth:2,borderColor:ink,marginRight:4,transform:[{rotate:open?"225deg":"45deg"}]}}/>
    </Pressable>
@@ -70,3 +72,4 @@ export function Field({label,value,onChange,max=100,multiline=false,disabled=fal
 }
 export function Message({text}:{text:string}){return text?<View style={s.banner}><Text accessibilityRole="alert" style={s.body}>{text}</Text></View>:null;}
 export function dateLabel(iso:string){return new Date(iso).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});}
+
