@@ -251,6 +251,7 @@ test("follow a fictional conversation, see only new updates, mark read and unfol
 
 test("gentle check-in is voluntary, navigates to reflection and clears on leaving or exiting demo",async({page})=>{
  await enter(page);
+ await button(page,"More feelings").click();
  const feeling=page.getByRole("radio",{name:"A little overwhelmed",exact:true});
  await expect(feeling).not.toBeChecked();
  await feeling.click();
@@ -267,6 +268,7 @@ test("gentle check-in is voluntary, navigates to reflection and clears on leavin
  await button(page,"Manage your profile").click();await button(page,"Exit demo").click();
  await expect(button(page,"Enter your space")).toBeVisible();
  await button(page,"Enter your space").click();
+ await button(page,"More feelings").click();
  await expect(feeling).not.toBeChecked();
 });
 
@@ -468,4 +470,30 @@ test("empty journal and unsaved writing have clear guidance and a safe exit",asy
  await button(page,"Save practice entry").click();
  await expect(page.getByText("Practice entry saved.",{exact:true})).toBeVisible();
  await expect(page.getByRole("checkbox",{name:"Favorites only",exact:true})).toBeVisible();
+});
+
+test("expressive illustrated avatars persist and anonymous posts never render the chosen portrait",async({page})=>{
+ await page.setViewportSize({width:390,height:844});await enter(page);
+ await button(page,"Manage your profile").click();
+ await openPanel(page,"Choose your avatar");
+ const studio=page.getByTestId("avatar-studio");
+ for(const expression of ["Calm","Happy","Neutral","Angry","Frustrated","Annoyed","Sad","Upset","Exhausted","Worried","Confused","Confident"])await expect(studio.getByRole("radio",{name:expression+" expression",exact:true})).toBeVisible();
+ await studio.getByRole("radio",{name:"Jordan character",exact:true}).click();
+ await studio.getByRole("radio",{name:"Frustrated expression",exact:true}).click();
+ await studio.getByRole("checkbox",{name:"Show my chosen avatar on identified posts and replies",exact:true}).click();
+ await button(studio,"Save avatar").click();
+ await expect(page.getByText("Avatar saved.",{exact:true})).toBeVisible();
+ await page.reload();await openPanel(page,"Choose your avatar");
+ await expect(studio.getByRole("radio",{name:"Jordan character",exact:true})).toBeChecked();
+ await expect(studio.getByRole("radio",{name:"Frustrated expression",exact:true})).toBeChecked();
+ await page.getByRole("tab",{name:"Vent",exact:true}).click();
+ await page.getByLabel("Write your thoughts").fill("Fictional anonymous avatar privacy test");
+ await openPanel(page,"Who can see this?");
+ await page.getByRole("radio",{name:"Community",exact:true}).click();
+ await button(page,"Preview my post").click();await button(page,"Publish practice post").click();
+ await page.getByLabel("Search conversations").fill("Fictional anonymous avatar privacy test");
+ const feed=page.getByTestId("explore-feed");
+ await expect(feed.getByText("Fictional anonymous avatar privacy test",{exact:true})).toBeVisible();
+ await expect(feed.getByLabel("Avatar: Jordan · Frustrated",{exact:true})).toHaveCount(0);
+ await expect(feed.getByLabel("Generic avatar",{exact:true})).toBeVisible();
 });

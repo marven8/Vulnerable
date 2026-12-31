@@ -7,6 +7,8 @@ import {RESPONSE_LABELS} from "../community-domain";
 import {useDemo} from "./context";
 import {DEMO_TYPES,demoMemberLabel,isAccountMember,type DemoProfile} from "./domain";
 import {Screen,Button,Choice,Disclosure,Field,Message,s} from "./ui";
+import {AvatarPortrait,AvatarStudio} from "./AvatarStudio";
+import {parsePortrait,portraitLabel} from "./avatar-domain";
 // Keep the four original values so existing browser-local profiles remain compatible.
 const AVATARS = [
  {avatar:"♡",name:"Warm heart",mood:"Connected",color:"#F4DFE8"},
@@ -26,6 +28,7 @@ const AVATARS = [
  {avatar:"🦁",name:"Brave lion",mood:"Finding courage",color:"#F8E6BD"}
 ] as const;
 function AvatarMark({avatar,size=58}:{avatar:string;size?:number}){
+ if(parsePortrait(avatar))return <AvatarPortrait value={avatar} size={size}/>;
  const option=AVATARS.find(a=>a.avatar===avatar)??AVATARS[0];
  return <View accessibilityLabel={option.name+" avatar"} style={{width:size,height:size,borderRadius:size/2,backgroundColor:option.color,alignItems:"center",justifyContent:"center",borderWidth:2,borderColor:"#FFFFFF"}}><Text style={{fontSize:size*.52,color:"#302A35"}}>{option.avatar}</Text></View>;
 }
@@ -35,10 +38,10 @@ export function DemoProfileScreen({onExit}:{onExit:()=>void}){
  function save(){try{const value=validateProfileInput({identityMode:draft.mode,username:draft.username||null,displayName:draft.displayName||null,bio:draft.bio,interests:draft.interests.split(","),supportTopics:draft.topics.split(","),visibility:draft.visibility});dispatch({kind:"profile",profile:{...draft,username:value.username??"",displayName:value.displayName??"",bio:value.bio??"",interests:(value.interests??[]).join(", "),topics:(value.supportTopics??[]).join(", ")}});setNotice("Demo profile saved.");}catch(e){setNotice(e instanceof Error?e.message:"Profile not saved.");}}
  return <Screen title="Your profile" tab>
  <View style={[s.card,{padding:0,overflow:"hidden"}]} testID="own-profile-header">
-  <View style={{height:100,backgroundColor:"#DCCFE8",borderBottomWidth:1,borderBottomColor:"#C3ACD9",overflow:"hidden"}}><View style={{position:"absolute",width:200,height:200,borderRadius:100,backgroundColor:"#C7B8DE",right:-30,top:-88}}/><View style={{position:"absolute",width:145,height:145,borderRadius:72,backgroundColor:"#E9DCEB",left:-36,top:-60}}/></View>
+  <View style={{height:100,backgroundColor:"#EDE1F1",borderBottomWidth:1,borderBottomColor:"#C3ACD9",overflow:"hidden"}}><View style={{position:"absolute",width:200,height:200,borderRadius:100,backgroundColor:"#C7B8DE",right:-30,top:-88}}/><View style={{position:"absolute",width:145,height:145,borderRadius:72,backgroundColor:"#E9DCEB",left:-36,top:-60}}/></View>
   <View style={{paddingHorizontal:18,paddingBottom:18,gap:8,marginTop:-43}}>
    <AvatarMark avatar={draft.avatar} size={86}/>
-   <Text accessibilityRole="header" style={{fontSize:25,fontWeight:"800",color:"#302A35"}}>{draft.displayName.trim()||draft.username.trim()||"Practice member"}</Text>
+   <Text accessibilityRole="header" style={{fontSize:28,fontWeight:"800",color:"#302A35"}}>{draft.displayName.trim()||draft.username.trim()||"Practice member"}</Text>
    {!!draft.username.trim()&&<Text style={{fontSize:15,fontWeight:"600",color:"#605B68"}}>@{draft.username.trim()}</Text>}
    {!!draft.bio.trim()&&<Text style={s.body}>{draft.bio.trim()}</Text>}
    <View style={{flexDirection:"row",flexWrap:"wrap",gap:7}}>
@@ -52,8 +55,10 @@ export function DemoProfileScreen({onExit}:{onExit:()=>void}){
  <Field label="Fictional username" value={draft.username} onChange={username=>change({username})} max={24}/><Field label="Fictional display name" value={draft.displayName} onChange={displayName=>change({displayName})} max={50}/>
  <Field label="Fictional bio" value={draft.bio} onChange={bio=>change({bio})} max={240} multiline/><Field label="Interests (comma separated)" value={draft.interests} onChange={interests=>change({interests})} max={240}/><Field label="Support topics (comma separated)" value={draft.topics} onChange={topics=>change({topics})} max={240}/>
  </Disclosure>
- <Disclosure title="Choose your avatar" summary={AVATARS.find(a=>a.avatar===draft.avatar)?.name??"Warm heart"}>
- <Text style={s.body}>Pick a profile picture without revealing your face. These moods are optional inspiration, not a diagnosis or a public mood status.</Text>
+ <Disclosure title="Choose your avatar" summary={portraitLabel(draft.avatar)??AVATARS.find(a=>a.avatar===draft.avatar)?.name??"Warm heart"}>
+ <AvatarStudio value={draft.avatar} onChange={avatar=>change({avatar})} sharing={draft.shareAvatar===true} onSharing={shareAvatar=>change({shareAvatar})} onSave={()=>{dispatch({kind:"profile",profile:{...state.profile,avatar:draft.avatar,shareAvatar:draft.shareAvatar===true}});setNotice("Avatar saved.");}}/>
+ <Text style={s.sub}>Symbols and creatures</Text>
+ <Text style={s.body}>Prefer a simple symbol or creature? Your previous avatar choices are still available.</Text>
  <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{AVATARS.map(option=>{
   const selected=draft.avatar===option.avatar;
   return <Pressable key={option.avatar} accessibilityRole="radio" accessibilityLabel={option.name} accessibilityState={{checked:selected}} aria-checked={selected} onPress={()=>change({avatar:option.avatar})} style={{flexBasis:"30%",flexGrow:1,minWidth:82,minHeight:112,paddingVertical:9,paddingHorizontal:4,borderRadius:14,borderWidth:selected?2:1,borderColor:selected?"#8064A8":"#E8E0E9",backgroundColor:option.color,alignItems:"center",justifyContent:"center",gap:4}}>
