@@ -2,20 +2,20 @@ import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { supabase } from "../../src/supabase";
+import { useAuth } from "../../src/auth-context";
 import { colors, spacing } from "../../src/theme";
 
 export default function AuthCallbackScreen() {
-  const { code } = useLocalSearchParams<{ code?: string }>();
+  const { code, type } = useLocalSearchParams<{ code?: string; type?: string }>();
+  const { setRecoveryMode } = useAuth();
   const handled = useRef(false);
   const [message, setMessage] = useState("Verifying your email…");
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (handled.current) return;
-
-    // Expo Router can briefly render a deep-link route before query params
-    // are hydrated. Do not permanently consume the callback until a code
-    // is actually present, so the subsequent params update can be handled.
+    // Wait for Expo Router to hydrate the deep-link query parameters before
+    // consuming this callback; otherwise an initial empty render can lose it.
     if (typeof code !== "string" || !code.trim()) {
       setMessage("Waiting for the security code…");
       const timeout = setTimeout(() => {
@@ -24,7 +24,6 @@ export default function AuthCallbackScreen() {
       }, 5000);
       return () => clearTimeout(timeout);
     }
-
     handled.current = true;
     setFailed(false);
     let active = true;
@@ -44,7 +43,8 @@ export default function AuthCallbackScreen() {
         setFailed(true);
         return;
       }
-      router.replace("/(tabs)");
+      if (type === "recovery") setRecoveryMode(true);
+      router.replace(type === "recovery" ? "/reset-password" : "/(tabs)");
     };
 
     void completeVerification().catch(() => {
@@ -55,7 +55,7 @@ export default function AuthCallbackScreen() {
     });
 
     return () => { active = false; };
-  }, [code]);
+  }, [code, type, setRecoveryMode]);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.xl, justifyContent: "center", alignItems: "center", gap: spacing.lg }}>

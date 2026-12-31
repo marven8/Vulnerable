@@ -13,7 +13,7 @@ export function JournalPreview() {
     </View>
     <Text accessibilityRole="header" style={styles.cardTitle}>Reflection prompts</Text>
     {JOURNAL_PROMPTS.map(prompt => <View key={prompt} style={styles.prompt}><Text style={styles.description}>{prompt}</Text></View>)}
-    <Text style={styles.notice}>Journal entry creation is not enabled in this preview. The planned journal will encrypt entries on your device before upload. Encryption, storage and key recovery have not yet been implemented. Do not enter sensitive reflections here.</Text>
+    <Text style={styles.notice}>Journal entry creation is not enabled in this browser preview. Native encrypted journal access requires a compatible development build. Browser key storage is not implemented. Do not enter sensitive reflections here.</Text>
   </ScrollView>;
 }
 const styles = StyleSheet.create({

@@ -1,0 +1,12 @@
+{
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "EXPO_PUBLIC_DEMO_ONLY=1 EXPO_PUBLIC_DEMO_REVISION=\"${VERCEL_GIT_COMMIT_SHA:-unknown}\" npm run build:web",
+  "outputDirectory": "dist-web",
+  "rewrites": [
+    {
+      "source": "/((?!_expo/|assets/|favicon.ico).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

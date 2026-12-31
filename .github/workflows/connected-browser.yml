@@ -1,0 +1,47 @@
+name: Connected browser acceptance
+on:
+  push:
+    branches: ["milestone-4/**","main"]
+  pull_request:
+    branches: ["main","milestone-3/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  connected-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.8.0
+      - name: Configure isolated signup email and local redirect
+        run: |
+          supabase init
+          if [ -f supabase/config.jsonc ] || [ -f supabase/config.json ]; then
+            supabase config convert --to toml
+          fi
+          python3 scripts/configure-connected-test.py
+          supabase start
+          supabase db reset --local --no-seed
+      - name: Build against the disposable stack
+        run: |
+          supabase status -o env > "$RUNNER_TEMP/supabase.env"
+          export EXPO_PUBLIC_SUPABASE_URL="$(python3 scripts/local-public-config.py "$RUNNER_TEMP/supabase.env" url)"
+          export EXPO_PUBLIC_SUPABASE_ANON_KEY="$(python3 scripts/local-public-config.py "$RUNNER_TEMP/supabase.env" key)"
+          test -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY"
+          npm ci
+          npm run build:web
+          rm -f "$RUNNER_TEMP/supabase.env"
+      - run: npx playwright install --with-deps chromium
+      - name: Test registration, mail capture, profile and recovery
+        env:
+          CONNECTED_TEST: "1"
+        run: npx playwright test connected-journey.spec.mjs
+      - name: Destroy disposable stack
+        if: always()
+        run: if command -v supabase >/dev/null 2>&1; then supabase stop; fi

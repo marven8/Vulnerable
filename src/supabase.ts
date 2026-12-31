@@ -7,13 +7,15 @@ import { installNativePkceCrypto } from "./native-pkce-crypto";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+// The public demonstration build must never talk to a real backend, even if its hosting project has credentials.
+const demoOnly = process.env.EXPO_PUBLIC_DEMO_ONLY === "1";
 
 /** Null until configured; never embed a service-role key in the mobile app. */
-if (Platform.OS !== "web" && url && anonKey) installNativePkceCrypto();
-export const supabase = url && anonKey
+if (!demoOnly && Platform.OS !== "web" && url && anonKey) installNativePkceCrypto();
+export const supabase = !demoOnly && url && anonKey
   ? createClient(url, anonKey, {
       auth: Platform.OS === "web"
-        ? { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        ? { ...NATIVE_AUTH_OPTIONS }
         : {
             ...NATIVE_AUTH_OPTIONS,
             storage: createChunkedStorageAdapter(SecureStore)

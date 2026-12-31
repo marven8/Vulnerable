@@ -1,8 +1,13 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import { DemoProvider,useDemo } from "./demo/context";
 
 type AuthState = {
+  demoActive: boolean;
+  enterDemo: () => void;
+  demoAccountId: string | null;
+  exitDemo: () => void;
   session: Session | null;
   user: User | null;
   loading: boolean;
@@ -11,6 +16,10 @@ type AuthState = {
 };
 
 const AuthContext = createContext<AuthState>({
+  demoActive: false,
+  demoAccountId: null,
+  enterDemo: () => undefined,
+  exitDemo: () => undefined,
   session: null,
   user: null,
   loading: true,
@@ -18,7 +27,11 @@ const AuthContext = createContext<AuthState>({
   setRecoveryMode: () => undefined
 });
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({children}:{children:React.ReactNode}) {
+  return <DemoProvider enabled={!supabase}><AuthProviderInner>{children}</AuthProviderInner></DemoProvider>;
+}
+function AuthProviderInner({ children }: { children: React.ReactNode }) {
+  const {workspace,ready,open,exit,lastEmail}=useDemo();
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [recoveryMode, setRecoveryMode] = useState(false);
@@ -56,8 +69,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ session, user: session?.user ?? null, loading, recoveryMode, setRecoveryMode }),
-    [session, loading, recoveryMode]
+    () => ({ demoActive: !supabase && !!workspace.active, demoAccountId: !supabase?workspace.active:null, enterDemo: () => { if (!supabase) open(lastEmail,"quick"); }, exitDemo: exit, session, user: session?.user ?? null, loading: loading||(!supabase&&!ready), recoveryMode, setRecoveryMode }),
+    [session, loading, recoveryMode, workspace.active, ready, open, exit, lastEmail]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
