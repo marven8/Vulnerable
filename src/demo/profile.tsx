@@ -16,7 +16,7 @@ export function DemoProfileScreen({onExit}:{onExit:()=>void}){
  const {state,dispatch,workspace,exit}=useDemo();const [draft,setDraft]=useState(state.profile),[notice,setNotice]=useState("");
  const [noticeAt,setNoticeAt]=useState<"details"|"avatar"|"all">("all");
  const [detailsOpen,setDetailsOpen]=useState(false),[avatarOpen,setAvatarOpen]=useState(false);
- const scroll=useRef<ScrollView>(null),panelY=useRef({details:0,avatar:0});
+ const scroll=useRef<React.ComponentRef<typeof ScrollView>>(null),panelY=useRef({details:0,avatar:0});
  const dirty=JSON.stringify({...draft,shareAvatar:draft.shareAvatar===true})!==JSON.stringify({...state.profile,shareAvatar:state.profile.shareAvatar===true});
  function change(v:Partial<DemoProfile>){setDraft(d=>({...d,...v}));setNotice("");}
  function edit(section:"details"|"avatar"){

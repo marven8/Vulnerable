@@ -32,7 +32,7 @@ export const s=StyleSheet.create({
  titleRow:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8},
  avatar:{width:42,height:42,borderRadius:21,backgroundColor:"#E9E1F1",alignItems:"center",justifyContent:"center"},
 });
-export function Screen({title,children,warning="Fictional practice only. Saved in this browser, not uploaded. Never enter real personal information.",tab=false,footer,scrollRef}:{title:string;children:React.ReactNode;warning?:string;tab?:boolean;footer?:React.ReactNode;scrollRef?:React.Ref<ScrollView>}){
+export function Screen({title,children,warning="Fictional practice only. Saved in this browser, not uploaded. Never enter real personal information.",tab=false,footer,scrollRef}:{title:string;children:React.ReactNode;warning?:string;tab?:boolean;footer?:React.ReactNode;scrollRef?:React.Ref<React.ComponentRef<typeof ScrollView>>}){
  const {storageNotice}=useDemo();
  const content=<ScrollView ref={scrollRef} style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled"><Text accessibilityRole="header" style={s.heading}>{title}</Text><View style={s.banner}><Text style={[s.muted,{color:"#315640"}]}>{warning}</Text>{!!storageNotice&&<Text accessibilityRole="alert" style={s.error}>{storageNotice}</Text>}</View>{children}</ScrollView>;
  const layout=<View style={s.screen}>{content}{footer&&<View style={{backgroundColor:surface,borderTopWidth:1,borderTopColor:"#E5DDD9"}}><View style={[s.content,{paddingTop:8,paddingBottom:8,gap:6}]}>{footer}</View></View>}</View>;
