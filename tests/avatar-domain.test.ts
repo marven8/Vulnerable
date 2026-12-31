@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {AVATAR_COLORS,CHARACTERS,EXPRESSIONS,avatarKey,parsePortrait,shareableAvatar,visibleAvatar} from "../src/demo/avatar-domain";
+import {AVATAR_COLORS,CHARACTERS,EXPRESSIONS,avatarKey,parsePortrait,profilePortrait,initialProfilePortrait,shareableAvatar,visibleAvatar} from "../src/demo/avatar-domain";
 import {createDemoState,demoReducer,emptyDraft} from "../src/demo/domain";
 import {applyWorkspaceAction,createWorkspace,openAccount,projectWorkspace,parseWorkspace} from "../src/demo/workspace";
 test("all bundled characters support the full expression and accent set",()=>{
@@ -28,7 +28,39 @@ test("avatar preferences persist per fictional account and are not shared betwee
  const avatar=avatarKey({character:"ellis",expression:"Frustrated",color:"rose"});
  w=applyWorkspaceAction(w,{kind:"profile",profile:{...projectWorkspace(w).profile,avatar,shareAvatar:true}});
  w=openAccount(w,"member2@example.test","register").workspace;
- assert.equal(projectWorkspace(w).profile.avatar,"♡");
+ assert.equal(projectWorkspace(w).profile.avatar,initialProfilePortrait(2));
  w=openAccount(parseWorkspace(JSON.stringify(w))!,"member@example.test","sign-in").workspace;
  assert.equal(projectWorkspace(w).profile.avatar,avatar);assert.equal(projectWorkspace(w).profile.shareAvatar,true);
+});
+
+test("new and all fifteen legacy profile symbols resolve to neutral illustrated portraits",()=>{
+ const legacy=["♡","☀","✿","★","🐢","🦊","🐱","🦉","🐻","🦋","🐼","🐬","🐰","🐶","🦁"];
+ const keys=legacy.map(profilePortrait);
+ assert.equal(new Set(keys).size,15);
+ assert.ok(keys.every(x=>parsePortrait(x)?.expression==="Neutral"));
+ assert.ok(parsePortrait(createDemoState().profile.avatar));
+ assert.equal(profilePortrait("★"),avatarKey({character:"maya",expression:"Neutral",color:"plum"}));
+ assert.equal(profilePortrait("https://invalid.example/avatar"),initialProfilePortrait());
+ assert.equal(profilePortrait("__proto__"),initialProfilePortrait());
+ assert.notEqual(initialProfilePortrait(1),initialProfilePortrait(2));
+});
+test("loading existing star and symbol accounts changes only their local profile avatars",()=>{
+ let w=openAccount(createWorkspace(),"member@example.test","quick").workspace;
+ w=openAccount(w,"member2@example.test","register").workspace;
+ w=openAccount(w,"member3@example.test","register").workspace;
+ const chosen=avatarKey({character:"ellis",expression:"Upset",color:"sage"});
+ w.accounts[0].state.profile={...w.accounts[0].state.profile,avatar:"★",shareAvatar:false};
+ w.accounts[1].state.profile={...w.accounts[1].state.profile,avatar:"♡",shareAvatar:true};
+ w.accounts[2].state.profile={...w.accounts[2].state.profile,avatar:chosen,shareAvatar:false};
+ w.accounts[0].state.journal=[{id:"legacy-journal",title:"Fictional",body:"Keep this",favorite:false,category:"Thoughts",status:"saved",createdAt:"",updatedAt:""}];
+ const saved=JSON.stringify(w),migrated=parseWorkspace(saved)!;
+ assert.ok(migrated);
+ const expected=JSON.parse(saved);
+ expected.accounts[0].state.profile.avatar=profilePortrait("★");
+ expected.accounts[1].state.profile.avatar=profilePortrait("♡");
+ assert.deepEqual(migrated,expected);
+ assert.deepEqual(parseWorkspace(JSON.stringify(migrated)),migrated);
+ assert.equal(shareableAvatar(migrated.accounts[0].state.profile,"personal"),undefined);
+ assert.equal(shareableAvatar(migrated.accounts[1].state.profile,"anonymous"),undefined);
+ assert.equal(migrated.accounts[2].state.profile.avatar,chosen);
 });

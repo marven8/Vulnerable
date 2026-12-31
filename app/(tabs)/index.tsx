@@ -5,7 +5,7 @@ import {router} from "expo-router";
 import {useAuth} from "../../src/auth-context";
 import {useDemo} from "../../src/demo/context";
 import {AvatarPortrait} from "../../src/demo/AvatarStudio";
-import {parsePortrait} from "../../src/demo/avatar-domain";
+import {profilePortrait} from "../../src/demo/avatar-domain";
 import {ink,s as demoStyles} from "../../src/demo/ui";
 import {withFocusedWebTab} from "../../src/focused-web-tab";
 import {GentleCheckIn} from "../../src/GentleCheckIn";
@@ -77,7 +77,7 @@ function PersonalHome({demo}:{demo:boolean}){
   <View style={styles.brandRow}><Text style={styles.wordmark}>vulnerable.</Text><View style={styles.brandActions}>
    <Pressable accessibilityRole="button" accessibilityLabel="Activity and notifications" onPress={()=>router.push("/activity")} style={styles.iconButton}><HomeIcon name="notifications" size={23} color={ink}/></Pressable>
    <Pressable accessibilityRole="button" accessibilityLabel="Member messages" onPress={()=>router.push("/messages")} style={styles.iconButton}><HomeIcon name="chatbubble" size={23} color={ink}/></Pressable>
-   <Pressable accessibilityRole="button" accessibilityLabel="Manage your profile" onPress={()=>router.push("/(tabs)/profile")} style={styles.avatar}>{demo&&parsePortrait(state.profile.avatar)?<AvatarPortrait value={state.profile.avatar} size={44}/>:<HomeIcon name="person" size={22} color={ink}/>}</Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel="Manage your profile" onPress={()=>router.push("/(tabs)/profile")} style={styles.avatar}>{demo?<AvatarPortrait value={profilePortrait(state.profile.avatar)} size={44}/>:<HomeIcon name="person" size={22} color={ink}/>}</Pressable>
   </View></View>
   {demo&&<View style={styles.demoNotice}><Text style={styles.notice}>Demo · Fictional information only. Saved in this browser.</Text>{!!storageNotice&&<Text accessibilityRole="alert" style={demoStyles.error}>{storageNotice}</Text>}</View>}
   <View testID="personal-home" style={styles.greeting}><Text style={styles.greetingText}>{greeting}{firstName?", "+firstName:""}.</Text><Text accessibilityRole="header" style={styles.homeTitle}>Come as you are.</Text></View>

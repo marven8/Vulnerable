@@ -1,4 +1,5 @@
 // Browser-local fictional account workspace; no production credentials or data.
+import {initialProfilePortrait,profilePortrait} from "./avatar-domain";
 import {createDemoState,demoReducer,demoEmailValid,DEMO_EMAIL,isAccountMember,type AccountMember,type Action,type DemoState,type Member,type Post,type DemoMessageThread} from "./domain";
 export const DEMO_STORAGE_KEY="vulnerable.demo.workspace.v1";
 export const MAX_DEMO_ACCOUNTS=20;
@@ -16,7 +17,7 @@ export function openAccount(w:DemoWorkspace,email:string,mode:"register"|"sign-i
  if(mode==="sign-in"&&email!==DEMO_EMAIL)return {workspace:w,error:"No saved practice account matches that email on this browser. Create one first."};
  if(w.accounts.length>=MAX_DEMO_ACCOUNTS)return {workspace:w,error:"This browser already has 20 practice accounts. Use an existing practice account."};
  const id:AccountMember=`account-${w.nextAccount}`,state=createDemoState();
- if(email!==DEMO_EMAIL)state.profile={...state.profile,username:"practice_"+w.nextAccount,displayName:"Practice member "+w.nextAccount};
+ if(email!==DEMO_EMAIL)state.profile={...state.profile,username:"practice_"+w.nextAccount,displayName:"Practice member "+w.nextAccount,avatar:initialProfilePortrait(w.nextAccount)};
  return {workspace:{...w,active:id,last:id,nextAccount:w.nextAccount+1,accounts:[...w.accounts,{id,email,state:privateState(state)}]},error:""};
 }
 export function closeAccount(w:DemoWorkspace):DemoWorkspace{return {...w,active:null};}
@@ -78,6 +79,9 @@ export function parseWorkspace(raw:string|null):DemoWorkspace|null{
  if(w.version!==1||!Array.isArray(w.accounts)||!Array.isArray(w.posts)||w.accounts.length>MAX_DEMO_ACCOUNTS||!Number.isSafeInteger(w.next)||w.next<1||!Number.isSafeInteger(w.nextAccount)||w.nextAccount<1)return null;
  const ids=new Set<string>(),emails=new Set<string>();for(const a of w.accounts){
  if(!/^account-\d+$/.test(a.id)||ids.has(a.id)||!demoEmailValid(a.email)||a.email!==normalize(a.email)||emails.has(a.email)||!a.state?.profile||!Array.isArray(a.state.journal)||!Array.isArray(a.state.invites)||!Array.isArray(a.state.messageThreads)||!Array.isArray(a.state.blocked)||!Array.isArray(a.state.muted)||!a.state.prefs||!a.state.activityPrefs||!a.state.inquiryDetails||!a.state.followed||!Array.isArray(a.state.notices)||!Array.isArray(a.state.reports)||!Array.isArray(a.state.inquiries)||!Array.isArray(a.state.savedProviders))return null;ids.add(a.id);emails.add(a.email);}
- if((w.active!==null&&!ids.has(w.active))||(w.last!==null&&!ids.has(w.last))||w.posts.some(p=>!p.id||!Array.isArray(p.replies)))return null;return w;
+ if((w.active!==null&&!ids.has(w.active))||(w.last!==null&&!ids.has(w.last))||w.posts.some(p=>!p.id||!Array.isArray(p.replies)))return null;
+ // Upgrade stored profile symbols in place without touching accounts, identity,
+ // avatar sharing choices, or any historical post/reply snapshots.
+ return {...w,accounts:w.accounts.map(a=>{const avatar=profilePortrait(a.state.profile.avatar);return avatar===a.state.profile.avatar?a:{...a,state:{...a.state,profile:{...a.state.profile,avatar}}};})};
  }catch{return null;}
 }

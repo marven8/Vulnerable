@@ -23,6 +23,34 @@ export function parsePortrait(value:unknown):Portrait|null{
  const [,character,expression,color]=parts;
  return (CHARACTERS as readonly string[]).includes(character)&&(EXPRESSIONS as readonly string[]).includes(expression)&&AVATAR_COLORS.some(x=>x.id===color)?{character:character as Character,expression:expression as Expression,color:color as AvatarColor}:null;
 }
+// Existing practice accounts used one of fifteen symbols. Retain the visual
+// character of those selections via an illustrated neutral portrait. No
+// expression is inferred from an old symbol, an account name or a mood.
+const legacyPortraits:Record<string,Portrait>={
+ "♡":{character:"maya",expression:"Neutral",color:"rose"},
+ "☀":{character:"ellis",expression:"Neutral",color:"sand"},
+ "✿":{character:"maya",expression:"Neutral",color:"sage"},
+ "★":{character:"maya",expression:"Neutral",color:"plum"},
+ "🐢":{character:"jordan",expression:"Neutral",color:"sage"},
+ "🦊":{character:"ellis",expression:"Neutral",color:"plum"},
+ "🐱":{character:"jordan",expression:"Neutral",color:"lavender"},
+ "🦉":{character:"ellis",expression:"Neutral",color:"lavender"},
+ "🐻":{character:"jordan",expression:"Neutral",color:"sand"},
+ "🦋":{character:"maya",expression:"Neutral",color:"lavender"},
+ "🐼":{character:"ellis",expression:"Neutral",color:"sage"},
+ "🐬":{character:"jordan",expression:"Neutral",color:"plum"},
+ "🐰":{character:"ellis",expression:"Neutral",color:"rose"},
+ "🐶":{character:"maya",expression:"Neutral",color:"sand"},
+ "🦁":{character:"jordan",expression:"Neutral",color:"rose"},
+};
+export function profilePortrait(value:unknown):string{
+ const existing=parsePortrait(value);
+ return avatarKey(existing??(typeof value==="string"&&Object.prototype.hasOwnProperty.call(legacyPortraits,value)?legacyPortraits[value]:defaultPortrait));
+}
+export function initialProfilePortrait(accountNumber=1):string{
+ const index=Number.isSafeInteger(accountNumber)&&accountNumber>0?accountNumber-1:0;
+ return avatarKey({...defaultPortrait,character:CHARACTERS[index%CHARACTERS.length],color:AVATAR_COLORS[index%AVATAR_COLORS.length].id});
+}
 export function portraitLabel(value:unknown){const p=parsePortrait(value);return p?characterName(p.character)+" · "+p.expression:null;}
 export function shareableAvatar(profile:{avatar:string;shareAvatar?:boolean},mode:IdentityMode){
  return mode!=="anonymous"&&profile.shareAvatar===true&&parsePortrait(profile.avatar)?profile.avatar:undefined;
