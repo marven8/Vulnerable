@@ -1,4 +1,4 @@
-import {shareableAvatar} from "./avatar-domain";
+import {initialProfilePortrait,profilePortrait,shareableAvatar} from "./avatar-domain";
 import type { IdentityMode, ProfileVisibility } from "../profile-identity";
 import type { PostAudience } from "../post-audience";
 import type { ResponseType } from "../community-domain";
@@ -46,7 +46,7 @@ const stamp = "2026-01-01T12:00:00.000Z";
 export const emptyDraft: Draft = {title:"",body:"",topic:null,mode:"anonymous",audience:"limited",allowed:[]};
 export function createDemoState(): DemoState {
   return {
-    next:1, members:[],blockedBy:[],peerProviders:[],providerInbox:[], profile:{username:"demo_member",displayName:"Demo member",bio:"",interests:"",topics:"",avatar:"♡",mode:"anonymous",visibility:"private"},
+    next:1, members:[],blockedBy:[],peerProviders:[],providerInbox:[], profile:{username:"demo_member",displayName:"Demo member",bio:"",interests:"",topics:"",avatar:initialProfilePortrait(),mode:"anonymous",visibility:"private"},
     posts:[
       {...emptyDraft,id:"sample-1",author:"river",label:"Anonymous",title:"Learning to take things one day at a time",body:"Some days are harder than others. I am learning that I do not have to figure everything out at once.",topic:"Personal growth",audience:"community",allowed:["support","perspective"],status:"published",createdAt:stamp,updatedAt:stamp,replies:[{id:"sample-reply",author:"hope",label:"HopefulHeart",body:"One day at a time is enough. You deserve patience with yourself.",type:"support",parentId:null,createdAt:stamp}]},
       {...emptyDraft,id:"sample-2",author:"hope",label:"HopefulHeart",title:"A reminder to be gentle with yourself",body:"We give other people so much understanding. Sometimes we need to give ourselves that same kindness.",topic:"Life changes",mode:"pseudonymous",audience:"community",allowed:[...DEMO_TYPES],status:"published",createdAt:stamp,updatedAt:stamp,replies:[]},
@@ -180,7 +180,7 @@ export function demoReducer(s:DemoState,a:Action):DemoState {
    return {...s,next:s.next+1,journal:[j,...s.journal.filter(x=>x.id!==j.id)]};
   }
   case "deleteJournal":return {...s,journal:s.journal.filter(j=>j.id!==a.id)};
-  case "profile":return {...s,profile:a.profile};
+  case "profile":return {...s,profile:{...a.profile,avatar:profilePortrait(a.profile.avatar)}};
   case "pref":return {...s,prefs:{...s.prefs,[a.type]:a.value}};
   case "read":return {...s,notices:s.notices.map(n=>n.id===a.id?{...n,read:true}:n)};
   case "saveProvider":return {...s,savedProviders:s.savedProviders.includes(a.id)?s.savedProviders.filter(x=>x!==a.id):[...s.savedProviders,a.id]};

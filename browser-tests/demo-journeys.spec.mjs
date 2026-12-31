@@ -346,17 +346,28 @@ test("saved practice accounts retain independent profiles and journals and share
 });
 
 
-test("fifteen mood avatars preserve selection across reload and account switching",async({page})=>{
- await page.setViewportSize({width:390,height:844});await enter(page);await button(page,"Manage your profile").click();
- await openPanel(page,"Choose your avatar");for(const name of ["Warm heart","Sunshine","Bloom","Starlight","Steady turtle","Curious fox","Quiet cat","Thoughtful owl","Grounded bear","Butterfly","Gentle panda","Playful dolphin","Tender rabbit","Faithful dog","Brave lion"]) await expect(page.getByRole("radio",{name,exact:true})).toBeVisible();
- await page.getByRole("radio",{name:"Steady turtle",exact:true}).click();await openPanel(page,"Choose your avatar");await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).toBeChecked();
+test("illustrated profile pictures replace stored stars and persist across accounts",async({page})=>{
+ await page.setViewportSize({width:390,height:844});await enter(page);
+ await expect(button(page,"Manage your profile").getByLabel("Avatar: Maya · Neutral",{exact:true})).toBeVisible();
+ // Seed the exact old browser storage shape to reproduce an upgraded account.
+ await page.evaluate(()=>{const key="vulnerable.demo.workspace.v1",w=JSON.parse(localStorage.getItem(key));w.accounts.find(a=>a.id===w.active).state.profile.avatar="★";localStorage.setItem(key,JSON.stringify(w));});
+ await page.reload();await expect(button(page,"Manage your profile").getByLabel("Avatar: Maya · Neutral",{exact:true})).toBeVisible();
+ await button(page,"Manage your profile").click();
+ const header=page.getByTestId("own-profile-header");
+ await expect(header.getByLabel("Avatar: Maya · Neutral",{exact:true})).toBeVisible();
+ await expect(header.getByText("★",{exact:true})).toHaveCount(0);
+ await openPanel(page,"Choose your avatar");
+ await expect(page.getByRole("radio",{name:"Plum avatar accent",exact:true})).toBeChecked();
+ await expect(page.getByRole("radio",{name:"Starlight",exact:true})).toHaveCount(0);
+ await page.getByRole("radio",{name:"Ellis character",exact:true}).click();await page.getByRole("radio",{name:"Sad expression",exact:true}).click();
  await openPanel(page,"Edit profile");await page.getByLabel("Fictional display name",{exact:true}).fill("Fictional Nora");await page.getByLabel("Fictional username",{exact:true}).fill("nora_practice");
- await expect(page.getByTestId("own-profile-header").getByText("Fictional Nora",{exact:true})).toBeVisible();await expect(page.getByTestId("own-profile-header").getByText("@nora_practice",{exact:true})).toBeVisible();
+ await expect(header.getByText("Fictional Nora",{exact:true})).toBeVisible();await expect(header.getByText("@nora_practice",{exact:true})).toBeVisible();
+ await expect(header.getByLabel("Avatar: Ellis · Sad",{exact:true})).toBeVisible();
  await button(page,"Save demo profile").click();await expect(page.getByText("Demo profile saved.",{exact:true})).toBeVisible();
- await page.reload();await openPanel(page,"Choose your avatar");await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).toBeChecked();await expect(page.getByTestId("own-profile-header").getByText("Fictional Nora",{exact:true})).toBeVisible();
+ await page.reload();await openPanel(page,"Choose your avatar");await expect(page.getByRole("radio",{name:"Sad expression",exact:true})).toBeChecked();await expect(header.getByText("Fictional Nora",{exact:true})).toBeVisible();
  await openPanel(page,"Account settings");await button(page,"Create another practice account").click();await button(page,"Fill practice account details").click();await page.getByRole("checkbox").click();await button(page,"Submit registration").click();
- await button(page,"Manage your profile").click();await openPanel(page,"Choose your avatar");await expect(page.getByRole("radio",{name:"Warm heart",exact:true})).toBeChecked();await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).not.toBeChecked();
- await page.getByRole("radio",{name:"Gentle panda",exact:true}).click();await button(page,"Save demo profile").click();await openPanel(page,"Account settings");await button(page,"Switch practice account").click();await button(page,"Use member@example.test").click();await button(page,"Manage your profile").click();await openPanel(page,"Choose your avatar");await expect(page.getByRole("radio",{name:"Steady turtle",exact:true})).toBeChecked();
+ await button(page,"Manage your profile").click();await openPanel(page,"Choose your avatar");await expect(page.getByRole("radio",{name:"Jordan character",exact:true})).toBeChecked();await expect(page.getByRole("radio",{name:"Neutral expression",exact:true})).toBeChecked();
+ await page.getByRole("radio",{name:"Happy expression",exact:true}).click();await button(page,"Save demo profile").click();await openPanel(page,"Account settings");await button(page,"Switch practice account").click();await button(page,"Use member@example.test").click();await button(page,"Manage your profile").click();await openPanel(page,"Choose your avatar");await expect(page.getByRole("radio",{name:"Sad expression",exact:true})).toBeChecked();await expect(header.getByLabel("Avatar: Ellis · Sad",{exact:true})).toBeVisible();
 });
 
 test("active navigation is distinct across five phone-sized tabs",async({page})=>{

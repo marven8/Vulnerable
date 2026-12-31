@@ -8,29 +8,9 @@ import {useDemo} from "./context";
 import {DEMO_TYPES,demoMemberLabel,isAccountMember,type DemoProfile} from "./domain";
 import {Screen,Button,Choice,Disclosure,Field,Message,s} from "./ui";
 import {AvatarPortrait,AvatarStudio} from "./AvatarStudio";
-import {parsePortrait,portraitLabel} from "./avatar-domain";
-// Keep the four original values so existing browser-local profiles remain compatible.
-const AVATARS = [
- {avatar:"♡",name:"Warm heart",mood:"Connected",color:"#F4DFE8"},
- {avatar:"☀",name:"Sunshine",mood:"Hopeful",color:"#FAE7B5"},
- {avatar:"✿",name:"Bloom",mood:"Growing",color:"#E5EED8"},
- {avatar:"★",name:"Starlight",mood:"Inspired",color:"#E5DFF5"},
- {avatar:"🐢",name:"Steady turtle",mood:"Taking it slow",color:"#E1ECDD"},
- {avatar:"🦊",name:"Curious fox",mood:"Exploring",color:"#F8DFC9"},
- {avatar:"🐱",name:"Quiet cat",mood:"Reflective",color:"#E3E5F0"},
- {avatar:"🦉",name:"Thoughtful owl",mood:"Observing",color:"#E9E0D3"},
- {avatar:"🐻",name:"Grounded bear",mood:"Seeking comfort",color:"#EADDD4"},
- {avatar:"🦋",name:"Butterfly",mood:"Changing",color:"#E7DEF4"},
- {avatar:"🐼",name:"Gentle panda",mood:"Resting",color:"#E8ECEC"},
- {avatar:"🐬",name:"Playful dolphin",mood:"Lighthearted",color:"#D9EAF4"},
- {avatar:"🐰",name:"Tender rabbit",mood:"Feeling soft",color:"#F5E1E6"},
- {avatar:"🐶",name:"Faithful dog",mood:"Companionable",color:"#F0E3D1"},
- {avatar:"🦁",name:"Brave lion",mood:"Finding courage",color:"#F8E6BD"}
-] as const;
+import {profilePortrait,portraitLabel} from "./avatar-domain";
 function AvatarMark({avatar,size=58}:{avatar:string;size?:number}){
- if(parsePortrait(avatar))return <AvatarPortrait value={avatar} size={size}/>;
- const option=AVATARS.find(a=>a.avatar===avatar)??AVATARS[0];
- return <View accessibilityLabel={option.name+" avatar"} style={{width:size,height:size,borderRadius:size/2,backgroundColor:option.color,alignItems:"center",justifyContent:"center",borderWidth:2,borderColor:"#FFFFFF"}}><Text style={{fontSize:size*.52,color:"#302A35"}}>{option.avatar}</Text></View>;
+ return <AvatarPortrait value={profilePortrait(avatar)} size={size}/>;
 }
 export function DemoProfileScreen({onExit}:{onExit:()=>void}){
  const {state,dispatch,workspace,exit}=useDemo();const [draft,setDraft]=useState(state.profile),[notice,setNotice]=useState("");
@@ -55,16 +35,9 @@ export function DemoProfileScreen({onExit}:{onExit:()=>void}){
  <Field label="Fictional username" value={draft.username} onChange={username=>change({username})} max={24}/><Field label="Fictional display name" value={draft.displayName} onChange={displayName=>change({displayName})} max={50}/>
  <Field label="Fictional bio" value={draft.bio} onChange={bio=>change({bio})} max={240} multiline/><Field label="Interests (comma separated)" value={draft.interests} onChange={interests=>change({interests})} max={240}/><Field label="Support topics (comma separated)" value={draft.topics} onChange={topics=>change({topics})} max={240}/>
  </Disclosure>
- <Disclosure title="Choose your avatar" summary={portraitLabel(draft.avatar)??AVATARS.find(a=>a.avatar===draft.avatar)?.name??"Warm heart"}>
- <AvatarStudio value={draft.avatar} onChange={avatar=>change({avatar})} sharing={draft.shareAvatar===true} onSharing={shareAvatar=>change({shareAvatar})} onSave={()=>{dispatch({kind:"profile",profile:{...state.profile,avatar:draft.avatar,shareAvatar:draft.shareAvatar===true}});setNotice("Avatar saved.");}}/>
- <Text style={s.sub}>Symbols and creatures</Text>
- <Text style={s.body}>Prefer a simple symbol or creature? Your previous avatar choices are still available.</Text>
- <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>{AVATARS.map(option=>{
-  const selected=draft.avatar===option.avatar;
-  return <Pressable key={option.avatar} accessibilityRole="radio" accessibilityLabel={option.name} accessibilityState={{checked:selected}} aria-checked={selected} onPress={()=>change({avatar:option.avatar})} style={{flexBasis:"30%",flexGrow:1,minWidth:82,minHeight:112,paddingVertical:9,paddingHorizontal:4,borderRadius:14,borderWidth:selected?2:1,borderColor:selected?"#8064A8":"#E8E0E9",backgroundColor:option.color,alignItems:"center",justifyContent:"center",gap:4}}>
-   <Text style={{fontSize:32,color:"#302A35"}}>{option.avatar}</Text><Text style={[s.buttonText,{textAlign:"center",fontSize:13}]}>{option.name}</Text><Text style={[s.body,{textAlign:"center",fontSize:12,lineHeight:15}]}>{option.mood}</Text>{selected&&<Text style={{fontSize:12,fontWeight:"700",color:"#302A35"}}>✓ Selected</Text>}
-  </Pressable>
- })}</View></Disclosure>
+ <Disclosure title="Choose your avatar" summary={portraitLabel(profilePortrait(draft.avatar))??"Illustrated portrait"}>
+ <AvatarStudio value={profilePortrait(draft.avatar)} onChange={avatar=>change({avatar})} sharing={draft.shareAvatar===true} onSharing={shareAvatar=>change({shareAvatar})} onSave={()=>{dispatch({kind:"profile",profile:{...state.profile,avatar:draft.avatar,shareAvatar:draft.shareAvatar===true}});setNotice("Avatar saved.");}}/>
+ </Disclosure>
  <Disclosure title="Privacy and identity" summary={(draft.mode==="anonymous"?"Anonymous":draft.mode==="pseudonymous"?"Username":"Personal profile")+" · "+(draft.visibility==="private"?"Private":draft.visibility==="members"?"Members only":"Public")}><IdentityModePicker value={draft.mode} onChange={mode=>change({mode})}/>{(["private","members","public"] as const).map(visibility=><Choice key={visibility} title={visibility==="private"?"Private profile":visibility==="members"?"Members only":"Public profile"} selected={draft.visibility===visibility} onPress={()=>change({visibility})}/>)}</Disclosure>
  <Button title="Save demo profile" primary onPress={save}/><Message text={notice}/>
  <Text style={s.sub}>Your activity and safety</Text><View style={s.card}><Button title="Preview saved profile" variant="row" onPress={()=>router.push("/profile-preview")}/><Button title="Privacy, safety and notifications" variant="row" onPress={()=>router.push("/community-settings")}/><Button title="Member messages" variant="row" onPress={()=>router.push("/messages")}/><Button title="Professional support" variant="row" onPress={()=>router.push("/providers")}/></View>
