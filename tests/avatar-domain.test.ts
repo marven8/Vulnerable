@@ -1,4 +1,5 @@
 import {test} from "node:test";
+import {localPhotoAvatar} from "../src/demo/local-photo-avatar";
 import assert from "node:assert/strict";
 import {AVATAR_COLORS,CHARACTERS,EXPRESSIONS,avatarKey,parsePortrait,profilePortrait,initialProfilePortrait,shareableAvatar,visibleAvatar} from "../src/demo/avatar-domain";
 import {createDemoState,demoReducer,emptyDraft} from "../src/demo/domain";
@@ -63,4 +64,26 @@ test("loading existing star and symbol accounts changes only their local profile
  assert.equal(shareableAvatar(migrated.accounts[0].state.profile,"personal"),undefined);
  assert.equal(shareableAvatar(migrated.accounts[1].state.profile,"anonymous"),undefined);
  assert.equal(migrated.accounts[2].state.profile.avatar,chosen);
+});
+
+
+test("private photo avatar data is bounded, account-local, and never projected as public post or reply image",()=>{
+ const photo="data:image/jpeg;base64,/9j/AAAA";
+ assert.equal(localPhotoAvatar(photo),photo);
+ for(const invalid of ["https://example.invalid/photo.jpg","data:image/svg+xml;base64,AAAA","data:image/jpeg;base64,XXXX","data:image/jpeg;base64,/9j/"+"A".repeat(64000),"data:image/jpeg;base64,/9j/?"])assert.equal(localPhotoAvatar(invalid),undefined);
+ let w=openAccount(createWorkspace(),"member@example.test","quick").workspace;
+ w=applyWorkspaceAction(w,{kind:"profile",profile:{...projectWorkspace(w).profile,photoAvatar:photo,shareAvatar:true}});
+ assert.equal(projectWorkspace(w).profile.photoAvatar,photo);
+ w=applyWorkspaceAction(w,{kind:"post",id:null,draft:{...emptyDraft,body:"private-photo test",audience:"community",mode:"personal"},publish:true});
+ w=applyWorkspaceAction(w,{kind:"reply",postId:"sample-1",type:"support",body:"private-photo reply",parentId:null,mode:"pseudonymous"});
+ assert.ok(!JSON.stringify(w.posts).includes(photo));
+ w=openAccount(parseWorkspace(JSON.stringify(w))!,"member2@example.test","register").workspace;
+ assert.equal(projectWorkspace(w).profile.photoAvatar,undefined);
+ assert.ok(!JSON.stringify(projectWorkspace(w)).includes(photo));
+ w=openAccount(w,"member@example.test","sign-in").workspace;
+ assert.equal(projectWorkspace(w).profile.photoAvatar,photo);
+ w=applyWorkspaceAction(w,{kind:"profile",profile:{...projectWorkspace(w).profile,photoAvatar:undefined}});
+ assert.ok(!JSON.stringify(w).includes(photo));
+ w.accounts[0].state.profile.photoAvatar="https://example.invalid/invalid";
+ assert.equal(parseWorkspace(JSON.stringify(w))!.accounts[0].state.profile.photoAvatar,undefined);
 });

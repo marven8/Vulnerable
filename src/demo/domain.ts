@@ -1,3 +1,4 @@
+import {localPhotoAvatar} from "./local-photo-avatar";
 import {initialProfilePortrait,profilePortrait,shareableAvatar} from "./avatar-domain";
 import type { IdentityMode, ProfileVisibility } from "../profile-identity";
 import type { PostAudience } from "../post-audience";
@@ -30,7 +31,7 @@ export type Draft = {title:string; body:string; topic:string|null; mode:Identity
 export type Reply = {avatar?:string; mode?:IdentityMode; id:string; author:Member; label:string; body:string; type:ResponseType; parentId:string|null; createdAt:string};
 export type Post = Draft & {avatar?:string; id:string; author:Member; label:string; status:"draft"|"published"|"removed"; createdAt:string; updatedAt:string; replies:Reply[]};
 export type Journal = {id:string; title:string; body:string; category:string; favorite:boolean; status:"draft"|"saved"; createdAt:string; updatedAt:string};
-export type DemoProfile = {username:string; displayName:string; bio:string; interests:string; topics:string; avatar:string; shareAvatar?:boolean; mode:IdentityMode; visibility:ProfileVisibility};
+export type DemoProfile = {username:string; displayName:string; bio:string; interests:string; topics:string; avatar:string; photoAvatar?:string; shareAvatar?:boolean; mode:IdentityMode; visibility:ProfileVisibility};
 type Invite = {id:string; postId:string; member:Peer; status:"pending"|"accepted"|"declined"|"revoked"; incoming:boolean};
 type Report = {id:string; target:string; kind:"community"|"message"; reason:string; status:"pending"|"dismissed"|"removed"; note?:string};
 type Notice = {id:string; postId:string; type:ResponseType; read:boolean};
@@ -180,7 +181,7 @@ export function demoReducer(s:DemoState,a:Action):DemoState {
    return {...s,next:s.next+1,journal:[j,...s.journal.filter(x=>x.id!==j.id)]};
   }
   case "deleteJournal":return {...s,journal:s.journal.filter(j=>j.id!==a.id)};
-  case "profile":return {...s,profile:{...a.profile,avatar:profilePortrait(a.profile.avatar)}};
+  case "profile":{const {photoAvatar,...profile}=a.profile;const photo=localPhotoAvatar(photoAvatar);return {...s,profile:{...profile,avatar:profilePortrait(profile.avatar),...(photo?{photoAvatar:photo}:{})}};}
   case "pref":return {...s,prefs:{...s.prefs,[a.type]:a.value}};
   case "read":return {...s,notices:s.notices.map(n=>n.id===a.id?{...n,read:true}:n)};
   case "saveProvider":return {...s,savedProviders:s.savedProviders.includes(a.id)?s.savedProviders.filter(x=>x!==a.id):[...s.savedProviders,a.id]};
@@ -221,3 +222,4 @@ export function demoReducer(s:DemoState,a:Action):DemoState {
 export function demoFollowedDiscussions(s:DemoState){return s.posts.filter(p=>p.id in s.followed&&canRead(s,p)&&!s.muted.includes(p.author)).map(p=>({post:p,unread:visibleReplies(s,p).filter(r=>r.author!=="self"&&!s.followed[p.id].includes(r.id)).length}));}
 
 export function demoUnreadMessages(s:DemoState){return s.messageThreads.filter(t=>!demoPeerBlocked(s,t.member)).reduce((sum,t)=>sum+t.messages.filter(m=>!m.isMine&&!m.read&&!m.removed).length,0);}
+

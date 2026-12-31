@@ -572,3 +572,33 @@ test("home reset opens registration without reusing the current account",async({
  await page.goto("/");
  await expect(page.getByTestId("welcome-screen")).toBeVisible();
 });
+
+
+test("photo avatar preview is generated locally, saved privately, and removable",async({page})=>{
+ await enter(page);await button(page,"Manage your profile").click();await openPanel(page,"Choose your avatar");
+ const editor=page.getByTestId("photo-avatar-editor");
+ await expect(button(editor,"Choose photo")).toBeVisible();
+ // Draw a synthetic, non-identifying fixture entirely in the test browser.
+ const fixture=await page.evaluate(()=>{const c=document.createElement("canvas");c.width=144;c.height=144;const x=c.getContext("2d");x.fillStyle="#D1D3F2";x.fillRect(0,0,144,144);x.fillStyle="#744432";x.beginPath();x.arc(72,70,42,0,Math.PI*2);x.fill();x.fillStyle="#222";x.fillRect(55,57,8,6);x.fillRect(81,57,8,6);return c.toDataURL("image/png").split(",")[1];});
+ const unexpected=[];page.on("request",r=>{if(r.url().startsWith("http")&&r.method()!=="GET"&&r.method()!=="HEAD")unexpected.push(r.url());});
+ await editor.locator("input[type=file]").setInputFiles({name:"synthetic.png",mimeType:"image/png",buffer:Buffer.from(fixture,"base64")});
+ await expect(editor.getByLabel("Private photo portrait preview",{exact:true})).toBeVisible();
+ await expect(editor.getByText("Not saved yet",{exact:true})).toBeVisible();
+ const before=await page.evaluate(()=>JSON.parse(localStorage.getItem("vulnerable.demo.workspace.v1")).accounts[0].state.profile.photoAvatar);
+ expect(before).toBeUndefined();
+ await editor.getByRole("radio",{name:"Graphic illustration",exact:true}).click();
+ await expect(button(editor,"Save private photo avatar")).toBeVisible();
+ await button(editor,"Save private photo avatar").click();
+ await expect(editor.getByText("Photo avatar saved privately on this browser.",{exact:true})).toBeVisible();
+ await expect(page.getByTestId("own-profile-header").getByLabel("Private photo avatar",{exact:true})).toBeVisible();
+ await page.reload();
+ await expect(page.getByTestId("own-profile-header").getByLabel("Private photo avatar",{exact:true})).toBeVisible();
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("vulnerable.demo.workspace.v1")).accounts[0].state.profile.photoAvatar);
+ expect(saved).toMatch(/^data:image\/jpeg;base64,\/9j\//);expect(saved.length).toBeLessThan(64024);
+ await page.goto("/");await expect(button(page,"Manage your profile").getByLabel("Private photo avatar",{exact:true})).toBeVisible();
+ await button(page,"Manage your profile").click();await openPanel(page,"Choose your avatar");
+ await button(editor,"Remove private photo avatar").click();await expect(page.getByTestId("own-profile-header").getByLabel("Avatar: Maya · Neutral",{exact:true})).toBeVisible();
+ await page.reload();
+ const after=await page.evaluate(()=>JSON.parse(localStorage.getItem("vulnerable.demo.workspace.v1")).accounts[0].state.profile.photoAvatar);
+ expect(after).toBeUndefined();expect(unexpected).toEqual([]);
+});

@@ -1,6 +1,7 @@
 import React from "react";
 import {Image,Pressable,Text,View} from "react-native";
 import {AVATAR_COLORS,CHARACTERS,EXPRESSIONS,avatarKey,characterName,defaultPortrait,parsePortrait,portraitLabel,type Portrait} from "./avatar-domain";
+import {localPhotoAvatar} from "./local-photo-avatar";
 import {Button,Choice,ink,s} from "./ui";
 const sheets={maya:require("../../assets/avatars/maya.jpg"),jordan:require("../../assets/avatars/jordan.jpg"),ellis:require("../../assets/avatars/ellis.jpg")} as const;
 export function AvatarPortrait({value,size=48,anonymous=false}:{value?:string;size?:number;anonymous?:boolean}){
@@ -15,6 +16,13 @@ export function AvatarPortrait({value,size=48,anonymous=false}:{value?:string;si
    <Image accessible={false} source={sheets[portrait.character]} resizeMode="stretch" style={{position:"absolute",width:content*3,height:content*4,left:-col*content,top:-row*content}}/>
   </View>
  </View>;
+}
+// Own-account display only. Community and public projections continue using
+// AvatarPortrait with a finite illustrated key.
+export function OwnProfileAvatar({avatar,photoAvatar,size=48}:{avatar:string;photoAvatar?:string;size?:number}){
+ const photo=localPhotoAvatar(photoAvatar);
+ if(!photo)return <AvatarPortrait value={avatar} size={size}/>;
+ return <View accessible accessibilityLabel="Private photo avatar" style={{width:size,height:size,borderRadius:size/2,padding:2,backgroundColor:"#DCCFE8",overflow:"hidden"}}><Image accessible={false} source={{uri:photo}} resizeMode="cover" style={{width:size-4,height:size-4,borderRadius:(size-4)/2}}/></View>;
 }
 export function AvatarStudio({value,onChange,sharing,onSharing,onSave}:{value:string;onChange:(v:string)=>void;sharing:boolean;onSharing:(v:boolean)=>void;onSave:()=>void}){
  const p=parsePortrait(value)??defaultPortrait;
@@ -32,3 +40,4 @@ export function AvatarStudio({value,onChange,sharing,onSharing,onSave}:{value:st
  <Button title="Save avatar" primary onPress={()=>{if(!parsePortrait(value))onChange(avatarKey(p));onSave();}} disabled={!parsePortrait(value)}/>
  </View>;
 }
+

@@ -1,4 +1,5 @@
 // Browser-local fictional account workspace; no production credentials or data.
+import {localPhotoAvatar} from "./local-photo-avatar";
 import {initialProfilePortrait,profilePortrait} from "./avatar-domain";
 import {createDemoState,demoReducer,demoEmailValid,DEMO_EMAIL,isAccountMember,type AccountMember,type Action,type DemoState,type Member,type Post,type DemoMessageThread} from "./domain";
 export const DEMO_STORAGE_KEY="vulnerable.demo.workspace.v1";
@@ -82,6 +83,7 @@ export function parseWorkspace(raw:string|null):DemoWorkspace|null{
  if((w.active!==null&&!ids.has(w.active))||(w.last!==null&&!ids.has(w.last))||w.posts.some(p=>!p.id||!Array.isArray(p.replies)))return null;
  // Upgrade stored profile symbols in place without touching accounts, identity,
  // avatar sharing choices, or any historical post/reply snapshots.
- return {...w,accounts:w.accounts.map(a=>{const avatar=profilePortrait(a.state.profile.avatar);return avatar===a.state.profile.avatar?a:{...a,state:{...a.state,profile:{...a.state.profile,avatar}}};})};
+ return {...w,accounts:w.accounts.map(a=>{const {photoAvatar:rawPhoto,...profile}=a.state.profile,avatar=profilePortrait(profile.avatar),photoAvatar=localPhotoAvatar(rawPhoto);return avatar===profile.avatar&&photoAvatar===rawPhoto?a:{...a,state:{...a.state,profile:{...profile,avatar,...(photoAvatar?{photoAvatar}:{})}}};})};
  }catch{return null;}
 }
+
