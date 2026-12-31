@@ -64,17 +64,18 @@ export function PhotoAvatarEditor({saved,onSave,onRemove}:PhotoAvatarEditorProps
  }
  const shown=preview??localPhotoAvatar(saved);
  return <View style={[s.card,{backgroundColor:"#FAF5FC"}]} testID="photo-avatar-editor">
-  <Text style={s.sub}>Create from a photo</Text>
-  <Text style={s.body}>Try a local portrait preview using a sample or non-identifying image. It keeps the appearance of the chosen photo using simple illustration filters, not AI generation.</Text>
+  <Text style={s.sub}>Photo and AI avatar</Text>
+  <Text style={s.body}>AI photo-to-avatar generation is not connected in this practice demo. Use the Avatar Studio for real, pre-generated portraits, or import a sample image for a private local preview.</Text>
   <Text style={s.muted}>No image is uploaded. The original file is discarded when you save or leave this editor. A saved preview is visible only on your own demo Home and Profile, but it is not encrypted on this browser. Do not use private photos or images of other people without permission.</Text>
   <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" aria-label="Photo file" style={{display:"none"}} onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value="";if(file){selected.current=file;void generate(file,style);}}}/>
   <Button title="Choose photo" onPress={()=>picker.current?.click()} disabled={busy}/>
-  {selected.current&&<><Text style={s.buttonText}>Portrait style</Text><View style={s.row}>{PHOTO_STYLES.map(option=><Choice key={option.id} title={option.label} selected={style===option.id} onPress={()=>{setStyle(option.id);if(selected.current)void generate(selected.current,option.id);}}/>)}</View></>}
+  {selected.current&&<><Text style={s.buttonText}>Local preview filter (not AI)</Text><View style={s.row}>{PHOTO_STYLES.map(option=><Choice key={option.id} title={option.label} selected={style===option.id} onPress={()=>{setStyle(option.id);if(selected.current)void generate(selected.current,option.id);}}/>)}</View></>}
   {busy&&<Text accessibilityRole="alert" style={s.muted}>Creating your local preview…</Text>}
   {!!shown&&<View style={{alignItems:"center",gap:6}}><Image accessibilityLabel="Private photo portrait preview" source={{uri:shown}} style={{width:144,height:144,borderRadius:72,borderWidth:3,borderColor:"#DCCFE8"}}/><Text style={s.muted}>{preview?"Not saved yet":"Saved private preview"}</Text></View>}
   {!!preview&&<><Button title="Save private photo avatar" primary disabled={busy} onPress={()=>{onSave(preview);clear();setNotice("Photo avatar saved privately on this browser.");}}/><Button title="Discard photo preview" variant="quiet" onPress={()=>{clear();setNotice("Unsaved photo discarded.");}}/></>}
   {!!saved&&<Button title="Remove private photo avatar" variant="row" onPress={()=>{clear();onRemove();setNotice("Private photo avatar removed.");}}/>}
   <Message text={notice}/>
-  <Text style={s.muted}>To change facial expressions, use an illustrated character below. Recreating expressions from your own photo requires the future AI service.</Text>
+  <Text style={s.muted}>The two studio styles below contain original generated portraits. They do not transform your uploaded photo. Custom hairstyles, clothing and accessories on a personal photo require an authenticated AI image service.</Text>
  </View>;
 }
+

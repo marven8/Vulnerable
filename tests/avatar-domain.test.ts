@@ -87,3 +87,25 @@ test("private photo avatar data is bounded, account-local, and never projected a
  w.accounts[0].state.profile.photoAvatar="https://example.invalid/invalid";
  assert.equal(parseWorkspace(JSON.stringify(w))!.accounts[0].state.profile.photoAvatar,undefined);
 });
+
+
+test("new styles and frames round-trip, with legacy portraits remaining exact",()=>{
+ for(const character of CHARACTERS)for(const expression of EXPRESSIONS)for(const color of AVATAR_COLORS)for(const style of ["realistic","vibrant"] as const)for(const frame of ["classic","bold","none"] as const){
+  const portrait={character,expression,color:color.id,style,frame};
+  assert.deepEqual(parsePortrait(avatarKey(portrait)),portrait);
+ }
+ const legacy=avatarKey({character:"maya",expression:"Neutral",color:"plum"});
+ assert.equal(profilePortrait(legacy),legacy);
+ assert.equal(parsePortrait(legacy+":invalid"),null);
+ assert.equal(parsePortrait(legacy+":realistic:invalid"),null);
+ assert.equal(parsePortrait(legacy+":realistic:bold:extra"),null);
+ const updated=avatarKey({character:"jordan",expression:"Angry",color:"rose",style:"vibrant",frame:"bold"});
+ assert.equal(shareableAvatar({avatar:updated,shareAvatar:true},"anonymous"),undefined);
+ assert.equal(shareableAvatar({avatar:updated,shareAvatar:true},"personal"),updated);
+ let w=openAccount(createWorkspace(),"member@example.test","quick").workspace;
+ w=applyWorkspaceAction(w,{kind:"profile",profile:{...projectWorkspace(w).profile,avatar:updated}});
+ w=openAccount(w,"another@example.test","register").workspace;
+ assert.notEqual(projectWorkspace(w).profile.avatar,updated);
+ w=openAccount(parseWorkspace(JSON.stringify(w))!,"member@example.test","sign-in").workspace;
+ assert.equal(projectWorkspace(w).profile.avatar,updated);
+});
