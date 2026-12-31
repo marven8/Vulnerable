@@ -7,7 +7,9 @@ import {RESPONSE_LABELS} from "../community-domain";
 import {useDemo} from "./context";
 import {DEMO_TYPES,demoMemberLabel,isAccountMember,type DemoProfile} from "./domain";
 import {Screen,Button,Choice,Disclosure,Field,Message,s} from "./ui";
-import {AvatarPortrait,AvatarStudio} from "./AvatarStudio";
+import {PhotoAvatarEditor} from "./PhotoAvatarEditor";
+import {AvatarPortrait,AvatarStudio,OwnProfileAvatar} from "./AvatarStudio";
+import {hasLocalPhotoAvatar} from "./local-photo-avatar";
 import {profilePortrait,portraitLabel} from "./avatar-domain";
 function AvatarMark({avatar,size=58}:{avatar:string;size?:number}){
  return <AvatarPortrait value={profilePortrait(avatar)} size={size}/>;
@@ -40,7 +42,7 @@ export function DemoProfileScreen({onExit}:{onExit:()=>void}){
   <View style={{paddingHorizontal:18,paddingBottom:18,gap:8,marginTop:-43}}>
    <View style={{flexDirection:"row",alignItems:"flex-end",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
     <Pressable accessibilityRole="button" accessibilityLabel="Change profile picture" onPress={()=>edit("avatar")} style={{alignItems:"center",gap:5}}>
-     <View><AvatarMark avatar={draft.avatar} size={86}/><View style={{position:"absolute",right:0,bottom:0,width:28,height:28,borderRadius:14,backgroundColor:"#49326C",borderWidth:2,borderColor:"#FFFFFF",alignItems:"center",justifyContent:"center"}}><Text style={{color:"#FFFFFF",fontWeight:"800",fontSize:15}}>✎</Text></View></View>
+     <View><OwnProfileAvatar avatar={profilePortrait(draft.avatar)} photoAvatar={draft.photoAvatar} size={86}/><View style={{position:"absolute",right:0,bottom:0,width:28,height:28,borderRadius:14,backgroundColor:"#49326C",borderWidth:2,borderColor:"#FFFFFF",alignItems:"center",justifyContent:"center"}}><Text style={{color:"#FFFFFF",fontWeight:"800",fontSize:15}}>✎</Text></View></View>
      <Text style={s.buttonText}>Change picture</Text>
     </Pressable>
     <Button title="Edit name and profile" onPress={()=>edit("details")}/>
@@ -62,8 +64,10 @@ export function DemoProfileScreen({onExit}:{onExit:()=>void}){
  <Field label="Fictional bio" value={draft.bio} onChange={bio=>change({bio})} max={240} multiline/><Field label="Interests (comma separated)" value={draft.interests} onChange={interests=>change({interests})} max={240}/><Field label="Support topics (comma separated)" value={draft.topics} onChange={topics=>change({topics})} max={240}/>
  <Button title="Save name and details" primary onPress={()=>save(true)}/>{noticeAt==="details"&&<Message text={notice}/>}
  </Disclosure></View>
- <View onLayout={e=>{panelY.current.avatar=e.nativeEvent.layout.y;}}><Disclosure title="Choose your avatar" summary={portraitLabel(profilePortrait(draft.avatar))??"Illustrated portrait"} open={avatarOpen} onOpenChange={setAvatarOpen}>
- <AvatarStudio value={profilePortrait(draft.avatar)} onChange={avatar=>change({avatar})} sharing={draft.shareAvatar===true} onSharing={shareAvatar=>change({shareAvatar})} onSave={()=>{dispatch({kind:"profile",profile:{...state.profile,avatar:draft.avatar,shareAvatar:draft.shareAvatar===true}});setNoticeAt("avatar");setNotice("Avatar saved.");}}/>{noticeAt==="avatar"&&<Message text={notice}/>}
+ <View onLayout={e=>{panelY.current.avatar=e.nativeEvent.layout.y;}}><Disclosure title="Choose your avatar" summary={hasLocalPhotoAvatar(draft)?"Private photo avatar":portraitLabel(profilePortrait(draft.avatar))??"Illustrated portrait"} open={avatarOpen} onOpenChange={setAvatarOpen}>
+ <PhotoAvatarEditor saved={state.profile.photoAvatar} onSave={photoAvatar=>{dispatch({kind:"profile",profile:{...state.profile,photoAvatar}});change({photoAvatar});}} onRemove={()=>{dispatch({kind:"profile",profile:{...state.profile,photoAvatar:undefined}});change({photoAvatar:undefined});}}/>
+ {hasLocalPhotoAvatar(state.profile)&&<Text style={s.muted}>Saving an illustrated character below replaces and removes your private photo avatar. Only illustrated characters may appear in public profile views or identified posts.</Text>}
+ <AvatarStudio value={profilePortrait(draft.avatar)} onChange={avatar=>change({avatar})} sharing={draft.shareAvatar===true} onSharing={shareAvatar=>change({shareAvatar})} onSave={()=>{dispatch({kind:"profile",profile:{...state.profile,avatar:draft.avatar,shareAvatar:draft.shareAvatar===true,photoAvatar:undefined}});setDraft(d=>({...d,photoAvatar:undefined}));setNoticeAt("avatar");setNotice("Avatar saved.");}}/>{noticeAt==="avatar"&&<Message text={notice}/>}
  </Disclosure></View>
  <Disclosure title="Privacy and identity" summary={(draft.mode==="anonymous"?"Anonymous":draft.mode==="pseudonymous"?"Username":"Personal profile")+" · "+(draft.visibility==="private"?"Private":draft.visibility==="members"?"Members only":"Public")}><IdentityModePicker value={draft.mode} onChange={mode=>change({mode})}/>{(["private","members","public"] as const).map(visibility=><Choice key={visibility} title={visibility==="private"?"Private profile":visibility==="members"?"Members only":"Public profile"} selected={draft.visibility===visibility} onPress={()=>change({visibility})}/>)}</Disclosure>
  <Button title="Save demo profile" primary onPress={()=>save()}/>{noticeAt==="all"&&<Message text={notice}/>}
@@ -92,4 +96,5 @@ export function DemoSettings(){
  </Disclosure><Text style={s.sub}>Demo notification inbox</Text>{state.notices.length===0&&<Text style={s.body}>No practice notifications yet. Publish a post and simulate a member response to see one.</Text>}{state.notices.filter(n=>state.posts.some(p=>p.id===n.postId&&p.status==="published")).map(n=><View style={s.card} key={n.id}><Text style={s.body}>{RESPONSE_LABELS[n.type]} response{n.read?" · Read":" · New"}</Text><Button title="Open notification conversation" onPress={()=>{dispatch({kind:"read",id:n.id});router.push({pathname:"/community-post",params:{id:n.postId}} as never);}}/></View>)}
  </Screen>;
 }
+
 
