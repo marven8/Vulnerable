@@ -13,15 +13,26 @@ export const AVATAR_COLORS = [
 export type Character=typeof CHARACTERS[number];
 export type Expression=typeof EXPRESSIONS[number];
 export type AvatarColor=typeof AVATAR_COLORS[number]["id"];
-export type Portrait={character:Character;expression:Expression;color:AvatarColor};
-export const defaultPortrait:Portrait={character:"maya",expression:"Neutral",color:"lavender"};
+export const AVATAR_STYLES=[
+ {id:"realistic",label:"Signature Realistic",description:"Lifelike and expressive"},
+ {id:"vibrant",label:"Vibrant Illustrated",description:"Rich color and painted detail"}
+] as const;
+export const AVATAR_FRAMES=[{id:"classic",label:"Subtle rim"},{id:"bold",label:"Bold rim"},{id:"none",label:"No rim"}] as const;
+export type AvatarStyle=typeof AVATAR_STYLES[number]["id"];
+export type AvatarFrame=typeof AVATAR_FRAMES[number]["id"];
+// Old four-part keys remain valid and retain their original artwork.
+export type Portrait={character:Character;expression:Expression;color:AvatarColor;style?:AvatarStyle;frame?:AvatarFrame};
+export const defaultPortrait:Portrait={character:"maya",expression:"Neutral",color:"lavender",style:"realistic"};
 export const characterName=(v:Character)=>v[0].toUpperCase()+v.slice(1);
-export function avatarKey(p:Portrait){return "portrait:"+p.character+":"+p.expression+":"+p.color;}
+export function avatarKey(p:Portrait){return "portrait:"+p.character+":"+p.expression+":"+p.color+(p.style||p.frame?":"+(p.style??"legacy"):"")+(p.frame?":"+p.frame:"");}
 export function parsePortrait(value:unknown):Portrait|null{
  if(typeof value!=="string")return null;
- const parts=value.split(":");if(parts.length!==4||parts[0]!=="portrait")return null;
- const [,character,expression,color]=parts;
- return (CHARACTERS as readonly string[]).includes(character)&&(EXPRESSIONS as readonly string[]).includes(expression)&&AVATAR_COLORS.some(x=>x.id===color)?{character:character as Character,expression:expression as Expression,color:color as AvatarColor}:null;
+ const parts=value.split(":");if(parts.length<4||parts.length>6||parts[0]!=="portrait")return null;
+ const [,character,expression,color,style,frame]=parts;
+ if(parts.length>=5&&style!=="legacy"&&!AVATAR_STYLES.some(x=>x.id===style))return null;
+ if(parts.length===6&&!AVATAR_FRAMES.some(x=>x.id===frame))return null;
+ if(style==="legacy"&&!frame)return null;
+ return (CHARACTERS as readonly string[]).includes(character)&&(EXPRESSIONS as readonly string[]).includes(expression)&&AVATAR_COLORS.some(x=>x.id===color)?{character:character as Character,expression:expression as Expression,color:color as AvatarColor,...(style&&style!=="legacy"?{style:style as AvatarStyle}:{}),...(frame?{frame:frame as AvatarFrame}:{})}:null;
 }
 // Existing practice accounts used one of fifteen symbols. Retain the visual
 // character of those selections via an illustrated neutral portrait. No
@@ -63,3 +74,4 @@ export function visibleAvatar(mode:IdentityMode|undefined,label:string,value?:st
  if(fixture==="river")return avatarKey({character:"jordan",expression:"Neutral",color:"sage"});
  return undefined;
 }
+

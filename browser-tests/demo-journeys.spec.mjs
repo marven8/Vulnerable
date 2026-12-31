@@ -602,3 +602,22 @@ test("photo avatar preview is generated locally, saved privately, and removable"
  const after=await page.evaluate(()=>JSON.parse(localStorage.getItem("vulnerable.demo.workspace.v1")).accounts[0].state.profile.photoAvatar);
  expect(after).toBeUndefined();expect(unexpected).toEqual([]);
 });
+
+
+test("both portrait styles and frame choices persist without exposing private photos",async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await enter(page);await button(page,"Manage your profile").click();await openPanel(page,"Choose your avatar");
+ const studio=page.getByTestId("avatar-studio");
+ await expect(studio.getByRole("radio",{name:"Signature Realistic",exact:true})).toBeChecked();
+ await studio.getByRole("radio",{name:"Vibrant Illustrated",exact:true}).click();
+ await studio.getByRole("radio",{name:"Jordan character",exact:true}).click();
+ await studio.getByRole("radio",{name:"Exhausted expression",exact:true}).click();
+ await studio.getByRole("radio",{name:"Bold rim",exact:true}).click();
+ await button(studio,"Save avatar").click();
+ await expect(page.getByText("Avatar saved.",{exact:true})).toBeVisible();
+ await page.reload();await openPanel(page,"Choose your avatar");
+ await expect(studio.getByRole("radio",{name:"Vibrant Illustrated",exact:true})).toBeChecked();
+ await expect(studio.getByRole("radio",{name:"Exhausted expression",exact:true})).toBeChecked();
+ await expect(studio.getByRole("radio",{name:"Bold rim",exact:true})).toBeChecked();
+ await expect(page.getByTestId("photo-avatar-editor").getByText("AI photo-to-avatar generation is not connected in this practice demo.",{exact:false})).toBeVisible();
+});
