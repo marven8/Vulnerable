@@ -508,3 +508,67 @@ test("expressive illustrated avatars persist and anonymous posts never render th
  await expect(feed.getByLabel("Avatar: Jordan · Frustrated",{exact:true})).toHaveCount(0);
  await expect(feed.getByLabel("Generic avatar",{exact:true})).toBeVisible();
 });
+
+
+test("direct profile edits and fresh-start session reset preserve saved fictional accounts",async({page,browser})=>{
+ await page.setViewportSize({width:390,height:844});
+ await enter(page);
+ await button(page,"Manage your profile").click();
+ const header=page.getByTestId("own-profile-header");
+ await button(header,"Edit name and profile").click();
+ await expect(button(page,"Edit profile")).toHaveAttribute("aria-expanded","true");
+ await page.getByLabel("Fictional display name",{exact:true}).fill("Fictional First");
+ await button(page,"Save name and details").click();
+ await expect(page.getByText("Demo profile saved.",{exact:true})).toBeVisible();
+ await button(header,"Change profile picture").click();
+ await expect(button(page,"Choose your avatar")).toHaveAttribute("aria-expanded","true");
+ await page.getByRole("radio",{name:"Ellis character",exact:true}).click();
+ await page.getByRole("radio",{name:"Angry expression",exact:true}).click();
+ await button(page.getByTestId("avatar-studio"),"Save avatar").click();
+ await expect(page.getByText("Avatar saved.",{exact:true})).toBeVisible();
+ await page.reload();
+ await expect(header.getByText("Fictional First",{exact:true})).toBeVisible();
+ await expect(header.getByLabel("Avatar: Ellis · Angry",{exact:true})).toBeVisible();
+ await button(header,"Reset demo session").click();
+ await expect(page.getByText("Start a fresh demo profile.",{exact:false})).toBeVisible();
+ await expect(button(page,"Skip to interactive demo")).toHaveCount(0);
+ await expect(page.getByTestId("own-profile-header").filter({visible:true})).toHaveCount(0);
+ await button(page,"Fill practice account details").click();
+ await expect(page.getByLabel("Email address",{exact:true})).toHaveValue("member2@example.test");
+ await page.getByRole("checkbox").click();
+ await button(page,"Submit registration").click();
+ await expect(page.getByTestId("personal-home").filter({visible:true})).toHaveCount(1);
+ await button(page,"Manage your profile").click();
+ await expect(header.getByText("Practice member 2",{exact:true})).toBeVisible();
+ await expect(header.getByLabel("Avatar: Jordan · Neutral",{exact:true})).toBeVisible();
+ await page.goto("/register?fresh=1");
+ await expect(page.getByText("Start a fresh demo profile.",{exact:false})).toBeVisible();
+ await expect(button(page,"Skip to interactive demo")).toHaveCount(0);
+ await page.goto("/");
+ await expect(page.getByTestId("welcome-screen")).toBeVisible();
+ await button(page,"Already have an account? Sign in").click();
+ await button(page,"Use member@example.test").click();
+ await button(page,"Manage your profile").click();
+ await expect(header.getByText("Fictional First",{exact:true})).toBeVisible();
+ await expect(header.getByLabel("Avatar: Ellis · Angry",{exact:true})).toBeVisible();
+ // The production share link carries no account identifier or browser data.
+ const freshContext=await browser.newContext({viewport:{width:390,height:844}});
+ try{
+  const visitor=await freshContext.newPage();
+  await visitor.goto(new URL("/register?fresh=1",page.url()).toString());
+  await expect(visitor.getByText("Start a fresh demo profile.",{exact:false})).toBeVisible();
+  await button(visitor,"Fill practice account details").click();
+  await expect(visitor.getByLabel("Email address",{exact:true})).toHaveValue("member@example.test");
+  await expect(visitor.getByText("Fictional First",{exact:true})).toHaveCount(0);
+ }finally{await freshContext.close();}
+});
+
+test("home reset opens registration without reusing the current account",async({page})=>{
+ await enter(page);
+ await button(page,"Reset demo session").click();
+ await expect(page.getByText("Start a fresh demo profile.",{exact:false})).toBeVisible();
+ await page.reload();
+ await expect(page.getByText("Start a fresh demo profile.",{exact:false})).toBeVisible();
+ await page.goto("/");
+ await expect(page.getByTestId("welcome-screen")).toBeVisible();
+});

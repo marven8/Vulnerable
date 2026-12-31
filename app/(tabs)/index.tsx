@@ -41,6 +41,7 @@ function HomeIcon({name, size, color}: {name: "notifications" | "person" | "chat
 }
 
 function WelcomeScreen({enterDemo}:{enterDemo:()=>void}){
+ const {workspace}=useDemo();
  return <SafeAreaView style={demoStyles.screen} edges={["top","bottom"]}>
   <ScrollView style={demoStyles.screen} contentContainerStyle={styles.welcomeContent} keyboardShouldPersistTaps="handled">
    <Text style={styles.wordmark}>vulnerable.</Text>
@@ -54,7 +55,7 @@ function WelcomeScreen({enterDemo}:{enterDemo:()=>void}){
     <Pressable accessibilityRole="button" onPress={()=>router.push("/register")} style={[styles.secondaryAction,!!supabase&&styles.mainAction]}><Text style={supabase?styles.mainActionText:styles.secondaryText}>Create your account</Text></Pressable>
     <Pressable accessibilityRole="button" onPress={()=>router.push("/sign-in")} style={styles.secondaryAction}><Text style={styles.secondaryText}>Already have an account? Sign in</Text></Pressable>
     <Pressable accessibilityRole="button" onPress={()=>router.push("/(tabs)/explore")} style={styles.secondaryAction}><Text style={styles.guestText}>Explore conversations</Text></Pressable>
-    {!supabase&&<Text style={styles.notice}>Interactive demo · Fictional information only.</Text>}
+    {!supabase&&<Text style={styles.notice}>{workspace.accounts.length?"Enter your space resumes a saved fictional account on this browser. Choose Create your account to start another profile.":"Interactive demo · Fictional information only."}</Text>}
    </View>
   </ScrollView>
  </SafeAreaView>;
@@ -68,7 +69,7 @@ function HomeScreen(){
 }
 
 function PersonalHome({demo}:{demo:boolean}){
- const {state,storageNotice}=useDemo();
+ const {state,storageNotice,exit}=useDemo();
  const hour=new Date().getHours();
  const greeting=hour<12?"Good morning":hour<18?"Good afternoon":"Good evening";
  const firstName=demo?state.profile.displayName.trim().split(/\s+/)[0]:"";
@@ -79,7 +80,7 @@ function PersonalHome({demo}:{demo:boolean}){
    <Pressable accessibilityRole="button" accessibilityLabel="Member messages" onPress={()=>router.push("/messages")} style={styles.iconButton}><HomeIcon name="chatbubble" size={23} color={ink}/></Pressable>
    <Pressable accessibilityRole="button" accessibilityLabel="Manage your profile" onPress={()=>router.push("/(tabs)/profile")} style={styles.avatar}>{demo?<AvatarPortrait value={profilePortrait(state.profile.avatar)} size={44}/>:<HomeIcon name="person" size={22} color={ink}/>}</Pressable>
   </View></View>
-  {demo&&<View style={styles.demoNotice}><Text style={styles.notice}>Demo · Fictional information only. Saved in this browser.</Text>{!!storageNotice&&<Text accessibilityRole="alert" style={demoStyles.error}>{storageNotice}</Text>}</View>}
+  {demo&&<View style={styles.demoNotice}><Text style={styles.notice}>Demo · Fictional information only. Saved in this browser.</Text><Pressable accessibilityRole="button" onPress={()=>{exit();router.replace("/register?fresh=1" as never);}} style={{minHeight:44,justifyContent:"center"}}><Text style={{color:ink,fontWeight:"700",fontSize:14}}>Reset demo session</Text></Pressable>{!!storageNotice&&<Text accessibilityRole="alert" style={demoStyles.error}>{storageNotice}</Text>}</View>}
   <View testID="personal-home" style={styles.greeting}><Text style={styles.greetingText}>{greeting}{firstName?", "+firstName:""}.</Text><Text accessibilityRole="header" style={styles.homeTitle}>Come as you are.</Text></View>
   <View style={styles.checkin}><Text style={demoStyles.sub}>How’s your heart today?</Text><GentleCheckIn demo={demo}/></View>
   <Pressable accessibilityRole="button" accessibilityLabel="Share what is on your mind" onPress={()=>router.push("/(tabs)/vent")} style={styles.mainAction}><HomeIcon name="chatbubble" size={23} color="#FFFFFF"/><Text style={[styles.mainActionText,{flex:1,textAlign:"center"}]}>What's on your mind?</Text><Text style={styles.mainActionText}>›</Text></Pressable>
@@ -131,3 +132,4 @@ const styles=StyleSheet.create({
  shareAction:{minHeight:52,flexDirection:"row",alignItems:"center",gap:12,padding:12,borderRadius:16,borderWidth:1,borderColor:"#D8CDD9"},
 });
 export default withFocusedWebTab(HomeScreen);
+

@@ -1,6 +1,6 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import {DEMO_EMAIL,DEMO_PASSWORD,demoCredentialsValid} from "../src/demo/domain";
 import { useAuth } from "../src/auth-context";
 import {useDemo} from "../src/demo/context";
@@ -16,7 +16,14 @@ const linkStyle = { color: colors.purple, fontWeight: "700" as const, textDecora
 
 export default function RegisterScreen() {
   const { enterDemo } = useAuth();
-  const {open,nextEmail,storageNotice}=useDemo();
+  const {open,nextEmail,storageNotice,ready,exit}=useDemo();
+  const params=useLocalSearchParams<{fresh?:string}>();
+  const fresh=!supabase&&params.fresh==="1";
+  const [freshReady,setFreshReady]=useState(false);
+  useEffect(()=>{
+    if(fresh&&ready&&!freshReady){exit();setFreshReady(true);}
+    if(!fresh&&freshReady)setFreshReady(false);
+  },[fresh,ready,exit,freshReady]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -79,6 +86,9 @@ export default function RegisterScreen() {
     }
   };
 
+  // A shareable fresh-start link drops only the active session, after storage
+  // hydration. It does not delete accounts or reopen the remembered account.
+  if(fresh&&!freshReady)return <View style={{flex:1,justifyContent:"center",backgroundColor:colors.background}}><ActivityIndicator color={colors.purple}/></View>;
   if (complete) return <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.xl, justifyContent: "center", gap: spacing.lg }}>
     <Text style={{ color: colors.dark, fontSize: 28, fontWeight: "800" }}>Check your email</Text>
     <Text style={{ color: colors.muted, fontSize: 16, lineHeight: 24 }}>If registration was accepted, a verification link will be sent to {email.trim().toLowerCase()}. Open that link on this device and in the same browser or app that requested it. It should bring you back to The Vulnerable to finish verifying your email.</Text>
@@ -87,15 +97,15 @@ export default function RegisterScreen() {
 
   return <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ width:"100%", maxWidth:560, alignSelf:"center", padding: spacing.lg, gap: spacing.lg }}>
-      <Pressable onPress={() => router.back()}><Text style={{ color: colors.purple, fontWeight: "700" }}>← Back</Text></Pressable>
+      <Pressable onPress={() => fresh?router.replace("/(tabs)"):router.back()}><Text style={{ color: colors.purple, fontWeight: "700" }}>← Back</Text></Pressable>
       {!supabase && <View style={{ padding: spacing.md, backgroundColor: colors.lavender, borderRadius: 12, gap: 10 }}>
-        <Text style={{ color: colors.dark }}>Create a fictional account saved on this browser. Use the supplied practice details, never real credentials.</Text>
+        <Text style={{ color: colors.dark }}>{fresh?"Start a fresh demo profile. Your previous session is signed out, and any saved fictional accounts remain on this browser.":"Create a fictional account saved on this browser. Use the supplied practice details, never real credentials."}</Text>
         <Text style={{color:colors.dark,fontWeight:"700"}}>Suggested new email: {nextEmail}</Text>
         <Text style={{color:colors.dark,fontWeight:"700"}}>Practice password: {DEMO_PASSWORD}</Text>
         <Text style={{color:colors.dark}}>You can sign out and return to any saved practice account.</Text>
         <Pressable accessibilityRole="button" onPress={()=>{setEmail(nextEmail);setPassword(DEMO_PASSWORD);setConfirmPassword(DEMO_PASSWORD);setErrors({});}}><Text style={{color:colors.white,fontWeight:"800",backgroundColor:colors.purple,padding:14,borderRadius:12,textAlign:"center"}}>Fill practice account details</Text></Pressable>
         {!!storageNotice&&<Text accessibilityRole="alert" style={{color:colors.danger}}>{storageNotice}</Text>}
-        <Pressable accessibilityRole="button" onPress={() => { enterDemo(); router.replace("/(tabs)"); }}><Text style={{ color: colors.dark, fontWeight: "800" }}>Skip to interactive demo</Text></Pressable>
+        {!fresh&&<Pressable accessibilityRole="button" onPress={() => { enterDemo(); router.replace("/(tabs)"); }}><Text style={{ color: colors.dark, fontWeight: "800" }}>Skip to interactive demo</Text></Pressable>}
       </View>}
       <View style={{ gap: 7 }}>
         <Text style={{ color: colors.dark, fontSize: 30, fontWeight: "800" }}>Create your account</Text>
@@ -136,3 +146,4 @@ export default function RegisterScreen() {
     </ScrollView>
   </KeyboardAvoidingView>;
 }
+
