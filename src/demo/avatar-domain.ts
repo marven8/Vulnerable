@@ -1,0 +1,37 @@
+// Only finite, bundled fictional illustrations may be shared. No image URL,
+// real name, photo, device data or inferred emotion is used.
+import type {IdentityMode} from "../profile-identity";
+export const CHARACTERS = ["maya","jordan","ellis"] as const;
+export const EXPRESSIONS = ["Calm","Happy","Neutral","Angry","Frustrated","Annoyed","Sad","Upset","Exhausted","Worried","Confused","Confident"] as const;
+export const AVATAR_COLORS = [
+ {id:"lavender",label:"Lavender",hex:"#DCCFE8"},
+ {id:"sage",label:"Sage",hex:"#DCE8DF"},
+ {id:"rose",label:"Rose",hex:"#F2DCE5"},
+ {id:"sand",label:"Sand",hex:"#F2E5D2"},
+ {id:"plum",label:"Plum",hex:"#A88CC3"}
+] as const;
+export type Character=typeof CHARACTERS[number];
+export type Expression=typeof EXPRESSIONS[number];
+export type AvatarColor=typeof AVATAR_COLORS[number]["id"];
+export type Portrait={character:Character;expression:Expression;color:AvatarColor};
+export const defaultPortrait:Portrait={character:"maya",expression:"Neutral",color:"lavender"};
+export const characterName=(v:Character)=>v[0].toUpperCase()+v.slice(1);
+export function avatarKey(p:Portrait){return "portrait:"+p.character+":"+p.expression+":"+p.color;}
+export function parsePortrait(value:unknown):Portrait|null{
+ if(typeof value!=="string")return null;
+ const parts=value.split(":");if(parts.length!==4||parts[0]!=="portrait")return null;
+ const [,character,expression,color]=parts;
+ return (CHARACTERS as readonly string[]).includes(character)&&(EXPRESSIONS as readonly string[]).includes(expression)&&AVATAR_COLORS.some(x=>x.id===color)?{character:character as Character,expression:expression as Expression,color:color as AvatarColor}:null;
+}
+export function portraitLabel(value:unknown){const p=parsePortrait(value);return p?characterName(p.character)+" · "+p.expression:null;}
+export function shareableAvatar(profile:{avatar:string;shareAvatar?:boolean},mode:IdentityMode){
+ return mode!=="anonymous"&&profile.shareAvatar===true&&parsePortrait(profile.avatar)?profile.avatar:undefined;
+}
+export function visibleAvatar(mode:IdentityMode|undefined,label:string,value?:string,fixture?:string){
+ // Both guards protect old posts/replies where mode or avatar was never stored.
+ if(mode==="anonymous"||label==="Anonymous")return undefined;
+ if(parsePortrait(value))return value;
+ if(fixture==="hope")return avatarKey({character:"ellis",expression:"Calm",color:"rose"});
+ if(fixture==="river")return avatarKey({character:"jordan",expression:"Neutral",color:"sage"});
+ return undefined;
+}

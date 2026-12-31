@@ -4,6 +4,8 @@ import {SafeAreaView} from "react-native-safe-area-context";
 import {router} from "expo-router";
 import {useAuth} from "../../src/auth-context";
 import {useDemo} from "../../src/demo/context";
+import {AvatarPortrait} from "../../src/demo/AvatarStudio";
+import {parsePortrait} from "../../src/demo/avatar-domain";
 import {ink,s as demoStyles} from "../../src/demo/ui";
 import {withFocusedWebTab} from "../../src/focused-web-tab";
 import {GentleCheckIn} from "../../src/GentleCheckIn";
@@ -75,19 +77,20 @@ function PersonalHome({demo}:{demo:boolean}){
   <View style={styles.brandRow}><Text style={styles.wordmark}>vulnerable.</Text><View style={styles.brandActions}>
    <Pressable accessibilityRole="button" accessibilityLabel="Activity and notifications" onPress={()=>router.push("/activity")} style={styles.iconButton}><HomeIcon name="notifications" size={23} color={ink}/></Pressable>
    <Pressable accessibilityRole="button" accessibilityLabel="Member messages" onPress={()=>router.push("/messages")} style={styles.iconButton}><HomeIcon name="chatbubble" size={23} color={ink}/></Pressable>
-   <Pressable accessibilityRole="button" accessibilityLabel="Manage your profile" onPress={()=>router.push("/(tabs)/profile")} style={styles.avatar}><HomeIcon name="person" size={22} color={ink}/></Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel="Manage your profile" onPress={()=>router.push("/(tabs)/profile")} style={styles.avatar}>{demo&&parsePortrait(state.profile.avatar)?<AvatarPortrait value={state.profile.avatar} size={44}/>:<HomeIcon name="person" size={22} color={ink}/>}</Pressable>
   </View></View>
   {demo&&<View style={styles.demoNotice}><Text style={styles.notice}>Demo · Fictional information only. Saved in this browser.</Text>{!!storageNotice&&<Text accessibilityRole="alert" style={demoStyles.error}>{storageNotice}</Text>}</View>}
   <View testID="personal-home" style={styles.greeting}><Text style={styles.greetingText}>{greeting}{firstName?", "+firstName:""}.</Text><Text accessibilityRole="header" style={styles.homeTitle}>Come as you are.</Text></View>
   <View style={styles.checkin}><Text style={demoStyles.sub}>How’s your heart today?</Text><GentleCheckIn demo={demo}/></View>
+  <Pressable accessibilityRole="button" accessibilityLabel="Share what is on your mind" onPress={()=>router.push("/(tabs)/vent")} style={styles.mainAction}><HomeIcon name="chatbubble" size={23} color="#FFFFFF"/><Text style={[styles.mainActionText,{flex:1,textAlign:"center"}]}>What's on your mind?</Text><Text style={styles.mainActionText}>›</Text></Pressable>
   <Pressable accessibilityRole="button" accessibilityLabel="Explore conversations" onPress={()=>router.push("/(tabs)/explore")} style={({pressed})=>[styles.communityAction,pressed&&{opacity:.82}]}>
-   <View style={{flex:1,gap:6}}><Text style={styles.communityTitle}>Enter the community</Text><Text style={styles.communitySubtitle}>Connect, share and feel heard.</Text></View><Text style={styles.mainArrow}>›</Text>
+   <View style={{flex:1,gap:6}}><Text style={styles.communityTitle}>Enter the community</Text><Text style={styles.communitySubtitle}>Connect, share and feel heard.</Text></View><Text style={[styles.mainArrow,{color:ink}]}>›</Text>
   </Pressable>
   <View style={styles.tileRow}>
    <Pressable accessibilityRole="button" accessibilityLabel="Open your journal" onPress={()=>router.push("/(tabs)/journal")} style={[styles.tile,{backgroundColor:"#E2EEE6"}]}><HomeIcon name="book" size={24} color="#31634C"/><Text style={styles.tileTitle}>Journal</Text></Pressable>
    <Pressable accessibilityRole="button" accessibilityLabel="Explore professional support" onPress={()=>router.push("/providers")} style={[styles.tile,{backgroundColor:"#F2E4EB"}]}><Text accessible={false} style={{fontSize:25,color:"#89375B"}}>♡</Text><Text style={styles.tileTitle}>Find a professional</Text></Pressable>
   </View>
-  <Pressable accessibilityRole="button" accessibilityLabel="Share what is on your mind" onPress={()=>router.push("/(tabs)/vent")} style={styles.shareAction}><HomeIcon name="chatbubble" size={23} color={ink}/><Text style={[styles.secondaryText,{flex:1}]}>What's on your mind?</Text><Text style={styles.secondaryText}>›</Text></Pressable>
+
  </ScrollView>
  </SafeAreaView>;
 }
@@ -117,11 +120,11 @@ const styles=StyleSheet.create({
  demoNotice:{gap:4,alignItems:"flex-start"},
  greeting:{gap:4,paddingTop:8},
  greetingText:{fontSize:15,fontWeight:"600",color:"#625A69"},
- homeTitle:{fontSize:33,lineHeight:39,letterSpacing:-1.1,fontWeight:"800",color:ink},
- checkin:{backgroundColor:"#EEE6F3",borderRadius:22,padding:16,gap:10},
- communityAction:{backgroundColor:ink,borderRadius:22,padding:20,minHeight:104,flexDirection:"row",alignItems:"center",gap:12},
- communityTitle:{fontSize:22,lineHeight:27,color:"#FFFFFF",fontWeight:"800",letterSpacing:-.4},
- communitySubtitle:{fontSize:14,lineHeight:20,color:"#EAE0F5"},
+ homeTitle:{fontSize:36,lineHeight:43,letterSpacing:-1.1,fontWeight:"800",color:ink},
+ checkin:{backgroundColor:"transparent",paddingVertical:5,gap:10},
+ communityAction:{backgroundColor:"#F0E6F5",borderRadius:22,padding:18,minHeight:95,flexDirection:"row",alignItems:"center",gap:12},
+ communityTitle:{fontSize:22,lineHeight:27,color:ink,fontWeight:"800",letterSpacing:-.4},
+ communitySubtitle:{fontSize:14,lineHeight:20,color:"#625A69"},
  tileRow:{flexDirection:"row",gap:10},
  tile:{flex:1,minWidth:0,minHeight:98,borderRadius:18,padding:14,justifyContent:"space-between",gap:10},
  tileTitle:{fontSize:16,fontWeight:"700",color:colors.dark},

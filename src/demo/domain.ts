@@ -1,3 +1,4 @@
+import {shareableAvatar} from "./avatar-domain";
 import type { IdentityMode, ProfileVisibility } from "../profile-identity";
 import type { PostAudience } from "../post-audience";
 import type { ResponseType } from "../community-domain";
@@ -26,10 +27,10 @@ export function demoPeerBlocked(s:DemoState,m:Member){return s.blocked.includes(
 export function demoCanRequest(s:DemoState,m:Peer){return !demoPeerBlocked(s,m)&&(!isAccountMember(m)||!!s.members.find(x=>x.id===m)?.acceptsMessages);}
 export type Viewer = Member | "guest";
 export type Draft = {title:string; body:string; topic:string|null; mode:IdentityMode; audience:PostAudience; allowed:ResponseType[]};
-export type Reply = {id:string; author:Member; label:string; body:string; type:ResponseType; parentId:string|null; createdAt:string};
-export type Post = Draft & {id:string; author:Member; label:string; status:"draft"|"published"|"removed"; createdAt:string; updatedAt:string; replies:Reply[]};
+export type Reply = {avatar?:string; mode?:IdentityMode; id:string; author:Member; label:string; body:string; type:ResponseType; parentId:string|null; createdAt:string};
+export type Post = Draft & {avatar?:string; id:string; author:Member; label:string; status:"draft"|"published"|"removed"; createdAt:string; updatedAt:string; replies:Reply[]};
 export type Journal = {id:string; title:string; body:string; category:string; favorite:boolean; status:"draft"|"saved"; createdAt:string; updatedAt:string};
-export type DemoProfile = {username:string; displayName:string; bio:string; interests:string; topics:string; avatar:string; mode:IdentityMode; visibility:ProfileVisibility};
+export type DemoProfile = {username:string; displayName:string; bio:string; interests:string; topics:string; avatar:string; shareAvatar?:boolean; mode:IdentityMode; visibility:ProfileVisibility};
 type Invite = {id:string; postId:string; member:Peer; status:"pending"|"accepted"|"declined"|"revoked"; incoming:boolean};
 type Report = {id:string; target:string; kind:"community"|"message"; reason:string; status:"pending"|"dismissed"|"removed"; note?:string};
 type Notice = {id:string; postId:string; type:ResponseType; read:boolean};
@@ -141,7 +142,7 @@ export function demoReducer(s:DemoState,a:Action):DemoState {
    if(prev?.status==="published"&&!a.publish)return s;
    // Published identity, audience and response permissions remain immutable.
    const d=prev?.status==="published"?{...a.draft,mode:prev.mode,audience:prev.audience,allowed:prev.allowed}:a.draft;
-   const p:Post={...d,title:d.title.trim(),body:d.body.trim(),allowed:[...new Set(d.allowed)],id:prev?.id??id,author:"self",label:prev?.status==="published"?prev.label:labelFor(s.profile,d.mode),status:a.publish?"published":"draft",createdAt:prev?.createdAt??now,updatedAt:now,replies:prev?.replies??[]};
+   const p:Post={...d,avatar:prev?.status==="published"?prev.avatar:shareableAvatar(s.profile,d.mode),title:d.title.trim(),body:d.body.trim(),allowed:[...new Set(d.allowed)],id:prev?.id??id,author:"self",label:prev?.status==="published"?prev.label:labelFor(s.profile,d.mode),status:a.publish?"published":"draft",createdAt:prev?.createdAt??now,updatedAt:now,replies:prev?.replies??[]};
    return {...s,next:s.next+1,posts:[p,...s.posts.filter(x=>x.id!==p.id)]};
   }
   case "removePost":return {...s,posts:s.posts.map(p=>p.id===a.id&&p.author==="self"?{...p,status:"removed",title:"",body:"",replies:[]}:p),notices:s.posts.some(p=>p.id===a.id&&p.author==="self")?s.notices.filter(n=>n.postId!==a.id):s.notices,invites:s.invites.map(i=>i.postId===a.id&&s.posts.some(p=>p.id===a.id&&p.author==="self")?{...i,status:"revoked"}:i)};
@@ -150,7 +151,7 @@ export function demoReducer(s:DemoState,a:Action):DemoState {
     const author:Member=a.fixture?"hope":"self";
    if(!p||!canRead(s,p,author)||!a.body.trim()||a.body.length>1000||!p.allowed.includes(a.type)||(a.parentId!==null&&!visibleReplies(s,p).some(r=>r.id===a.parentId)))return s;
    if(a.fixture&&((p.author!=="self"&&!(p.id in s.followed))||s.blocked.includes("hope")||s.muted.includes("hope")))return s;
-   const reply:Reply={id,author,label:a.fixture?"HopefulHeart":labelFor(s.profile,a.mode),body:a.body.trim(),type:a.type,parentId:a.parentId,createdAt:now};
+   const reply:Reply={id,author,mode:a.fixture?"pseudonymous":a.mode,avatar:a.fixture?undefined:shareableAvatar(s.profile,a.mode),label:a.fixture?"HopefulHeart":labelFor(s.profile,a.mode),body:a.body.trim(),type:a.type,parentId:a.parentId,createdAt:now};
    const notice=a.fixture&&p.author==="self"&&s.prefs[a.type]?{id:id+"-notice",postId:p.id,type:a.type,read:false}:null;
    return {...s,next:s.next+1,posts:s.posts.map(x=>x.id===p.id?{...x,replies:[...x.replies,reply]}:x),notices:notice?[notice,...s.notices]:s.notices};
   }
